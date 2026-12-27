@@ -38,7 +38,11 @@ export const revision = (page: Page) =>
 /** A captura da tela só tem cores da paleta, e cada trecho da grade mede um número inteiro de pixels de arte. */
 export async function expectCrisp(page: Page) {
   await page.addStyleTag({ content: 'header, button, .notices { visibility: hidden }' });
-  const size = await page.evaluate(() => [document.querySelector('canvas')!.width, document.querySelector('canvas')!.height]);
+  const [size, physical] = await page.evaluate(() => {
+    const c = document.querySelector('canvas')!, r = c.getBoundingClientRect();
+    return [[c.width, c.height], [r.width, r.height].map((v) => Math.round(v * devicePixelRatio))];
+  });
+  expect(size).toEqual(physical);
   const png = (await page.screenshot()).toString('base64');
   /** Cores de toda a captura e os trechos de cor igual na linha do meio, da primeira à última borda da grade. */
   const seen = await page.evaluate(async (data) => {
@@ -55,7 +59,8 @@ export async function expectCrisp(page: Page) {
     return { width: c.width, height: c.height, colors: [...colors].map(hex), runs };
   }, png);
   const { k } = scaleFor(size[0], size[1]), allowed: string[] = Object.values(PALETTE);
-  expect([seen.width, seen.height]).toEqual(size);
+  // A captura do Playwright parte da largura CSS arredondada: com densidade quebrada, perde até 1 pixel da borda.
+  expect(Math.max(Math.abs(seen.width - size[0]), Math.abs(seen.height - size[1]))).toBeLessThanOrEqual(1);
   expect(seen.colors.filter((c) => !allowed.includes(c))).toEqual([]);
   const first = seen.runs.findIndex(([c]) => c === PALETTE.line), last = seen.runs.findLastIndex(([c]) => c === PALETTE.line);
   const grid = seen.runs.slice(first, last + 1);
