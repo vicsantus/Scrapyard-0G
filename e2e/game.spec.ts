@@ -171,10 +171,11 @@ test('segunda aba espera a primeira fechar e abre com o save dela', async ({ pag
   await expect(block(second)).toHaveText('Bloco de teste na coluna 4, linha 4, sem giro.');
 });
 
+// Medidas que dão pixel físico inteiro, como em toda tela real: 412 × 2.625 teria meia coluna na borda.
 const SCREENS: [string, number, number, number][] = [
   ['720p', 1280, 720, 1], ['1080p', 1920, 1080, 1], ['1440p', 2560, 1440, 1], ['4K', 3840, 2160, 1], ['4K a 150%', 2560, 1440, 1.5],
   ['janela qualquer', 1111, 777, 1], ['iPhone em pé', 393, 852, 3], ['iPhone deitado', 852, 393, 3],
-  ['Android em pé', 360, 800, 3], ['Android deitado', 800, 360, 3], ['Android 2.625 em pé', 412, 915, 2.625], ['Android 2.625 deitado', 915, 412, 2.625],
+  ['Android em pé', 360, 800, 3], ['Android deitado', 800, 360, 3], ['Android 2.625 em pé', 408, 912, 2.625], ['Android 2.625 deitado', 912, 408, 2.625],
 ];
 for (const [name, width, height, deviceScaleFactor] of SCREENS) {
   test(`pixel nítido: ${name}`, async ({ browser }) => {

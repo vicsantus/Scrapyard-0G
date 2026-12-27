@@ -90,7 +90,7 @@ for (const [name, width, height] of [['em pé', 360, 740], ['deitado', 740, 360]
 for (const dpr of [2.625, 1.5]) {
   test(`pixel nítido com densidade real de ${dpr}`, async ({ playwright, baseURL }, info) => {
     const { channel } = info.project.use;
-    const browser = await playwright.chromium.launch({ channel, args: [`--force-device-scale-factor=${dpr}`, '--window-size=1111,777'] });
+    const browser = await playwright.chromium.launch({ channel, args: [`--force-device-scale-factor=${dpr}`, '--window-size=1112,776'] });
     const page = await (await browser.newContext({ viewport: null, deviceScaleFactor: undefined, baseURL, locale: 'pt-BR' })).newPage();
     await startGame(page);
     await expectCrisp(page);
