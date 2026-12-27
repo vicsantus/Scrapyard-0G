@@ -1,0 +1,43 @@
+# Arquitetura, PWA e publicação
+
+Módulos do código, regras do Service Worker e publicação no GitHub Pages. Alvo: 100% no navegador, em computador e celular. Mesma pilha do Politia: TypeScript, Vite, React no HUD, `vite-plugin-pwa`, Vitest e Node 24; a bancada é Canvas 2D, o som é Web Audio.
+
+## Módulos
+
+Dependência em um só sentido. `engine/` é pura: zero DOM, zero Web API, zero `Date.now()` e `Math.random()`. Assim dá para testar meses de jogo em Node/Vitest em milissegundos.
+
+| Módulo | Arquivos | Responsabilidade | Pode importar | Proibido |
+|---|---|---|---|---|
+| engine/ | rng/prng.ts, clock/threeClocks.ts, sim/worldState.ts, sim/dailyChallenge.ts, sim/workbench.ts, sim/lineageDag.ts, types/schema.ts | Regras de negócio, geração determinística por streams, cálculos de tempo offline, desmontes/fusões, DAG de linhagem e invariantes em inteiros/ponto fixo | Apenas módulos internos de engine/ | window, document, indexedDB, Canvas, Date.now(), Math.random(), Math.sin/cos/pow/log |
+| persistence/ | idb/driver.ts, idb/atomicStore.ts, migrations/registry.ts, migrations/validator.ts, backup/portableExport.ts, storage/quotaGuard.ts | Conexão IDB resiliente pós-background, ping-pong A/B com durability: 'strict' + CRC32, cadeia saveVersion, snapshots pré-migração, navigator.storage.persist() e exportação .json/código | engine/types, sharing/binary (apenas CRC32/DEFLATE) | ui/, manipulação de Canvas ou lógica de gameplay |
+| sharing/ | binary/bitWriter.ts, binary/scrapBinCodec.ts, binary/crc32.ts, binary/deflateAdaptive.ts, text/baseEncoding.ts, card/cardRenderer.ts, card/pngChunks.ts, card/qrDecoder.worker.ts, url/deepLink.ts | Empacotamento binário SCRAPBIN v1, resumo Merkle de linhagem, Base62/Base58/Base45, renderização PNG 1080×1440 com chunk tEXt + QR pixel art, pipeline de importação em cascata | engine/types, engine/rng (para reconstruir cosméticos) | persistence/, estado mutável de sessão, HUD DOM |
+| ui/ | canvas/viewportScaler.ts, canvas/workbenchRenderer.ts, canvas/loupeOverlay.ts, input/pointerController.ts, audio/synthEngine.ts, audio/iosLifecycle.ts, hud/AppShell.ts, pwa/registerSw.ts | Renderização Canvas 2D nítida, Pointer Events + offset de polegar + lupa, síntese Web Audio + audioSession, HUD responsivo, modais de importação/backup e registro do SW | engine/, persistence/, sharing/ | Regras de cálculo econômico ou mutações diretas fora das ações da engine/ |
+| public/ (Build Root) | index.html, manifest.webmanifest, sw.ts → sw.js, .nojekyll, icons/ | Shell offline precacheado (ignoreSearch: true), metadados iOS/Android, controle de ciclo de vida do cache no subdiretório do GitHub Pages | Assets com hash emitidos pelo bundler | skipWaiting() automático sem checkpoint prévio |
+
+Além destes, a decisão de vários idiomas pede um módulo `i18n/`, usado só por `ui/` e `sharing/` ([idiomas.md](idiomas.md)).
+
+## GitHub Pages em subpasta
+
+- Endereço: `https://<usuario>.github.io/Scrapyard-0G/`. `sw.js` e `manifest.webmanifest` ficam na raiz publicada; inclua `.nojekyll`.
+- `id`, `start_url` e `scope` explícitos, com caminhos relativos (`./`). `id`: `/Scrapyard-0G/`.
+- **Todos os repositórios da mesma conta dividem a mesma origem:** cota, `localStorage`, IndexedDB e Cache Storage. Prefixe tudo com `scrapyard-0g` (banco `scrapyard-0g:v1`, cache `scrapyard-0g-shell-vN`).
+- Não dá para configurar cabeçalhos HTTP. Tudo sai com `Cache-Control: max-age=600`.
+- Limites do Pages: site de 1 GB, 100 GB/mês, 10 builds por hora fora do Actions.
+
+## Service Worker
+
+1. JS, CSS, sprites e áudio com hash no nome, em Cache-First.
+2. Registro com `{ scope: './', updateViaCache: 'none' }`. No `install`, busca `index.html` e o manifest com `{ cache: 'reload' }`.
+3. Navegação responde do precache com `ignoreSearch: true`, para `?i=...` abrir offline.
+4. **Nunca** `skipWaiting()` automático. O novo worker espera; a tela mostra "Atualização pronta". Ao confirmar: checkpoint do save → `postMessage({ type: 'SKIP_WAITING' })` → um único reload, protegido por flag.
+5. `cache.addAll()` é atômico: se um arquivo der 404, a versão atual continua.
+6. Tudo da mesma origem: resposta opaca ocupa ~7 MiB cada no Chromium.
+
+## Antes de publicar
+
+`.nojekyll` na raiz · `apple-touch-icon` 180×180 · ícones 192, 512 e 512 maskable · caminhos relativos no manifest e no precache · `updateViaCache: 'none'` · `ignoreSearch: true` · nomes prefixados · teste em iPhone real (aba e instalado) e em Android intermediário.
+
+Código pronto para copiar: [manifest.webmanifest e registerSw.ts](../../pesquisa/4-arquitetura/1-pwa.md) (trocar "Sucata Orbital" por Scrapyard 0G).
+
+---
+Origem: [PWA](../../pesquisa/4-arquitetura/1-pwa.md) · [módulos](../../pesquisa/4-arquitetura/e1-mapa-de-modulos.md)

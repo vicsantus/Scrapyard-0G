@@ -1,0 +1,84 @@
+# Tela, toque e áudio
+
+Nitidez do pixel art, arranjo no computador e no celular, gestos, áudio e armadilhas do celular.
+
+## Orientação e layout
+
+Computador e celular têm a mesma importância (decisão de 27/12/2026). No celular, **retrato e paisagem**, os dois suportados. O iPhone ignora `orientation` no manifest e não tem `screen.orientation.lock()`.
+
+| Área | Desktop | Celular |
+|---|---|---|
+| Bancada | centro, ~60% da área | sempre no centro, foco exclusivo |
+| Balcão / cliente | canto superior esquerdo, ou pelo sino | tela ou gaveta própria |
+| Prateleira | lateral direita, com filtro por escola | gaveta que fecha ao puxar uma peça |
+| Ferramentas | borda inferior: 5 de inspeção à esquerda, 4 de desmonte à direita | cantos inferiores, ao alcance dos polegares |
+
+O dossiê 2 só detalha o celular em paisagem; o arranjo em retrato ainda precisa ser desenhado.
+
+## Escala nítida
+
+```
+k = max(2, floor(min(physW / 480, physH / 270)))   // paisagem e computador (physW >= physH)
+k = max(2, floor(min(physW / 240, physH / 320)))   // retrato
+logicalW = floor(physW / k);  logicalH = floor(physH / k)
+```
+
+- `k` = pixels físicos por pixel de arte. Sempre inteiro, com viewport que se expande: sem barras pretas; o espaço extra vira prateleira e oficina.
+- O dossiê 4 usa a base de retrato para tudo. Em paisagem ela dá 3× no 1080p e alvos de 5.3 mm no iPhone, abaixo do mínimo; por isso a base muda com a orientação ([divergencias.md](../divergencias.md), 25).
+
+| Tela | k | Área lógica |
+|---|---|---|
+| 720p | 2 | 640×360 |
+| Notebook 1366×768 | 2 | 683×384 |
+| 1080p | 4 | 480×270 |
+| 1440p | 5 | 512×288 |
+| Ultrawide 3440×1440 | 5 | 688×288 |
+| 4K | 8 | 480×270 |
+| iPhone 6,1" deitado / em pé | 4 | 639×294 / 294×639 |
+| Android 6,5" deitado / em pé | 4 | 600×270 / 270×600 |
+
+- Um bloco de 32 px mede 7.0 a 8.0 mm no celular a 4×. Em 640×360 cairia para 5.3 a 6.0 mm, abaixo do mínimo de toque.
+- Canvas em pixels físicos: `devicePixelContentBoxSize` no Chromium; `Math.round(rect.width * dpr)` no Safari e Firefox. Teto de 4096×4096 no iOS.
+- `imageSmoothingEnabled = false` **depois de cada resize**, que o religa. CSS `image-rendering: pixelated`.
+- Se uma tela exigir escala fracionária: Sharp Bilinear em 2 passos (amplia por `ceil` sem suavizar, reduz suavizando).
+- Desempenho: coordenadas com `| 0`; fundo estático em outra camada `{ alpha: false }`; `createImageBitmap()`; partículas em `Float32Array`.
+
+## Computador
+
+- Mouse e teclado fazem tudo: arrastar, girar (botão direito, `R` ou roda), ferramentas em `1` a `5`, origem ao pairar 0.35 s. Tabela completa em [oficio.md](../bancada/oficio.md).
+- As quatro áreas ficam à vista. A janela pode ser redimensionada a qualquer momento.
+- Sem deslocamento da peça nem lupa automática: só com `pointerType === 'touch'`. Decidir pelo evento, nunca pelo aparelho: há notebook com tela de toque.
+- Instala como aplicativo no Chrome e no Edge. `contextmenu` bloqueado só sobre o canvas.
+
+## Toque
+
+- **Pointer Events** apenas. `setPointerCapture` ao pegar; `Map<number, ActivePointer>` para vários dedos. `touch-action: none` só no `<canvas>`.
+- Alvo de 44×44 a 48×48 CSS px.
+- Peça segurada sobe **48 a 64 CSS px** acima do dedo, em 100 a 120 ms; perto do topo, desloca de lado. Linha-guia até o encaixe.
+- **Lupa flutuante** de 96 a 112 CSS px no canto oposto à mão, com 2× extra; a mira vai de âmbar a verde no alinhamento.
+- Girar 90°: botão ao alcance do outro polegar. Nada depende de pinça.
+
+## Áudio
+
+- Síntese procedural com Web Audio. Um só `AudioContext`, liberado em `pointerup` ou `keydown`, com um buffer mudo de 1 sample.
+- `navigator.audioSession.type = 'ambient'` (respeita o modo silencioso); opção `'playback'` nas configurações.
+- O iOS usa o estado `'interrupted'`: verificar em `visibilitychange` e `pointerup` e chamar `resume()`.
+- Cadeia fixa: `DynamicsCompressorNode → masterGain → destination`. Até 6 a 8 vozes, com `playbackRate` variando ±6%. Um único buffer de ruído branco.
+
+## Armadilhas do celular
+
+| Problema | Solução |
+|---|---|
+| `100dvh` erra na abertura do app instalado no iOS, ou deixa faixa branca de ~34 px | `100dvh` no navegador; em `display-mode: standalone`, `100vh` com `min-height: calc(100dvh + env(safe-area-inset-bottom))` |
+| Notch, Dynamic Island, topo sem toque (~20 px) | `viewport-fit=cover` e `padding-top: max(20px, env(safe-area-inset-top))`; fundo escuro em `html, body` |
+| Puxar para atualizar e efeito elástico | `position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none`; listas com `contain`. Não bloquear `touchmove` global |
+| Zoom no toque duplo, seleção, menu de contexto | `touch-action: manipulation` nos botões; `user-select: none`; `-webkit-touch-callout: none` |
+| Zoom ao focar campo | `font-size: 16px` em todo `<input>` |
+| Teclado empurra a tela | `interactive-widget=resizes-content` e, no iOS, ouvir `visualViewport` e `scrollTo(0, 0)` ao fechar |
+| Tela apaga no meio do trabalho | `navigator.wakeLock?.request('screen')`; em app instalado, iOS 18.4+ |
+| Zoom bloqueado | não usar `user-scalable=no` nem `maximum-scale=1` |
+
+Código pronto (HTML, CSS e `iosLifecycle.ts`): [e3-checklist-mobile.md](../../pesquisa/4-arquitetura/e3-checklist-mobile.md).
+
+---
+Origem: [performance](../../pesquisa/4-arquitetura/4-performance-mobile.md) · [checklist](../../pesquisa/4-arquitetura/e3-checklist-mobile.md) · [tela no dossiê 2](../../pesquisa/2-bancada/2-pixel-art-e-tela.md)
