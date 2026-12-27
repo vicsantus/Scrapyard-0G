@@ -108,7 +108,7 @@ Calculados em 27/12/2026 rodando o código acima no Node 24. Os vetores publicad
 
 ## Regras de determinismo em `engine/`
 
-1. Proibidos por ESLint: `Math.sin`, `cos`, `tan`, `atan2`, `pow`, `exp`, `log` e demais transcendentais (`tanh` incluso). O resultado varia entre navegadores. `+ - × ÷` dão o mesmo bit em todos, então são livres.
+1. Proibidos por teste (`test/purity.test.ts`; o ESLint ainda não lê TypeScript 7): `Math.sin`, `cos`, `tan`, `atan2`, `pow`, `exp`, `log` e demais transcendentais (`tanh` incluso). O resultado varia entre navegadores. `+ - × ÷` dão o mesmo bit em todos, então são livres.
 2. Sorteio em pontos-base inteiros (0..10000); sino com `nextBellInt`. Atributos e preço são números comuns, somados sempre em ordem de id. As curvas usam as três funções abaixo.
 3. Nunca iterar chaves de objeto. Usar array ordenado por `a < b ? -1 : a > b ? 1 : 0`; nunca `localeCompare()`.
 4. Passo fixo de simulação em microssegundos inteiros (ou tolerância de 1e-6 s).

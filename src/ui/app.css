@@ -1,0 +1,141 @@
+/* Casca do app. As armadilhas de celular vêm de docs/regras/tecnico/mobile.md. */
+:root {
+  --unit: 1px; /* um pixel de arte em px CSS; Bench.tsx atualiza */
+  --bg: #0d1117;
+  --panel: #1b2430;
+  --line: #3a4a5e;
+  --text: #e6edf3;
+  --muted: #a3b1c2;
+  --accent: #ffc46b;
+  --bad: #ff9a8a;
+  color-scheme: dark;
+  font: 100%/1.4 system-ui, sans-serif;
+  font-size: max(100%, calc(var(--unit) * 4));
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none; /* puxar para atualizar e efeito elástico */
+  background: var(--bg);
+  color: var(--text);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* No app instalado do iOS, 100dvh erra na abertura ou deixa uma faixa embaixo. */
+@media (display-mode: standalone) {
+  html, body { height: 100vh; min-height: calc(100dvh + env(safe-area-inset-bottom, 0px)); }
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* só aqui: as listas continuam rolando */
+  image-rendering: pixelated;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+button, input, textarea { font: inherit; color: inherit; }
+button, .button {
+  min-width: max(48px, 3rem);
+  min-height: max(48px, 3rem);
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--panel);
+  cursor: pointer;
+  touch-action: manipulation; /* sem zoom no toque duplo */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { button:hover, .button:hover { border-color: var(--accent); } } /* no toque, o realce ficaria preso */
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary, button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+button.danger { border-color: var(--bad); color: var(--bad); }
+.button { display: grid; place-items: center; position: relative; }
+:focus-visible, .button:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+input, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.6rem;
+  font-size: max(16px, 1rem); /* menor que 16px, o iOS dá zoom ao focar */
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--bg);
+}
+
+h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.15rem; }
+ul { list-style: none; }
+.muted { color: var(--muted); }
+.error { color: var(--bad); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.stack { display: grid; gap: 0.75rem; }
+.card { display: grid; gap: 0.5rem; padding: 0.75rem; border: 2px solid var(--line); background: var(--panel); overflow-wrap: anywhere; }
+
+.screen {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.page { display: grid; gap: 1rem; max-width: 34rem; margin: 0 auto; }
+dl { display: grid; gap: 0.35rem; }
+dl > div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--line); }
+dd { text-align: right; }
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
+  pointer-events: none; /* o bloco pode passar por baixo */
+}
+.bar button { pointer-events: auto; }
+.bar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar span { white-space: nowrap; }
+/* Os ~20 px do topo do iPhone não recebem toque. */
+@media (pointer: coarse) {
+  .bar { padding-top: max(20px, env(safe-area-inset-top)); }
+}
+/* Zona do polegar, fora da bancada nos dois sentidos da tela. */
+.rotate {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  touch-action: none;
+}
+
+.notices {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.5rem;
+  max-width: min(24rem, calc(100vw - 8rem));
+}
+.notices .card { border-color: var(--accent); }
+
+dialog { max-width: min(30rem, calc(100vw - 2rem)); padding: 1rem; border: 2px solid var(--accent); background: var(--panel); color: var(--text); }
+dialog[open] { display: grid; gap: 1rem; }
+dialog::backdrop { background: rgb(0 0 0 / 70%); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -37,6 +37,10 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 27 | Passo do solver | D1: α validado com 0.50, faixa de 0.35 a 0.55 | 0.38 | É o valor que dá os ticks 8 e 7 com a condução escolhida |
 | 28 | Tamanho da bancada | D2: ~60% da tela · plano 1: um tamanho por orientação | 8×6 blocos em todo aparelho | Decisão de Victor; girar o celular não pode tirar peça da tela |
 | 29 | Totais das 3 montagens | D2: soma bruta · D1: teto suave com pesos 0.55^k | D1 | Motor é do D1; o catálogo mostra os dois |
+| 30 | Puro por ESLint | D4: regras de ESLint | Teste em Vitest | `typescript-eslint` só aceita TypeScript abaixo de 6.1; a pilha usa o 7 |
+| 31 | Número de partidas | D4: um par A/B · Politia: várias, com pontos de volta | Várias, um par A/B para cada | Decisão de Victor |
+| 32 | `display` do manifest | D4: `standalone` | `fullscreen` | Decisão de Victor: com a barra de status, o celular deitado cai para 3× |
+| 33 | Teto do canvas | D4: 4096×4096 | Sem teto | O limite é do iOS, e borraria monitor de 5120 px |
 
 ## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
 

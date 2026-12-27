@@ -91,8 +91,10 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 | iPhone 6,1" deitado / em pé | 4 | 639×294 / 294×639 |
 | Android 6,5" deitado / em pé | 4 | 600×270 / 270×600 |
 
+- **No celular deitado, 4× só com a tela inteira.** 1080 px de altura dão 4× sem folga: a barra do navegador ou a de status derruba para 3×. Por isso o manifest usa `display: fullscreen`. No navegador comum continua 3×, com bloco de 5.3 a 6.0 mm. A tela Opções mostra a escala do aparelho.
 - Um bloco de 32 px mede 7.0 a 8.0 mm no celular a 4×. Em 640×360 cairia para 5.3 a 6.0 mm, abaixo do mínimo de toque.
-- Canvas em pixels físicos: `devicePixelContentBoxSize` no Chromium; `Math.round(rect.width * dpr)` no Safari e Firefox. Teto de 4096×4096 no iOS.
+- Canvas em pixels físicos: `devicePixelContentBoxSize` onde existe; `Math.round(rect.width * dpr)` no Safari. Na emulação de celular do Chrome o primeiro vem sem a densidade: se fugir da conta em mais de 1 px, vale a segunda. O teto de 4096×4096 é só do iOS, e nenhum iPhone chega lá: não limitar, para não borrar monitor de 5120 px.
+- O canvas ocupa a tela toda, por baixo do notch; só a barra respeita a área segura. A bancada desce se a barra passar por cima.
 - `imageSmoothingEnabled = false` **depois de cada resize**, que o religa. CSS `image-rendering: pixelated`.
 - Se uma tela exigir escala fracionária: Sharp Bilinear em 2 passos (amplia por `ceil` sem suavizar, reduz suavizando).
 - Desempenho: coordenadas com `| 0`; fundo estático em outra camada `{ alpha: false }`; `createImageBitmap()`; partículas em `Float32Array`.
