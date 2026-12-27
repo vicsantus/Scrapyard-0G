@@ -19,9 +19,9 @@ Decisão de Victor em 27/12/2026: a arquitetura já nasce para vários idiomas. 
 
 Gramática e léxico em [nomes.md](../motor/nomes.md).
 
-## PROPOSTA: nomes em inglês
+## Nomes em inglês
 
-Escrita nesta documentação para cobrir a lacuna; **ainda não aprovada**. Usa as mesmas chaves e prioridades do português.
+Aprovados na etapa 1. Usa as mesmas chaves e prioridades do português.
 
 Molde: `[Sufixo adjetivo] [Modificador] [Prefixo+Núcleo] [Sufixo "of the..."]`. Sem gênero. O filtro de `lex` e o teto de 46 caracteres continuam. O filtro anti-cacofonia não é necessário.
 
@@ -29,7 +29,7 @@ Molde: `[Sufixo adjetivo] [Modificador] [Prefixo+Núcleo] [Sufixo "of the..."]`.
 |---|---|
 | Prefixo | CRONO Chrono- · NEO Neo- · PSEUDO Pseudo- · HIPER Hyper- · PROTO Proto- · CRIO Cryo- · TERMO Thermo- · BIO Bio- · MINI Mini- |
 | Núcleo | REFRIGERACAO Fridge, Condenser, Minibar · ILUMINACAO Lantern, Beacon, Floodlight · GERADOR_ENERGIA Reactor, Dynamo, Battery, Kettle · PROPULSOR Thruster, Turbine, Catapult · MUSICA_ALERTA Organ, Siren, Horn · ARMA_IMPROVISADA Cannon, Rifle, Mortar · BIOCULTIVO_SUPORTE Incubator, Greenhouse, Digester · ARTE_BIZARRA Sculpture, Totem, Monolith · SUCATA Contraption |
-| Modificador | R01 Thermoelectric · R02 Steam · R03 Superconducting · R04 Induction · R05 Reactor · R06 Bioluminescent · R07 Methane · R08 Solar-Arc · R09 Resonant · R10 Smoke · R11 Electromagnetic · R12 Electrostatic · R14 Spore · R15 Nebular · ATTR_RAD Isotopic · ATTR_CAL Plasma · ATTR_FED Rancid · ATTR_FRIO Cryogenic |
+| Modificador | R01 Thermoelectric · R02 Steam · R03 Superconducting · R04 Induction · R05 Reactor · R06 Bioluminescent · R07 Methane · R08 Solar-Arc · R09 Resonant · R10 Smoke · R11 Electromagnetic · R12 Electrostatic · R14 Spore · R15 Nebular · R26 Orbiting · ATTR_RAD Isotopic · ATTR_CAL Plasma · ATTR_FED Rancid · ATTR_FRIO Cryogenic |
 | Sufixo antes | ANOM_QUIMERA Mutant · ANOM_PARASITA Parasitic · ANOM_VITRIF Vitrified · ANOM_FRATURA Shattered · ANOM_CURTO Shorted · ACAB_GAMBIARRA Patched-Up · ORIG_PIRATA Corsair · ORIG_ORBITAL Orbital · ORIG_CORP Corporate |
 | Sufixo depois | ANOM_SINGUL of the Collapse · REC_MK2 Mk II · ORIG_COLONIA of the Dead Colony · ORIG_SONDA of the Old Probe · ORIG_CARGUEIRO of the Belt |
 

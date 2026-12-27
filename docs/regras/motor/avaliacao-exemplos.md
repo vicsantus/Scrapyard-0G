@@ -1,6 +1,8 @@
 # Avaliação: 10 exemplos para teste
 
-Use como casos de teste do motor de [avaliação](avaliacao.md). Os 10 foram recalculados com a fórmula em 27/12/2026: todos os fatores batem nas 4 casas e o preço final bate com diferença de até 0.05 cr (arredondamento dos fatores publicados).
+Use como casos de teste do motor de [avaliação](avaliacao.md). Os 10 foram recalculados em 27/12/2026 com os vetores-alvo da etapa 1: função, cosseno e secundárias batem, e o preço difere em até 0.19 cr. A prova roda com `node docs/etapas/etapa1/conferir.mjs`.
+
+O `M_cli` 2.15 do Ex 3 só fecha com `w_linhagem_extra` do Pirata em 0.10.
 
 | # | Criação → comprador | Entradas | Função e fatores | Preço (ROI) |
 |---|---|---|---|---|

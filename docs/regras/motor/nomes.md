@@ -12,6 +12,8 @@ Molde: `[Prefixo?][Núcleo] [Modificador] [Sufixo]`, com teto de **46 caracteres
 4. **Sufixo** (máx. 1): Anomalia de fusão 80–92 > Mk-II 68 > Gambiarra 60 > Origem 45–55. Também respeita a etiqueta `lex`.
 5. **Anti-cacofonia:** se o modificador começa com "de", o sufixo que começa com "de" vira adjetivo flexionado (de Corsário → Corsário/Corsária).
 
+"Gambiarra" nas prioridades conta só o defeito `GAMBIARRA`; cicatriz de peça viva não vira "Remendado".
+
 Ortografia: r e s dobram depois de vogal (Protorreator, Pseudossirene); hífen só antes de h, de vogal igual ou de r com Hiper/Super; o resto cola (Crioturbina, Minilanterna). Contrações obrigatórias: de + a = da, de + o = do, em + o = no.
 
 ## Léxico
@@ -31,7 +33,7 @@ Ortografia: r e s dobram depois de vogal (Protorreator, Pseudossirene); hífen s
 | Núcleo | ARTE_BIZARRA / SUCATA | Função primária / Fallback | Escultura (F) · Totem (M) · Monólito (M) / Trambolho (M) | arte_lex / sucata_lex |
 | Modificador | R01 / R02 / R03 / R04 / R05 | Reação ativa dominante | Termoelétrico/a · a Vapor · Supercondutor/a · de Indução · de Reator | calor_lex · vapor_lex · supercond_lex · inducao_lex · reator_lex |
 | Modificador | R06 / R07 / R08 / R09 / R10 | Reação ativa dominante | Bioluminescente · Metânico/a · de Arco Solar · Ressonante · de Fumaça | bio_lex · metano_lex · solar_lex · ressonancia_lex · fumaca_lex |
-| Modificador | R11 / R12 / R14 / R15 | Reação ativa dominante | Eletromagnético/a · Eletrostático/a · de Esporos · Nebular | mag_lex · estatico_lex · esporo_lex · nebula_lex |
+| Modificador | R11 / R12 / R14 / R15 / R26 | Reação ativa dominante | Eletromagnético/a · Eletrostático/a · de Esporos · Nebular · Orbitante | mag_lex · estatico_lex · esporo_lex · nebula_lex · orbital_lex |
 | Modificador | ATTR_RAD / ATTR_CAL / ATTR_FED / ATTR_FRIO | Fallback por atributo dominante | Isotópico/a · de Plasma · Fétido/a · Criogênico/a | rad_lex · calor_lex · fedor_lex · frio_lex |
 | Sufixo | ANOM_SINGUL / ANOM_QUIMERA / ANOM_PARASITA | Prio 92 / 90 / 88 (Peça Fundida) | do Colapso · Mutante · Parasita | colapso_lex · mutante_lex · parasita_lex |
 | Sufixo | ANOM_VITRIF / ANOM_FRATURA / ANOM_CURTO | Prio 85 / 82 / 80 (Peça Fundida) | Vitrificado/a · Estilhaçado/a · em Curto | vitrif_lex · fratura_lex · curto_lex |

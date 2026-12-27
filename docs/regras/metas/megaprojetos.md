@@ -96,7 +96,7 @@ function generateMegaproject(sectorState, rngInt) {
 
 Siglas: E Energia, T Temperatura, Fu Fumaça, Vi Vivo, R Radiação, U Umidade, Br Brilho, G Gravidade, Vb Vibração, Ba Barulho, M Magnetismo, Fe Fedor.
 
-**Atenção:** as fusões citadas nas rotas (Choque Termo-Criogênico, Quitina Radiotrófica, Amortecimento de Eddy, Pulmão Fotossintético, Núcleo Vitrificado Frio, Lente de Singularidade) não existem no catálogo R01–R25 do motor. Os números servem de alvo; as receitas ainda precisam ser criadas ([divergencias.md](../divergencias.md)).
+**Atenção:** as fusões citadas nas rotas (Choque Termo-Criogênico, Quitina Radiotrófica, Amortecimento de Eddy, Pulmão Fotossintético, Núcleo Vitrificado Frio, Lente de Singularidade) não existem no catálogo R01–R26 do motor. Os números servem de alvo; as receitas ainda precisam ser criadas ([divergencias.md](../divergencias.md)).
 
 ---
 Origem: [metas](../../pesquisa/3-retencao/1-metas-procedurais.md) · [geradores](../../pesquisa/3-retencao/4.1-geradores.md)

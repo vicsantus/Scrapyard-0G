@@ -12,17 +12,17 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 2 | Escala dos atributos | GDD, D1, D2: 3 bipolares (-100 a +100) e 9 de 0 a 100 · D3: todos 0 a 100 · D4: 0 a 1023 | D1 no jogo; D4 só ao empacotar | Motor é do D1 |
 | 3 | Faixas | D1: 15/40/75 com histerese · D2: 1/34/67 | D1, inclusive nos sinais visuais | O que se vê tem de bater com o que o motor faz |
 | 4 | Compradores | D1: 5 perfis com números · D2: 8 clientes · D3: "12 arquétipos" sem lista | D1 para preço, D2 para o elenco; 12 fica como meta | Ver P1. Atenção: a colecionadora do D2 recusa defeito, e o colecionador do D1 paga mais por ele; o pirata do D2 quer silêncio, e o do D1 valoriza Barulho |
-| 5 | Reações | D1: R01–R25 · D3: 66 pares + 18 raras, com nomes próprios (Choque Termo-Criogênico em Temp ≥ 55 e Umidade ≥ 55) | D1 é o catálogo; os 66 pares são o tamanho do Manual | D3 não define as receitas |
+| 5 | Reações | D1: R01–R25 · D3: 66 pares + 18 raras, com nomes próprios (Choque Termo-Criogênico em Temp ≥ 55 e Umidade ≥ 55) | D1 é o catálogo, mais a R26 criada por Victor; os 66 pares são o tamanho do Manual | D3 não define as receitas |
 | 6 | Supercondutor | GDD: Frio + Energia · D1 (R03): Frio + Magnetismo | D1 | Motor é do D1 |
 | 7 | Curto e mutação | GDD: reações comuns · D1: falhas que fundem (R17, R19) | D1 | Idem |
 | 8 | Laudo | GDD: soma de parcelas · D1: multiplicação de 7 fatores | D1 | O exemplo do GDD era ilustração |
 | 9 | Profundidade de fusão | D1: ilimitada, bônus até 3 · D3: teto D2 a D5 por setor | Teto do D3, bônus do D1 | Progressão é do D3 |
 | 10 | Linhagem | D1: resumo fixo com hash de 64 bits · D3: árvore no link · D4: DAG no save, resumo com Merkle de 32 bits no cartão | D1 no cálculo, D4 no save e no cartão | Servem a coisas diferentes |
-| 11 | Origem da peça | D1: 6 `TipoOrigem` · D2: 5 escolas · D4: facção (5 bits) + bioma (4 bits) | Escola = quem fez; origem = de onde veio | Ver P8 |
+| 11 | Origem da peça | D1: 6 `TipoOrigem` · D2: 5 escolas · D4: facção (5 bits) + bioma (4 bits) | Escola = quem fez; origem = de onde veio | Dois campos em `Peca` ([dados.md](motor/dados.md)) |
 | 12 | Cartão | D3: `#c=`, Base64URL, 107 B · D4: `?i=`, SCRAPBIN, Base62/58/45 · GDD: `?desafio=` | D4 | Decisão de Victor |
 | 13 | Peça forjada | D3: re-simula e marca "Contrabando Corrompido" · D4: só CRC32 | D4 | Decisão de Victor; re-simular exigiria a árvore e quebraria cartões a cada mudança de reação |
 | 14 | Semente | D3: `xmur3`, chave `SUCATA-v1\|DAILY\|...`, `% N` · D4: `cyrb128`, `v1\|daily\|...`, sorteio sem viés | D4 | Os vetores de teste do D3 não valem mais; há novos em [prng-relogio.md](tecnico/prng-relogio.md) |
-| 15 | Conta com vírgula | D1 e D3 usam `tanh`, potência e `exp` · D3 e D4 proíbem no motor | Proibição do D4 | Ver P3 |
+| 15 | Conta com vírgula | D1 e D3 usam `tanh`, potência e `exp` · D3 e D4 proíbem no motor | Proibição do D4 | Só `+ - × ÷`, com `tanhDet`, `sqrtDet` e `powInt` ([prng-relogio.md](tecnico/prng-relogio.md)) |
 | 16 | Orientação | D2: só paisagem, 480×270 · D4: adapta a retrato e paisagem | Os dois | Decisão de Victor |
 | 17 | Peça acima do dedo | D2: +20, +24 a 32 ou +28 px lógicos · D4: 48 a 64 CSS px | D4 | Toque é do D4 |
 | 18 | Ferramentas de inspeção | GDD, D2: 5 · D3: cita osciloscópio | As 5 | Ver P4 |
@@ -33,33 +33,55 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 23 | Tamanho do protótipo | Conversa: 3 objetos · GDD: 3 a 6 · D2: 6 | 6 | Decisão de Victor |
 | 24 | Nome | GDD: Ferro-Velho Espacial · D3: Ferro-Velho Orbital · D4: Sucata Orbital | Scrapyard 0G | Decisão de Victor |
 | 25 | Base da escala de tela | D2: 480×270 · D4: 240×320 para tudo | 480×270 em paisagem e computador, 240×320 em retrato | Cada base onde foi pensada; a do D4 em paisagem deixa alvos de 5.3 mm no iPhone e 3× no 1080p |
+| 26 | Distância do campo | D1: `1 / (1 + λ * d²)` com `d` puro | `max(0, d - 1)`: encostada sente 100% | Com `d` puro a R21 nunca dispara com as 24 peças |
+| 27 | Passo do solver | D1: α validado com 0.50, faixa de 0.35 a 0.55 | 0.38 | É o valor que dá os ticks 8 e 7 com a condução escolhida |
+| 28 | Tamanho da bancada | D2: ~60% da tela · plano 1: um tamanho por orientação | 8×6 blocos em todo aparelho | Decisão de Victor; girar o celular não pode tirar peça da tela |
+| 29 | Totais das 3 montagens | D2: soma bruta · D1: teto suave com pesos 0.55^k | D1 | Motor é do D1; o catálogo mostra os dois |
+
+## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
+
+Não existia em nenhuma fonte e foi definido aqui. Prova: [conferir.mjs](../etapas/etapa1/conferir.mjs). Plano: [plano.md](../etapas/etapa1/plano.md).
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| L1 | Vetor-alvo e eixos das 8 funções | [avaliacao.md](motor/avaliacao.md) |
+| L2, em parte | `w_linhagem_extra` do Pirata = 0.10 | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+| L3 | Função F, instabilidade, oscilação | [atributos-propagacao.md](motor/atributos-propagacao.md) |
+| L4 | λ de Umidade 0.65 e de Vivo 0.40 | [atributos-propagacao.md](motor/atributos-propagacao.md) |
+| L5 | 6 conflitos, de 0.05 a 0.18 | [avaliacao.md](motor/avaliacao.md) |
+| L6 | Reação nova R26 | [reacoes-fusao.md](motor/reacoes-fusao.md) |
+| L7 | Valor, forma, sockets e origem das 24 peças | [catalogo-pecas.md](conteudo/catalogo-pecas.md) |
+| L9, em parte | 9 defeitos com código e peso | [oficio.md](bancada/oficio.md) |
+| L10, em parte | Barra de 4 espaços com dois modos | [oficio.md](bancada/oficio.md) |
+| L17 | Esboço de cada tela | [mobile.md](tecnico/mobile.md) |
+| P3 | Conta só com `+ - × ÷`, sem tabela inteira | [prng-relogio.md](tecnico/prng-relogio.md) |
+| P6 | Preço de referência, que é o `ValorLocal` | [avaliacao.md](motor/avaliacao.md) |
+| P8 | Campo `escola` | [dados.md](motor/dados.md) |
+| P9 | Nomes em inglês | [idiomas.md](tecnico/idiomas.md) |
+| Fora da lista | Vetor final, peça ociosa, quem funde, atributos e forma da peça fundida, uso da volatilidade | [reacoes-fusao.md](motor/reacoes-fusao.md), [avaliacao.md](motor/avaliacao.md) |
+
+**Para vigiar ao ajustar (etapa 3):** 3 peças sorteadas valem 1.9 × o valor-base na mediana, e 19% fundem; o máximo visto foi 3.25. `PROPULSOR` sai em menos de 0.1% das montagens de 3 peças, porque só duas peças têm gravidade negativa.
 
 ## Lacunas (não existem em nenhuma fonte)
 
 **Motor**
-- L1. Vetor-alvo e `eixos_chave` das 8 funções. Só três pesos de `REFRIGERACAO` são conhecidos.
-- L2. 32 dos 40 `peso_funcao`; `s_limpo` do Bio-Contrabandista; `w_linhagem_extra` do Pirata.
-- L3. Função F do solver, pesos da soma de instabilidade, limite entre oscilação moderada e extrema.
-- L4. λ de Umidade e de Vivo.
-- L5. Quais pares geram **conflito** e quanto descontam. Os exemplos usam -0.05, -0.12 e -0.18 sem dizer de onde vêm.
-- L6. Reação "fumaça em órbita" (Gravidade + Fumaça) do GDD: não tem ID entre R01 e R25.
+- L2. 32 dos 40 `peso_funcao`; `s_limpo` do Bio-Contrabandista.
+- L21. Nome: R13 não tem modificador, e só Radiação, Calor, Fedor e Frio têm modificador por atributo. Falta dizer o que o nome usa nos outros casos.
 
 **Conteúdo**
-- L7. `valor_base`, forma, sockets e origem das 24 peças.
 - L8. Receitas das anomalias citadas nos megaprojetos do D3.
-- L9. Tabela de defeitos (`defectId`), níveis de raridade e de `craftingTier`, lista de facções e biomas.
-- L10. Prazo de validade da gambiarra; números do pátio vivo; quais são as 4 ferramentas de desmonte da barra.
+- L9. Níveis de raridade e de `craftingTier`, lista de facções e biomas.
+- L10. Prazo de validade da gambiarra; números do pátio vivo.
 
 **Economia e metas**
 - L11. Onde entra o multiplicador de lucro do setor; dinheiro inicial; preço de sucata, ferramentas e upgrades; taxa elétrica base.
 - L12. Metas de pontos e especificações das 7 crises sem exemplo.
-- L13. `ValorLocal` da peça viajante: o preço depende do comprador, e a fonte não diz qual usar. Também falta a fórmula da licença mínima.
+- L13. Fórmula da licença mínima da peça viajante.
 - L14. Regras do leilão: rivais, lances e pistas.
 
 **Técnico**
 - L15. Atributo negativo nos 10 bits do cartão.
 - L16. Sobras congeladas no formato do D4.
-- L17. Desenho da tela em retrato.
 - L18. Save no iPhone: o D4 não traz as seções 1.2 e 1.3, só um link quebrado entre dois códigos. **Preenchido** com fontes oficiais em [save.md](tecnico/save.md).
 - L19. Idiomas: nenhuma fonte trata. Regras em [idiomas.md](tecnico/idiomas.md).
 - L20. 16 linhas dos prompts estão cortadas na margem do PDF do Gemini. Não afeta os dossiês.
@@ -68,10 +90,6 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 
 - **P1. Cliente → perfil de preço.** Caminhoneiro = Engenheiro com `s_defeito` 0 · Colecionadora Purista = Colecionador com `s_defeito` +1.30 · Contrabandista = Pirata com Barulho negativo · Bio-Cultivadora = Bio-Contrabandista com `w_instab` 0 · Inspetor = Engenheiro, recusa Radiação > 0 e peça roubada · Novato = Fazendeiro com `s_defeito` 0, recusa Radiação ou Vivo > 50 · Cientista = Colecionador com Radiação e Gravidade reforçadas e +30% em anomalia · Revendedor = Engenheiro com Magnetismo reforçado.
 - **P2. Atributo no cartão.** Bipolar: `round((v + 100) * 5)`, de 0 a 1000 com 500 = zero. Os de 0 a 100: `round(v * 10)`.
-- **P3. Sem `tanh` nem potência no motor.** Atributos em décimos inteiros, multiplicadores em décimos de milésimo, `tanh`/potência/`exp` por tabela inteira com interpolação, raiz inteira por Newton. Os 10 exemplos viram teste, com tolerância de 1 crédito.
 - **P4. Osciloscópio** = modo do Estetoscópio, liberado como upgrade. A barra continua com 5 ferramentas.
 - **P5. Setor no preço.** `preço de venda * lucro[setor]` e `preço da sucata * custo[setor]`, aplicados depois da fórmula.
-- **P6. `ValorLocal`** = fórmula sem comprador: `m_cli = 1`, `m_nov = 1`, `s_defeito = 1`, `s_limpo = 1`.
 - **P7. Desafio** em `?d=<Base62>`, com cabeçalho do SCRAPBIN (`magic = 0xC`) e os campos de sobras do D3.
-- **P8. Campo `escola`** em `Peca`, com 5 ids: `INDUSTRIAL`, `ORGANICA`, `ALIENIGENA`, `ANCESTRAL`, `PIRATA`.
-- **P9. Nomes em inglês:** léxico em [idiomas.md](tecnico/idiomas.md).

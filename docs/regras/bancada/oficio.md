@@ -27,8 +27,41 @@ As 8 micro-interações, as ferramentas e as regras de entrada. O sentimento bus
 ## Ferramentas
 
 - **Inspeção (5):** Termômetro, Contador Geiger (com sonda EM), Estetoscópio, Lupa, Balança. O que cada uma mede: [sinais-atributos.md](sinais-atributos.md).
-- **Desmonte e reparo:** chaves com ponteiras por escola, cortador de solda, pinça de eletrônica, maçarico/soldador, lixa/polidor, fita e arame (gambiarra com prazo de validade). O layout prevê 4 espaços para este grupo; quais 4 não está definido.
+- **Desmonte e reparo:** chaves com ponteiras por escola, cortador de solda, pinça de eletrônica, maçarico/soldador, lixa/polidor, fita e arame (gambiarra com prazo de validade, ainda sem número).
 - **Upgrades citados:** catraca elétrica de torque limitado, guia magnético de corte, pinça de desconexão rápida, pinça criogênica portátil, frasco de feromônio sintético, maçarico de plasma de precisão, escova ultrassônica, chave de afinação com trava.
+
+### Barra de 4 espaços
+
+Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e 9.
+
+| Tecla | Modo Desmontar | Modo Montar |
+|---|---|---|
+| `6` | Chave: parafusos e válvulas | Chave: une peças com parafuso |
+| `7` | Polidor | Polidor |
+| `8` | Cortador de solda | Maçarico |
+| `9` | Pinça: fios e núcleo | Remendo: fita ou arame, sempre `GAMBIARRA` |
+
+- `1` a `5` escolhem a ferramenta de inspeção.
+- **Sem ferramenta, a mão** pega, move, gira, encaixa, solta e acalma peça viva. `Esc` ou tocar na ferramenta ativa volta à mão.
+- Na junta, maçarico e chave bem usados dão `SOLDA_LIMPA`; mal usados, `SOLDA_TORTA` e `PARAFUSO_ESPANADO`.
+
+## Defeitos
+
+O que cada erro grava na peça ou na junta. O peso entra em `pen_acab` ([avaliação](../motor/avaliacao.md)). **O efeito só mexe em atributo que a peça já tem**, para ela continuar com 2 a 3. O código numérico vai no [cartão](../tecnico/cartao.md).
+
+| Código | `defectId` | De onde vem | Peso | Efeito permanente |
+|---|---|---|---|---|
+| 1 | `SOLDA_TORTA` | soldagem (6) | 0.06 | na junta ([propagação](../motor/atributos-propagacao.md)) |
+| 2 | `PONTA_CHAMUSCADA` | fios (3) | 0.06 | Energia positiva × 0.9; negativa × 1.1 |
+| 3 | `RISCO_LIXA` | polimento (7) | 0.06 | só visual |
+| 4 | `PARAFUSO_ESPANADO` | parafusos (1) | 0.08 | na junta |
+| 5 | `RISCO_CORTE` | corte (2) | 0.08 | Fumaça +10 e Umidade +10 |
+| 6 | `MANCHA_TEMPERA` | núcleo (4) | 0.08 | Temperatura +10 |
+| 7 | `VALVULA_EMPENADA` | válvula (8) | 0.08 | Barulho +10 |
+| 8 | `GAMBIARRA` | remendo | 0.12 | na junta |
+| 9 | `CICATRIZ_NECROSADA` | peça viva (5) | 0.12 | Vivo × 0.7 e Fedor +20 |
+
+Todo valor fica entre os limites do atributo. Defeito próprio de uma peça, como a lente trincada da Lâmpada UV (Brilho -30%), está no [catálogo](../conteudo/catalogo-pecas.md).
 
 ## Gestos
 

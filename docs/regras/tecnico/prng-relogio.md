@@ -108,13 +108,41 @@ Calculados em 27/12/2026 rodando o código acima no Node 24. Os vetores publicad
 
 ## Regras de determinismo em `engine/`
 
-1. Proibidos por ESLint: `Math.sin`, `cos`, `tan`, `atan2`, `pow`, `exp`, `log` e demais transcendentais (`tanh` incluso). O resultado varia entre navegadores.
-2. Sorteio em pontos-base inteiros (0..10000); atributo em inteiro de ponto fixo; curva em tabela de consulta inteira; sino com `nextBellInt`.
+1. Proibidos por ESLint: `Math.sin`, `cos`, `tan`, `atan2`, `pow`, `exp`, `log` e demais transcendentais (`tanh` incluso). O resultado varia entre navegadores. `+ - × ÷` dão o mesmo bit em todos, então são livres.
+2. Sorteio em pontos-base inteiros (0..10000); sino com `nextBellInt`. Atributos e preço são números comuns, somados sempre em ordem de id. As curvas usam as três funções abaixo.
 3. Nunca iterar chaves de objeto. Usar array ordenado por `a < b ? -1 : a > b ? 1 : 0`; nunca `localeCompare()`.
 4. Passo fixo de simulação em microssegundos inteiros (ou tolerância de 1e-6 s).
 5. Data só por UTC: `Math.floor(utcMs / 86400000)`, `getUTCFullYear()`, `getUTCMonth() + 1`, `getUTCDate()`.
 
-As fórmulas de [avaliação](../motor/avaliacao.md), [recursão](../motor/reacoes-fusao.md), vitrine e maturação usam `tanh`, potência e `exp`; ver proposta em [divergencias.md](../divergencias.md).
+### Curvas sem `Math`
+
+[Avaliação](../motor/avaliacao.md) e [recursão](../motor/reacoes-fusao.md) usam estas três. O erro contra `Math.tanh` é de 4.1e-9.
+
+```ts
+export function tanhDet(x: number): number {
+  const y = Math.max(-10, Math.min(10, x)) / 32;
+  let t = (y * (15 + y * y)) / (15 + 6 * y * y);
+  for (let i = 0; i < 5; i++) t = (2 * t) / (1 + t * t);
+  return t;
+}
+export function sqrtDet(x: number): number {
+  if (x <= 0) return 0;
+  let g = Math.max(1, x);
+  for (let i = 0; i < 32; i++) {
+    const n = (g + x / g) / 2;
+    if (n === g) break;
+    g = n;
+  }
+  return g;
+}
+export function powInt(base: number, n: number): number {
+  let r = 1;
+  for (let i = 0; i < n; i++) r *= base;
+  return r;
+}
+```
+
+Vitrine e maturação usam `exp` e potência quebrada; ganham versão própria quando entrarem, depois do protótipo.
 
 ## Três relógios
 

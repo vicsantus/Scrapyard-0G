@@ -25,7 +25,8 @@ Big-endian. Exemplo auditado: Peça Veterana com 4 defeitos, 6 ancestrais e nome
 - Com `compressed`, o raw DEFLATE cobre só o miolo entre o cabeçalho e o CRC32. Aplicar **só se diminuir** (compensa a partir de ~185 B). API `CompressionStream('deflate-raw')` ou `fflate`.
 - `lineageMerkle32 = xmur3a(arch || seed || H(esquerda) || H(direita))`. Ancestrais escolhidos: os 2 pais e até K-2 mais raros ou fundadores.
 - CRC32 IEEE 802.3: polinômio refletido 0xEDB88320, valor inicial e XOR final 0xFFFFFFFF, sobre todos os bytes anteriores. Pega cópia truncada e erro de leitura; **não** impede falsificação.
-- Faltam na fonte: como guardar atributo negativo nos 10 bits, a tabela de `defectId`, o que são os níveis de `rarity` e `craftingTier`. Ver [divergencias.md](../divergencias.md).
+- `defectId`: códigos 1 a 9 da tabela de [oficio.md](../bancada/oficio.md).
+- Faltam na fonte: como guardar atributo negativo nos 10 bits e o que são os níveis de `rarity` e `craftingTier`. Ver [divergencias.md](../divergencias.md).
 
 | Peça | JSON | SCRAPBIN | Base62 | Base58 | Base45 | QR com link (ECC M) | QR Base45 (ECC Q) |
 |---|---|---|---|---|---|---|---|

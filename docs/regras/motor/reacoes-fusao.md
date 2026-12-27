@@ -1,32 +1,41 @@
 # Reações, fusão de erro e recursão
 
-As 25 reações do motor, o que acontece quando a montagem falha e como uma criação vira peça.
+As 26 reações do motor, o que acontece quando a montagem falha e como uma criação vira peça.
 
-## 15 reações úteis (R01–R15)
+## Como uma reação dispara
 
-Valem entre peças ao alcance do canal (socket ou campo). A tag soma +0.14 no detector de função; o bônus entra em `m_reac` com retorno 0.5^c por repetição ([avaliação](avaliacao.md)).
+- **Gatilho:** ao menos uma condição vem da própria peça e ao menos uma de um vizinho, pelo valor sentido ([propagação](atributos-propagacao.md)). Peça sozinha nunca reage. As de 3 condições aceitam 2 ou 3 peças.
+- **Histerese:** acesa, a reação só apaga 3 pontos além do limiar. O que ela mesma retirou não conta contra o próprio gatilho.
+- **Repetição:** a mesma reação só repete com peças totalmente diferentes. Na disputa vale a que já estava acesa, depois a de menor id. Cada repetição vale metade, no efeito e no bônus.
+- **Ganho:** vai para a participante com menor valor de base no sentido do ganho; empate divide. **Redução:** vale em todas as participantes.
+- **Ordem:** por id de reação. Em cada uma, primeiro o ganho e depois a redução, sempre sobre `F`.
+
+## 16 reações úteis (R01–R15 e R26)
+
+A tag soma +0.14 no detector de função; o bônus entra em `m_reac` ([avaliação](avaliacao.md)).
 
 | ID | Nome | Gatilho | Efeito | Tag (+0.14) | Bônus |
 |---|---|---|---|---|---|
 | R01 | Efeito Termoelétrico | Temp ≥ +45 + Temp_viz ≤ -15 (ou Energia ≥ +20) | Converte gradiente térmico em +25 Energia e reduz excesso de calor em 15%. | GERADOR_ENERGIA | +0.20 |
 | R02 | Propulsão a Vapor | Temp ≥ +45 + Umidade ≥ 40 | Gera -35 Gravidade (empuxo), +20 Fumaça e +15 Barulho controlado. | PROPULSOR | +0.18 |
-| R03 | Supercondutor Criogênico | Temp ≤ -45 + Magnetismo ≥ 40 | Eleva condução elétrica em 1.35× e adiciona +20 Energia ao vetor resultante. | REFRIGERACAO | +0.22 |
+| R03 | Supercondutor Criogênico | Temp ≤ -45 + Magnetismo ≥ 40 | Eleva condução elétrica em 1.35× e adiciona +20 Energia. | REFRIGERACAO | +0.22 |
 | R04 | Dínamo de Indução | Magnetismo ≥ 40 + Vibração ≥ 40 | Converte oscilação mecânica em +30 Energia e amortece 20% da vibração. | GERADOR_ENERGIA | +0.20 |
 | R05 | Bateria Isotópica RTG | Radiação 40..74 + Temp ≥ +25 (ou Energia ≥ +20) | Gera +35 Energia contínua com baixa volatilidade (-10 Instabilidade). | GERADOR_ENERGIA | +0.24 |
 | R06 | Bioluminescência Simbiótica | Vivo ≥ 40 + Umidade ≥ 35 (ou Brilho ≥ 25) | Gera +35 Brilho frio sem consumo elétrico e reduz Fedor em 15 pontos. | ILUMINACAO, BIOCULTIVO_SUPORTE, ARTE_BIZARRA | +0.16 |
 | R07 | Bio-Bateria Metânica | Vivo ≥ 45 + Fedor ≥ 40 | Converte biogás em +25 Energia e +15 Temp, alimentando colônias anaeróbias. | GERADOR_ENERGIA | +0.18 |
-| R08 | Arco Solar Fotônico | Brilho ≥ 50 + Energia ≥ +35 | Amplifica Brilho em +25 (feixe focalizado) e reduz Fumaça local por incandescência. | ILUMINACAO | +0.20 |
-| R09 | Ressonância Acústica Harmônica | Barulho ≥ 45 + Vibração ≥ 40 (com Barulho < 85) | Organiza ruído em harmônicos musicais; converte vibração em apelo sonoro e estético. | MUSICA_ALERTA, ARTE_BIZARRA | +0.22 |
+| R08 | Arco Solar Fotônico | Brilho ≥ 50 + Energia ≥ +35 | Amplifica Brilho em +25 (feixe focalizado) e reduz a Fumaça em 25% por incandescência. | ILUMINACAO | +0.20 |
+| R09 | Ressonância Acústica Harmônica | Barulho ≥ 45 + Vibração ≥ 40 (com Barulho < 85) | Organiza ruído em harmônicos musicais; converte 10% da vibração em apelo sonoro e estético. | MUSICA_ALERTA, ARTE_BIZARRA | +0.22 |
 | R10 | Condensador Criogênico de Névoa | Temp ≤ -40 + Umidade ≥ 35 (ou Fumaça ≥ 25) | Condensa vapor/fumaça em líquido refrigerado ou névoa fria (+20 Umidade, -15 Fumaça). | REFRIGERACAO, BIOCULTIVO_SUPORTE | +0.20 |
 | R11 | Acelerador Rail Mag-Grav | Magnetismo ≥ 45 + Gravidade ≤ -40 + Energia ≥ +40 | Cria trilho cinético de alta potência (-20 Gravidade extra, +15 Barulho). | ARMA_IMPROVISADA, PROPULSOR | +0.24 |
 | R12 | Purificador Eletrostático | Magnetismo ≥ 40 + (Fumaça ≥ 35 ou Fedor ≥ 35) | Ioniza e precipita partículas; reduz Fumaça e Fedor em 40%, limpando o vetor. | BIOCULTIVO_SUPORTE | +0.18 |
 | R13 | Estabilizador Giroscópico | Gravidade ≥ +35 + Vibração ≥ 30 | Absorve oscilação estrutural (-30 Vibração, -20 Instabilidade), protegendo soldas fracas. | Transversal (Estabilidade) | +0.16 |
 | R14 | Incubadora Estéril de Esporos | Vivo ≥ 45 + Umidade ≥ 45 + Temp +15..+45 | Acelera cultivo simbiótico (+20 Vivo, -15 Instabilidade); ideal para domos agrícolas. | BIOCULTIVO_SUPORTE | +0.20 |
 | R15 | Refração Nebular Suspensa | Brilho ≥ 50 + Fumaça ≥ 35 + Gravidade ≤ -35 | Suspende nuvem luminosa em baixa gravidade; efeito visual de galeria espacial. | ARTE_BIZARRA | +0.25 |
+| R26 | Fumaça em Órbita | Gravidade ≥ +40 + Fumaça ≥ 35 | Prende a fumaça em anel em volta da peça (+15 Fumaça). | ARTE_BIZARRA | +0.18 |
 
 ## 10 falhas que fundem (R16–R25)
 
-Quando o gatilho leva a instabilidade a **≥ 100**, ou duas peças passam de um par crítico de ruptura direta.
+Cada falha ativa soma 14.5 de instabilidade por tick; em **≥ 100** a montagem funde. Uma falha que se apaga em poucos ticks não funde, e é assim que resfriar a tempo salva a criação.
 
 | ID | Falha | Gatilho | Peça fundida | Atributos (2–3 fortes) | Tag e papel |
 |---|---|---|---|---|---|
@@ -41,22 +50,47 @@ Quando o gatilho leva a instabilidade a **≥ 100**, ou duas peças passam de um
 | R24 | Tempestade EMP Crítica | Radiação ≥ 70 + Magnetismo ≥ 75 + Energia ≥ +60 | Bobina Ionizada de Pulso | Magnetismo 84, Radiação 65, Energia -50 (dreno eletromagnético) | ANOM_EMP — Componente de elite para canhões rail e sabotagem espacial. |
 | R25 | Cegueira Fotônica (Fusão de Lente) | Brilho ≥ 80 + Temp ≥ +75 + Radiação ≥ 50 | Lente Solar Vitrificada | Brilho 90, Temp +68, Radiação 45 | ANOM_LENTE — Emissor fotônico extremo para holofotes orbitais e lasers. |
 
+Condições além da tabela:
+
+- **R16** também dispara em solda torta que passa energia entre duas peças que já são, de base, mornas (Temp ≥ 15) e geradoras (Energia ≥ 40).
+- **R17** exige ligação por socket, com `E` no lado energizado ou `F` no lado úmido, e usa o valor inteiro das duas peças.
+- **R18** vale entre peças encostadas, com ou sem solda, se nenhuma for `ISOLANTE`.
+- **R23** não vale com amortecedor: R13 ativa ou qualquer peça com Gravidade ≥ +15 na montagem.
+
+**Qual falha dá nome à fusão:** R20 > R19 > R21 > R16 > R18 > R17 > R24 > R25 > R22 > R23. Se fundiu só por excesso, vale o atributo que mais passou: Temperatura ou Energia R16, Gravidade R20, Radiação R19, Vibração R23. Oscilação extrema é R23 e, sem falha ativa nem excesso, funde a bancada inteira.
+
+| Falha | Volatilidade | `cicatriz_visual_tipo` |
+|---|---|---|
+| R16 | 30 | `VITRIFICADO` |
+| R17 | 25 | `CRISTALIZADO` |
+| R18 | 25 | `ESTILHACADO` |
+| R19 | 35 | `MUTANTE` |
+| R20 | 50 | `COLAPSADO` |
+| R21 | 35 | `MUTANTE` |
+| R22 | 20 | `VITRIFICADO` |
+| R23 | 30 | `ESTILHACADO` |
+| R24 | 40 | `CRISTALIZADO` |
+| R25 | 40 | `VITRIFICADO` |
+
+A **volatilidade** é a instabilidade com que começa qualquer montagem que use a peça fundida; com várias, conta só a maior.
+
 ## Como a fusão monta a peça nova
 
 Nada é destruído nem sorteado: mesma entrada, mesma peça fundida.
 
-1. Acha o **subgrafo crítico**: nós com overflow positivo ou ligados à aresta rompida. Só eles fundem. As demais peças soltam-se inteiras, no máximo com chamuscado ou parafuso solto. Se o colapso alcança tudo, a bancada vira um bloco só.
-2. **Atributo 1:** assinatura fixa da falha (coluna de atributos acima).
-3. **Atributo 2:** o maior valor absoluto entre as peças absorvidas, diferente do atributo 1, passado pelo teto suave com +10% de cristalização.
-4. **Atributo 3:** transmutado pelo conflito (ex.: Brilho em R18; Fumaça vira Brilho em R16).
+1. Acha o **subgrafo crítico**: as participantes das falhas ativas e as peças com excesso naquele tick. Só elas fundem. As demais peças soltam-se inteiras, no máximo com chamuscado ou parafuso solto. Se o colapso alcança tudo, a bancada vira um bloco só.
+2. **Atributo 1:** o primeiro da coluna de atributos acima. Em R18 e R20 o sinal segue o maior valor entre as absorvidas.
+3. **Atributo 2:** herdado. É o maior valor de base entre as peças absorvidas, diferente dos atributos 1 e 3, com +10% de cristalização e teto suave. O segundo da coluna só vale se não houver o que herdar.
+4. **Atributo 3:** o último da coluna, transmutado pelo conflito.
 5. Recebe a **tag anômala permanente**, que muda paleta/shader, prioridade de nome e avaliação de colecionador.
-6. **Pegada compacta:** ex. duas peças 2×2 viram um bloco 2×2 ou 2×3, com 2 a 4 sockets preservados.
+6. **Forma:** metade da caixa que envolve as absorvidas, arredondada para cima, até 3×3 células. Um socket por lado, com `E` se |Energia| ≥ 40; senão, `F` se Umidade ≥ 40.
+7. **Valor-base** = 85% da soma das absorvidas. A escola é a da absorvida mais cara; as origens somam-se (até 4).
 
 A peça volta para a prateleira com a linhagem preservada.
 
 ## Recursão: criação vira peça (baking)
 
-1. **Congela** o estado estabilizado. Guarda só os 2 a 3 atributos de maior magnitude, forma de até 3×3 células e até 4 sockets do perímetro. Custo O(1) em qualquer profundidade.
+1. **Congela** o estado estabilizado. Guarda só os 2 a 3 atributos de maior magnitude (≥ 15). Forma, sockets e escola seguem a regra da peça fundida. Custo O(1) em qualquer profundidade.
 2. **Teto suave** por atributo:
 
 ```

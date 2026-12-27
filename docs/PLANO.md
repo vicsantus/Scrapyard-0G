@@ -6,7 +6,7 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 
 | # | Etapa | Depende de | No fim dá para |
 |---|---|---|---|
-| 1 | Fechar o que falta | — | calcular qualquer montagem no papel |
+| 1 | Fechar o que falta (**feita em 27/12/2026**) | — | calcular qualquer montagem no papel |
 | 2 | Base do projeto | — | abrir o jogo vazio pelo link, no computador e no celular |
 | 3 | Motor, sem tela | 1, 2 | montar por texto no terminal e receber nome, reações e preço |
 | 4 | Bancada | 3 | montar, soldar e ligar com mouse ou dedo |
@@ -36,39 +36,22 @@ As etapas 1 e 2 não dependem uma da outra e podem andar juntas.
 | Tela | bancada, balcão, prateleira e ferramentas à vista ao mesmo tempo | bancada em foco; prateleira em gaveta; retrato e paisagem |
 | Pegar e mover | clicar e arrastar | tocar e arrastar, com a peça acima do dedo |
 | Girar 90° | botão direito, `R` ou roda do mouse | botão ao alcance do outro polegar |
-| Ferramenta | clicar, ou teclas `1` a `5` | arrastar da barra ou tocar para equipar |
+| Ferramenta | clicar, ou teclas `1` a `9` | arrastar da barra ou tocar para equipar |
 | Ver origem | pairar 0.35 s | segurar 0.35 s |
 | Precisão | cursor vira a ponta da ferramenta | ponta deslocada e lupa flutuante |
 | Tamanhos | janela de 1000×700 até 4K e ultrawide, redimensionável | 360 px de largura para cima |
 
-Teclas que o plano acrescenta: `Espaço` liga a criação, `Esc` solta a peça ou fecha a janela, `P` abre a prateleira.
+Teclas que o plano acrescenta: `Espaço` liga a criação, `Esc` solta a peça, volta à mão ou fecha a janela, `P` abre a prateleira, `M` troca o modo da barra (desmontar ou montar). `1` a `5` são de inspeção; `6` a `9`, do modo.
 
 ---
 
 ## Etapa 1: fechar o que falta
 
-Os dossiês deixam buracos que impedem o motor de calcular preço. Aqui só se decide e se documenta; não há código do jogo.
+**Feita em 27/12/2026.** Os valores estão em `docs/regras/`, com o resumo em [divergencias.md](regras/divergencias.md) ("Fechado na etapa 1"). Plano aprovado: [plano.md](etapas/etapa1/plano.md).
 
-**Ler:** [divergencias.md](regras/divergencias.md) (lacunas L e propostas P), [avaliacao.md](regras/motor/avaliacao.md), [catalogo-pecas.md](regras/conteudo/catalogo-pecas.md).
+`node docs/etapas/etapa1/conferir.mjs` prova os números e serve de gabarito para a etapa 3. Mudou um valor da regra: mude também ali e rode de novo. As 24 peças ele lê direto do catálogo.
 
-**Decidir:**
-
-| Assunto | Item | Como |
-|---|---|---|
-| Vetor-alvo e eixos das 8 funções | L1 | Propor e ajustar até reproduzir os 7 cossenos e os escores secundários dos exemplos |
-| Acoplamentos do solver, pesos da instabilidade, limite de oscilação | L3 | Ajustar até reproduzir os dois casos: estável no tick 8, fusão no tick 7 |
-| λ de Umidade e Vivo | L4 | Proposta simples, revista ao jogar |
-| Pares em conflito e desconto | L5 | Lista curta, com valores entre 0.05 e 0.18 como nos exemplos |
-| "Fumaça em órbita" | L6 | Criar uma reação nova ou assumir que é R10/R15 |
-| Preço, forma, sockets e origem das 24 peças | L7 | Tabela nova; as 3 montagens do catálogo têm de caber e dar lucro |
-| Lista de defeitos | L9 | Só os que as 8 micro-interações deixam |
-| As 4 ferramentas de desmonte da barra | L10 | Escolher entre as do GDD |
-| Tela em retrato | L17 | Um esboço por orientação e um para computador |
-| Conta sem `tanh`, preço sem comprador, campo `escola`, nomes em inglês | P3, P6, P8, P9 | Aprovar ou mudar |
-
-**Não travam o protótipo** e ficam para depois: L2, L8, L11 a L16, P1, P2, P4, P5, P7.
-
-**Pronto quando:** cada item acima tem valor em `docs/regras/`, saiu da lista de lacunas ou propostas e foi aprovado por Victor.
+**Ficaram para depois**, sem travar o protótipo: L2 (parte), L8, L9 e L10 (parte), L11 a L16, P1, P2, P4, P5 e P7. L21 (nome sem modificador) precisa de resposta na etapa 3.
 
 ---
 
@@ -105,7 +88,7 @@ As regras do jogo inteiras, testadas em Node.
 
 **Entra:**
 - As 24 peças como dados, com ids fixos.
-- Propagação, solver e instabilidade; 25 reações com histerese.
+- Propagação, solver e instabilidade; 26 reações com histerese. Partir de [conferir.mjs](etapas/etapa1/conferir.mjs).
 - Fusão de erro e criação virando peça, com linhagem.
 - Função detectada, preço e laudo com cada parcela.
 - Nome como receita, escrito em português e inglês.
@@ -118,7 +101,8 @@ As regras do jogo inteiras, testadas em Node.
 - Cada reação tem um teste em que dispara e um em que não dispara.
 - Os 15 nomes saem iguais em português e em inglês, todos com até 46 caracteres.
 - A mesma montagem, com as peças em outra ordem na lista, dá resultado idêntico.
-- As 3 montagens do catálogo dão os totais previstos.
+- As 3 montagens do catálogo dão o resultado da coluna "No motor".
+- O motor e `conferir.mjs` dão o mesmo resultado em todos os arranjos das 3 montagens.
 
 ---
 

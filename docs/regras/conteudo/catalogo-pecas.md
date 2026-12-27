@@ -68,6 +68,39 @@ Contêiner arqueológico selado com contenção criostática alienígena.
 | 23. Núcleo Isótopo Precursor | Relíquia Ancestral | Radiação 95, Energia +95, Temperatura +80 | Esfera dourada-incandescente em color cycling cercada por neve estática intensa, heat haze e arcos elétricos. | Desafio-chefe do protótipo: exige contenção criogênica ativa antes da extração; falha marca a bancada e queima o envoltório. | Tesouro Supremo: item de exibição lendária ou fonte de energia definitiva para engenhocas de alto nível. |
 | 24. Selo Criostático de Contenção | Alta Tecnologia Alienígena | Temperatura -70, Gravidade +70, Magnetismo 65 | Anel cerâmico branco coberto de geada azul que "cola" magneticamente no cofre com sombra pesada. | Rosca invertida combinada a atração magnética forte; remover antes de esfriar o Núcleo dispara superaquecimento imediato. | Peça Contrabandeada: marca de laboratório corporativo sob a geada denuncia roubo de expedição arqueológica. |
 
+## Valor, forma, sockets e origem
+
+Aprovado na etapa 1. Célula de 32×32 px; a forma é largura × altura. Todo socket passa calor e vibração; `E` passa também energia, `F` passa também fluido. `O00E` = lado oeste (`O`) da célula (0,0), com energia; `L`, `N` e `S` são leste, norte e sul. No protótipo todos são `BIDIRECIONAL`.
+
+| # | Peça | Valor | Forma | Sockets | Origem | Tag |
+|---|---|---|---|---|---|---|
+| 1 | Cano | 60 | 2×1 | O00E L10F S00 | `ORIG_ORBITAL` | |
+| 2 | Célula | 140 | 1×1 | O00E L00E | `ORIG_SONDA` | |
+| 3 | Empunhadura | 25 | 1×2 | N00 L01 | `ORIG_PIRATA` | |
+| 4 | Bobina | 55 | 1×1 | O00E L00E | `ORIG_ORBITAL` | |
+| 5 | Antena | 45 | 1×2 | N00 S01E | `ORIG_CARGUEIRO` | |
+| 6 | Válvula de Áudio | 90 | 1×1 | O00E L00 S00 | `ORIG_ORBITAL` | |
+| 7 | Caixa-Preta | 120 | 1×1 | O00E S00E | `ORIG_SONDA` | |
+| 8 | Carcaça | 30 | 2×2 | O00F L11F N10 S01 | `ORIG_PIRATA` | `ISOLANTE` |
+| 9 | Serpentina | 80 | 2×1 | O00F L10F S00 | `ORIG_CORP` | |
+| 10 | Compressor | 50 | 2×2 | O01E L11F N00 | `ORIG_CARGUEIRO` | |
+| 11 | Estabilizador | 150 | 1×1 | O00E L00E S00 | `ORIG_CORP` | |
+| 12 | Bandeja | 25 | 2×1 | O00F L10F | `ORIG_PIRATA` | |
+| 13 | Rotor | 75 | 2×2 | S01E O00 L10 | `ORIG_CARGUEIRO` | |
+| 14 | Lâmpada UV | 110 | 1×1 | S00E O00 | `ORIG_COLONIA` | |
+| 15 | Bulbo | 65 | 1×1 | S00F N00 | `ORIG_COLONIA` | |
+| 16 | Tanque | 35 | 1×2 | N00F S01F | `ORIG_PIRATA` | |
+| 17 | Ventrículo | 130 | 2×2 | O00F L10F S01E | `ORIG_COLONIA` | |
+| 18 | Glândula | 120 | 1×1 | O00E L00E N00F | `ORIG_COLONIA` | |
+| 19 | Brânquia | 45 | 2×1 | O00F L10F N10 | `ORIG_CARGUEIRO` | |
+| 20 | Válvula de Alívio | 30 | 1×1 | O00F L00F | `ORIG_PIRATA` | |
+| 21 | Placa | 130 | 2×2 | O00 L10 N00 S11 | `ORIG_SONDA` | `BLINDADO` |
+| 22 | Fechadura | 110 | 2×2 | O00 L10E S01 | `ORIG_SONDA` | |
+| 23 | Núcleo | 220 | 1×1 | N00E S00E L00E O00E | `ORIG_SONDA` | |
+| 24 | Selo | 140 | 2×1 | O00 L10 S00E | `ORIG_CORP` | `BLINDADO` |
+
+O valor é o `valor_base` da fórmula, não o preço de compra da sucata.
+
 ## Cobertura
 
 - Peças por atributo: Temperatura 9 (6+ / 3-), Energia 7 (3+ / 4-), Barulho 7, Vibração 6, Fedor 6, Umidade 5, Brilho 5, Gravidade 4 (2+ / 2-), Radiação 4, Fumaça 4, Magnetismo 4, Vivo 4.
@@ -76,13 +109,19 @@ Contêiner arqueológico selado com contenção criostática alienígena.
 
 ## 3 montagens que o protótipo precisa provar
 
-| Criação | Peças | Resultado (soma bruta) |
-|---|---|---|
-| Lanterna Criogênica Flutuante | 11 + 14 + 18 | Energia +40, Gravidade -80, Temp -50, Vivo 65, Brilho 225 → 100. Autossustentável |
-| Canhão de Plasma | 9 + 2 + 1 | Temp +75 em vez de +160, solta vapor (Umidade 80) |
-| Ímã Gravitacional de Garimpo | 21 + 22 + 13 | Gravidade +25, Magnetismo 85, Barulho 130 → 100, Vibração 105 → 100 |
+| Criação | Peças | Soma bruta (dossiê) | No motor, melhor arranjo com solda limpa |
+|---|---|---|---|
+| Lanterna Criogênica Flutuante | 11 + 14 + 18 | Energia +40, Gravidade -80, Temp -50, Vivo 65, Brilho 225 → 100. Autossustentável | `ILUMINACAO` · Energia 69, Gravidade -77, Temp -48, Radiação 40, Brilho 99, Vivo 65 |
+| Canhão de Plasma | 9 + 2 + 1 | Temp +75 em vez de +160, solta vapor (Umidade 80) | `GERADOR_ENERGIA`, arma como secundária · Energia 95, Temp 51, Umidade 80, Brilho 76, Radiação 55, Gravidade -27, Fumaça 18 |
+| Ímã Gravitacional de Garimpo | 21 + 22 + 13 | Gravidade +25, Magnetismo 85, Barulho 130 → 100, Vibração 105 → 100 | `MUSICA_ALERTA` · Barulho 90, Magnetismo 80, Radiação 65, Gravidade 45, Vibração 37, Energia 23 |
 
-Não estão na fonte: `valor_base`, forma em células, sockets e origem de cada peça.
+| Criação | Arranjos possíveis | Preço de referência ÷ valor-base |
+|---|---|---|
+| Lanterna | 69, todos estáveis | 2.41 a 2.95 |
+| Canhão | 18 estáveis e 67 fundem em curto (R17), quando a serpentina molhada encosta na célula | 2.94 a 2.96 |
+| Ímã | 379, todos estáveis | 1.37 a 1.96 |
+
+Todos cabem na bancada de 8×6. Prova: [conferir.mjs](../../etapas/etapa1/conferir.mjs), que lê as tabelas deste arquivo.
 
 ---
 Origem: [catálogo](../../pesquisa/2-bancada/4.2-catalogo-de-pecas.md)

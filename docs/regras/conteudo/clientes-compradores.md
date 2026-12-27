@@ -43,7 +43,7 @@ Gravidade negativa favorece empuxo; positiva, atração. Com Radiação ≥ 75, 
 | `w_instab` | -0.70 | -0.80 | +0.50 | +0.35 | +0.30 |
 | `s_defeito` (> 0 pune, < 0 premia) | +1.10 | +1.30 | -0.45 | -0.60 | -0.30 |
 | `s_limpo` | 1.00 † | 1.50 | 0.00 | 0.25 | falta |
-| `w_linhagem_extra` | 0.05 † | 0.10 † | falta | 0.55 | 0.35 † |
+| `w_linhagem_extra` | 0.05 † | 0.10 † | 0.10 † | 0.55 | 0.35 † |
 
 `peso_funcao` conhecido (faltam os outros 32 dos 40):
 

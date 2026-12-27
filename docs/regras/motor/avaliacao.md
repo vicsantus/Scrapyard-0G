@@ -15,7 +15,7 @@ Como o motor descobre o que a criação faz e quanto cada comprador paga. O pseu
 | `m_nov` | 0.35 a 1.00 | saturação por vender coisas parecidas |
 | `m_cli` | 0.35 a 2.15 | gosto do comprador |
 
-Peça **ociosa**: não contribui para a função detectada nem participa de reação ativa.
+Peça **ociosa**: fora de toda reação útil ativa e sem nenhum eixo-chave da função primária em 40 ou mais, no sinal certo. Em `SUCATA_INDEFINIDA`, toda peça fora de reação útil é ociosa.
 
 O laudo mostra cada parcela ao jogador. O formato de laudo do GDD (120 + 80 + 150 + 200 - 30 = 520) é só ilustração: a conta real é multiplicativa.
 
@@ -25,7 +25,37 @@ O laudo mostra cada parcela ao jogador. O formato de laudo do GDD (120 + 80 + 15
 
 - Vence o maior escore, se ≥ 0.45. Até 2 secundárias com escore ≥ 0.55.
 - `ARMA_IMPROVISADA` e `ARTE_BIZARRA` usam `modo_chave = "max2"` (média dos 2 maiores eixos).
-- **Falta na fonte:** o vetor-alvo `target` e os `eixos_chave` das 8 funções. Só se sabe que `REFRIGERACAO` tem Fumaça -0.40, Fedor -0.40 e Radiação -0.30.
+- `target` e `eixos_chave` foram deduzidos na etapa 1: reproduzem os 7 cossenos, o 0.2625 do Ex 2 e os escores secundários do Ex 9. Nos eixos, `-` marca o polo negativo.
+
+| Função | `target` | `eixos_chave` |
+|---|---|---|
+| `REFRIGERACAO` | temp -1, umidade 0.25, energia -0.15, radiacao -0.3, fumaca -0.4, fedor -0.4 | temp- |
+| `ILUMINACAO` | brilho 1, energia 0.2, radiacao 0.25, fumaca -0.35 | brilho |
+| `GERADOR_ENERGIA` | energia 1, radiacao 0.3, magnetismo 0.25, temp 0.15, umidade -0.3, fedor -0.1 | energia |
+| `PROPULSOR` | gravidade -1, temp 0.45, vibracao 0.2, energia -0.05 | gravidade- |
+| `MUSICA_ALERTA` | barulho 1, vibracao 0.6, fumaca 0.2, energia 0.1, radiacao -0.2 | barulho, vibracao |
+| `ARMA_IMPROVISADA` | radiacao 0.75, temp 0.6, energia 0.6, magnetismo 0.5, vibracao 0.35, barulho 0.1, gravidade -0.5, umidade -0.2 | temp, energia, radiacao, magnetismo, barulho |
+| `BIOCULTIVO_SUPORTE` | vivo 1, umidade 0.95, brilho 0.25, radiacao -0.5, fumaca -0.4 | vivo, umidade |
+| `ARTE_BIZARRA` | brilho 0.65, vivo 0.6, fumaca 0.5, radiacao 0.35, barulho 0.35, gravidade -0.5 | brilho, vivo, gravidade-, fumaca |
+
+## Conflitos
+
+Descontam de `m_reac`. Cada um conta uma vez por criação, medido no estado final das peças. "Ligada" quer dizer por socket.
+
+| Id | Condição | Desconto |
+|---|---|---|
+| `CONF_UMID_ENER` | Umidade ≥ 40 ligada a Energia ≥ +40 | 0.18 |
+| `CONF_GRAV_OPOSTA` | Gravidade ≥ +40 e Gravidade ≤ -40 na montagem | 0.12 |
+| `CONF_SIFAO_ENER` | Energia ≤ -75 ligada a Energia ≥ +40 | 0.12 |
+| `CONF_VIVO_TEMP` | Vivo ≥ 40 ligado a Temperatura ≥ +75 ou ≤ -75 | 0.12 |
+| `CONF_FUM_BRILHO` | Fumaça ≥ 40 e Brilho ≥ 40 na montagem, sem R15 nem R26 | 0.08 |
+| `CONF_VIB_ENER` | Vibração ≥ 40 ligada a Energia ≥ +40 | 0.05 |
+
+Dreno médio (Energia de -40 a -74) ligado a gerador não é conflito: é o uso normal dele.
+
+## Preço de referência (sem comprador)
+
+`m_cli = 1`, `m_nov = 1`, `s_defeito = 1`, `s_limpo = 1`. É o valor do laudo no protótipo, que não tem clientes, e o `ValorLocal` da peça viajante.
 
 ## Pseudocódigo
 
@@ -35,7 +65,7 @@ FUNC detectar_funcoes(vetor_final[12], reacoes_ids, qtd_fundidas):
     norma_v = norma_L2(v)
     escores = {}
 
-    PARA CADA (nome_func, arq) EM ARQUETIPOS_8:
+    PARA CADA (nome_func, arq) EM ARQUETIPOS_8:          # tabela acima
         # 1. Alinhamento direcional (Similaridade de Cosseno)
         SE norma_v == 0: cos_sim = 0.0
         SENAO: cos_sim = max(0.0, produto_escalar(v, arq.target) / (norma_v * norma_L2(arq.target)))
@@ -99,6 +129,7 @@ FUNC avaliar_criacao(montagem, comprador, historico_vendas_recentes):
                            + 0.05 * min(montagem.profundidade_max, 3))
 
     # 5. Acabamento manual assimétrico por perfil de comprador
+    # Soma o peso de cada defeito das juntas e das peças (tabela em bancada/oficio.md)
     pen_acab = 0.06 * montagem.soldas_tortas + 0.08 * montagem.parafusos_espanados + 0.12 * montagem.gambiarras
     SE pen_acab == 0.0:
         q_acab = 1.08
@@ -135,7 +166,7 @@ FUNC avaliar_criacao(montagem, comprador, historico_vendas_recentes):
 
 Os dados de cada comprador (`pref_atributos`, `w_instab`, `s_defeito`, `s_limpo`, `w_linhagem_extra`, `peso_funcao`) estão em [clientes-compradores.md](../conteudo/clientes-compradores.md). Casos de teste em [avaliacao-exemplos.md](avaliacao-exemplos.md).
 
-`tanh`, `0.5^c`, `0.85^idade` e a raiz da norma não podem usar `Math.tanh`/`Math.pow` dentro de `engine/` ([prng-relogio.md](../tecnico/prng-relogio.md)).
+`tanh`, `0.5^c`, `0.85^idade` e a raiz da norma usam as versões só com `+ - × ÷` de [prng-relogio.md](../tecnico/prng-relogio.md), nunca `Math.tanh`/`Math.pow`.
 
 ---
 Origem: [fórmula](../../pesquisa/1-motor/4.3-formula-e-exemplos.md) · [razões do anti-exploit](../../pesquisa/1-motor/3-avaliacao-e-nomes.md)

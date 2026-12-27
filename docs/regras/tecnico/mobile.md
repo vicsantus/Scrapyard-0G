@@ -8,12 +8,66 @@ Computador e celular têm a mesma importância (decisão de 27/12/2026). No celu
 
 | Área | Desktop | Celular |
 |---|---|---|
-| Bancada | centro, ~60% da área | sempre no centro, foco exclusivo |
+| Bancada | 8×6 blocos, à esquerda da prateleira | 8×6 blocos, sempre no centro |
 | Balcão / cliente | canto superior esquerdo, ou pelo sino | tela ou gaveta própria |
-| Prateleira | lateral direita, com filtro por escola | gaveta que fecha ao puxar uma peça |
-| Ferramentas | borda inferior: 5 de inspeção à esquerda, 4 de desmonte à direita | cantos inferiores, ao alcance dos polegares |
+| Prateleira | lateral direita, com filtro por escola | gaveta que fecha ao puxar uma peça; em pé, também uma faixa sempre visível |
+| Ferramentas | borda inferior: 5 de inspeção à esquerda, 4 do modo à direita | cantos inferiores, ao alcance dos polegares |
 
-O dossiê 2 só detalha o celular em paisagem; o arranjo em retrato ainda precisa ser desenhado.
+**A bancada tem 8×6 blocos (256×192 px lógicos) em qualquer aparelho** (decisão de 27/12/2026). Assim, girar o celular ou abrir o save em outro aparelho nunca tira peça da tela. A maior montagem do catálogo ocupa 6×6. O espaço que sobra vai para a prateleira. As 4 ferramentas de cada modo estão em [oficio.md](../bancada/oficio.md).
+
+Medidas em px lógicos.
+
+**Computador** (480×270; em janela maior, a prateleira cresce)
+
+```
+┌───────────────────────────────────────────────┐
+│ ≡  Dia 1   créditos                  ⚡ LIGAR │ 24
+├──────────────────────────┬────────────────────┤
+│                          │ PRATELEIRA         │
+│      BANCADA 8 × 6       │ [filtro de escola] │
+│        256 × 192         │ ▣  ▣  ▣  ▣  ▣  ▣   │ 192
+│                          │ ▣  ▣  ▣  ▣  ▣  ▣   │
+├──────────────────────────┴────────────────────┤
+│ 1 2 3 4 5  inspeção          [M]  6  7  8  9  │ 54
+└───────────────────────────────────────────────┘
+```
+
+**Celular deitado** (600×270 ou 639×294)
+
+```
+┌───────────────────────────────────────────────┐
+│ ≡  Dia 1                             ⚡ LIGAR │ 24
+├──────────┬──────────────────────────┬─────────┤
+│ leitura  │                          │        ◂│ puxa a
+│ e laudo  │      BANCADA 8 × 6       │ PRATEL. │ gaveta
+│          │        256 × 192         │        ◂│
+│ [INSPE-  │                          │ (⟳) [M] │
+│  CIONAR] │                          │ 6 7 8 9 │
+└──────────┴──────────────────────────┴─────────┘
+```
+
+**Celular em pé** (270×600, 294×639 ou, no mais estreito, 240×426)
+
+```
+┌──────────────────────┐
+│ ≡   Dia 1    ⚡LIGAR │ 30, mais a área segura
+├──────────────────────┤
+│                      │
+│    BANCADA 8 × 6     │ 192
+│                  (⟳) │
+├──────────────────────┤
+│ LEITURA / LAUDO      │ 48 ou mais
+├───────── ▲ ──────────┤
+│ ▣  ▣  ▣  ▣  ▣  ▣  ▸  │ 68: 2 linhas; puxar para
+│ ▣  ▣  ▣  ▣  ▣  ▣  ▸  │ cima abre a gaveta
+├──────────────────────┤
+│[INSPEC.] [M] 6 7 8 9 │ 48
+└──────────────────────┘
+```
+
+- Soma em pé: 386 px, menos que os 426 da menor tela. A sobra vai para leitura, laudo e faixa.
+- Em 360 px de largura (240 lógicos) aparecem 7 colunas, e a bancada rola 1 ao arrastar o fundo vazio.
+- `INSPECIONAR` abre as 5 ferramentas em leque. `(⟳)` só aparece com peça na mão, do lado oposto ao dedo.
 
 ## Escala nítida
 
@@ -45,7 +99,7 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 
 ## Computador
 
-- Mouse e teclado fazem tudo: arrastar, girar (botão direito, `R` ou roda), ferramentas em `1` a `5`, origem ao pairar 0.35 s. Tabela completa em [oficio.md](../bancada/oficio.md).
+- Mouse e teclado fazem tudo: arrastar, girar (botão direito, `R` ou roda), inspeção em `1` a `5`, ferramentas em `6` a `9`, modo em `M`, origem ao pairar 0.35 s. Tabela completa em [oficio.md](../bancada/oficio.md).
 - As quatro áreas ficam à vista. A janela pode ser redimensionada a qualquer momento.
 - Sem deslocamento da peça nem lupa automática: só com `pointerType === 'touch'`. Decidir pelo evento, nunca pelo aparelho: há notebook com tela de toque.
 - Instala como aplicativo no Chrome e no Edge. `contextmenu` bloqueado só sobre o canvas.

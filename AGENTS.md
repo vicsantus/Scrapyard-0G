@@ -1,6 +1,6 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. **Ainda não há código.** O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. **Ainda não há código.** O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. A etapa 1 (decisões e números) está feita; as próximas são a 2 e a 3.
 
 ## Como ler (economize contexto)
 
@@ -8,24 +8,24 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 2. `docs/regras/` é a verdade. Não abra `docs/pesquisa/` (375 mil caracteres) a não ser para saber o porquê ou copiar código pronto; o link certo está no fim de cada regra.
 3. Falta um número? Veja as lacunas em `divergencias.md` antes de procurar. Se está lá, não existe na pesquisa: pergunte ao Victor, não invente.
 4. O que está marcado como PROPOSTA não foi aprovado.
-5. Mudou uma decisão: edite a regra e a linha em `divergencias.md`. `docs/pesquisa/` e as conversas ficam congeladas.
+5. Mudou uma decisão: edite a regra e a linha em `divergencias.md`. Se for número do motor ou peça, ajuste e rode `node docs/etapas/etapa1/conferir.mjs`. `docs/pesquisa/` e as conversas ficam congeladas.
 
 | Preciso de | Arquivo | Tokens |
 |---|---|---|
-| Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 1.2k |
-| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 2.3k |
-| Atributos, faixas, propagação, solver, instabilidade | `motor/atributos-propagacao.md` | 3.0k |
-| Reações R01–R25, fusão de erro, criação virar peça | `motor/reacoes-fusao.md` | 2.5k |
-| Preço, função detectada, pseudocódigo | `motor/avaliacao.md` | 2.2k |
+| Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 1.3k |
+| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 2.8k |
+| Atributos, faixas, socket e campo, solver, instabilidade | `motor/atributos-propagacao.md` | 3.4k |
+| 26 reações, gatilhos, peça fundida, criação virar peça | `motor/reacoes-fusao.md` | 3.2k |
+| Preço, função detectada, conflitos, pseudocódigo | `motor/avaliacao.md` | 2.9k |
 | 10 casos numéricos para teste do preço | `motor/avaliacao-exemplos.md` | 1.9k |
-| Nomes das criações (português) | `motor/nomes.md` | 2.1k |
-| Tipos e campos: Peca, Montagem, Avaliacao | `motor/dados.md` | 2.7k |
-| Micro-interações, ferramentas, gestos, acessibilidade | `bancada/oficio.md` | 3.3k |
+| Nomes das criações (português) | `motor/nomes.md` | 2.2k |
+| Tipos e campos: Peca, Montagem, Avaliacao | `motor/dados.md` | 2.9k |
+| Micro-interações, ferramentas, defeitos, gestos, acessibilidade | `bancada/oficio.md` | 3.8k |
 | Tesouros, dilemas éticos, prateleira | `bancada/tesouros-estoque.md` | 2.2k |
 | Grade, rotação, camadas, cicatrizes, paleta | `bancada/pixel-art.md` | 1.1k |
 | Como cada atributo aparece e soa; o que cada ferramenta mede | `bancada/sinais-atributos.md` | 2.4k |
 | 5 escolas: parafuso, fio, perigo | `conteudo/escolas.md` | 1.7k |
-| 6 objetos e 24 peças | `conteudo/catalogo-pecas.md` | 3.9k |
+| 6 objetos e 24 peças: atributos, valor, forma, sockets, origem | `conteudo/catalogo-pecas.md` | 4.7k |
 | 8 clientes e 5 perfis de preço | `conteudo/clientes-compradores.md` | 2.1k |
 | Megaprojetos | `metas/megaprojetos.md` | 2.2k |
 | Crises de setor | `metas/crises.md` | 2.5k |
@@ -36,9 +36,9 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Módulos, Service Worker, GitHub Pages | `tecnico/arquitetura.md` | 1.5k |
 | Idiomas (i18n), nomes em inglês | `tecnico/idiomas.md` | 1.2k |
 | Save, iPhone, migração, backup | `tecnico/save.md` | 1.4k |
-| Sorteio, sementes, relógios | `tecnico/prng-relogio.md` | 2.1k |
+| Sorteio, sementes, relógios | `tecnico/prng-relogio.md` | 2.4k |
 | Formato do cartão, QR, importação | `tecnico/cartao.md` | 2.3k |
-| Escala, computador, toque, áudio, armadilhas do celular | `tecnico/mobile.md` | 1.7k |
+| Esboços de tela, escala, computador, toque, áudio, armadilhas do celular | `tecnico/mobile.md` | 2.4k |
 
 Fora das regras: `docs/ideias/` (conversas, GDD v0.1, 100 nomes, ideias futuras) e `docs/pesquisa/figuras/` (19 imagens, já transcritas em texto na pesquisa). Jogos de referência: `docs/pesquisa/1-motor/1-propagacao-e-reacoes.md`, `2-bancada/1.1-benchmarks.md` e `3-retencao/1-metas-procedurais.md`.
 
@@ -49,6 +49,6 @@ Fora das regras: `docs/ideias/` (conversas, GDD v0.1, 100 nomes, ideias futuras)
 - `engine/` é pura e determinística: sem DOM, `Date.now()`, `Math.random()` nem `Math.pow`/`exp`/`tanh`/`sin`.
 - O motor devolve ids, nunca frases. Todo texto passa por i18n (português e inglês).
 - Computador e celular valem igual: tudo funciona com mouse e teclado e com o dedo, em retrato e paisagem.
-- Giro de 90°, pixels inteiros, bloco de 32×32.
+- Giro de 90°, pixels inteiros, bloco de 32×32, bancada de 8×6 blocos em todo aparelho.
 - Tempo real nunca pune. Dia de jogo acaba em "Fechar oficina".
 - Nas regras, decimal usa ponto e milhar não tem separador.

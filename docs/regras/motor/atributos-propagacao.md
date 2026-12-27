@@ -10,16 +10,16 @@ Os 12 atributos, suas faixas e como os valores passam de uma peça para outra na
 | `energia` | Energia | -100..+100 (suga ↔ gera) | conduzido | — |
 | `gravidade` | Gravidade | -100..+100 (repele ↔ puxa) | radial | 0.20 |
 | `radiacao` | Radiação | 0..100 | radial | 0.20 |
-| `umidade` | Umidade | 0..100 | conduzido (duto vedado) + radial | n/d |
+| `umidade` | Umidade | 0..100 | conduzido (duto vedado) + radial | 0.65 |
 | `fumaca` | Fumaça | 0..100 | radial | 0.65 |
 | `barulho` | Barulho | 0..100 | radial | 0.20 |
 | `brilho` | Brilho | 0..100 | radial | 0.20 |
 | `magnetismo` | Magnetismo | 0..100 | radial | 0.40 |
 | `vibracao` | Vibração | 0..100 | conduzido | — |
 | `fedor` | Fedor | 0..100 | radial | 0.65 |
-| `vivo` | Vivo | 0..100 | radial + contato | n/d |
+| `vivo` | Vivo | 0..100 | radial + contato | 0.40 |
 
-`n/d`: o dossiê não dá o λ. Toda peça tem **2 a 3 atributos fortes**; o resto fica na banda morta.
+λ é a queda com a distância; Umidade e Vivo foram definidos na etapa 1 e podem mudar ao jogar. Toda peça tem **2 a 3 atributos fortes**; o resto fica na banda morta.
 
 ## Faixas
 
@@ -46,44 +46,67 @@ Os 12 atributos, suas faixas e como os valores passam de uma peça para outra na
 | 11. Fedor (Unipolar 0..100 / Radial) | 15–39 (Odor Químico): Leve cheiro de ozônio ou óleo; tolerado em oficinas. | 40–74 (Gás Metânico / Bio-Reativo): Combustível biológico para digestores; derruba preço para civis/engenheiros. | 75–100 (Miasma Corrosivo): Repelente extremo; combustível para bio-armas e nicho exclusivo de Bio-Contrabandistas. |
 | 12. Vivo (Unipolar 0..100 / Radial + Contato) | 15–39 (Biofilme / Esporos): Microrganismos dormentes; exige umidade ou calor brando para ativar. | 40–74 (Simbiose Ativa): Bioluminescência, bio-baterias e estufas produtivas; valorizado em domos e arte. | 75–100 (Superorganismo / Autônomo): Cresce ativamente, altera estética da peça e pode parasitar ou sofrer mutação sob radiação. |
 
-## Arquitetura: grade 2D + grafo de sockets
+## Dois canais: socket e campo
 
-- **Canal conduzido** (arestas do grafo, por socket): Energia, Temperatura por contato, Vibração, Umidade em duto vedado.
-- **Canal irradiado** (grade, por distância): Radiação, Brilho, Magnetismo, Fumaça, Barulho, Fedor, Gravidade, Vivo e a parcela radiante de Temperatura.
-- Custo: O(V + E) na condução, mais matriz de distâncias V × V recalculada só quando uma peça é movida ou girada.
+- **Conduzido** (ligação por socket): Energia, Temperatura, Vibração, Umidade. Todo socket passa calor e vibração; Energia exige `E` nos dois lados, Umidade exige `F` nos dois ([catálogo](../conteudo/catalogo-pecas.md)).
+- **Campo** (distância na grade): todos, menos Energia e Vibração.
 
-| Acabamento da conexão | Eficiência | Efeito da perda |
+**Só os quatro conduzidos e o calor mudam o vizinho.** Os outros atributos são *sentidos* por ele e servem para disparar reação.
+
+| Acabamento da junta | Eficiência | Efeito extra por tick |
 |---|---|---|
-| Solda limpa | 1.00 | nenhum |
-| Parafuso espanado | 0.80 | amplifica Vibração e Barulho |
-| Solda torta | 0.75 | vira calor ou ruído elétrico local |
-| Gambiarra | 0.65 | vazamento contínuo de instabilidade |
+| `SOLDA_LIMPA` | 1.00 | nenhum |
+| `PARAFUSO_ESPANADO` | 0.80 | +5 Vibração e +5 Barulho nas duas peças |
+| `SOLDA_TORTA` | 0.75 | calor nas duas peças: `0.25 * g / max(grau) * \|diferença de Energia\|` |
+| `GAMBIARRA` | 0.65 | +1 de instabilidade |
 
 ```
-w_campo(d) = 1 / (1 + λ * d²)   se d <= R_max
-           = 0                  se d >  R_max        // d euclidiana em células; R_max de 4 a 6
+w(d) = oclusão / (1 + λ * max(0, d - 1)²)   se d <= 5
+     = 0                                    se d > 5
 ```
 
-- Peça com tag `BLINDADO` ou `ISOLANTE` no caminho (raycast Bresenham na grade): multiplica por fator de oclusão, ex. 0.25.
-- Sockets têm sentido: `ENTRADA`, `SAIDA`, `BIDIRECIONAL`. Em série a atenuação acumula; em paralelo a carga se divide.
-- Uma peça mediadora entre dois polos opostos permite a reação útil em vez do curto.
+- `d` = distância entre as células mais próximas. Encostada é 1, e aí `w` = 1: a peça encostada sente o valor inteiro. A fonte usa `d` puro; assim a R21 nunca dispararia com as 24 peças.
+- **Oclusão** 0.25 se a reta de Bresenham entre as duas células passa por peça `BLINDADO` ou `ISOLANTE`; senão 1. Empate de células: menor linha, depois menor coluna.
+- **Valor sentido** de um vizinho: `valor * w`. Nos conduzidos, o maior entre isso e `valor * eficiência` da junta que passa aquele canal.
+- Sockets têm sentido (`ENTRADA`, `SAIDA`, `BIDIRECIONAL`), mas no protótipo todos são `BIDIRECIONAL`.
+- Uma peça no meio de dois polos opostos permite a reação útil em vez do curto.
 
 ## Solver (ao ligar a criação)
 
-Relaxação de Jacobi amortecida, com duplo buffer (lê só o tick anterior, então a ordem das peças não importa):
+Relaxação de Jacobi amortecida, com duplo buffer. Peças e ligações sempre em ordem de id, para a soma dar o mesmo resultado em qualquer ordem de montagem.
 
 ```
-X[t+1] = (1 - α) * X[t] + α * F(X[t])      // α entre 0.35 e 0.55; validado com 0.50
+X[0]   = base
+F      = base + condução + calor radiante + junta + reações     // unipolar: F nunca abaixo de 0
+X[t+1] = 0.62 * X[t] + 0.38 * F                                 // α = 0.38
 ```
 
-1. **Convergiu:** maior variação entre ticks < ε = 0.25 → `ESTAVEL`.
-2. **Teto:** T_max = 20 ticks (3 a 5 s na tela, ex. 4 ticks/s; < 0.2 ms em pré-cálculo).
-3. **Instabilidade:** antes do clamp, o que passa de |85| em Temperatura, Energia, Gravidade, Radiação ou Vibração soma em `instabilidade_acumulada`. Ao chegar a **≥ 100**, para o loop e dispara a [fusão](reacoes-fusao.md).
-4. **Ciclo limite:** sem convergir até o tick 20, olha a variância dos últimos 4 ticks. Oscilação moderada → `PULSANTE` (+15 de instabilidade; útil em arma de pulso, sirene, arte cinética). Oscilação extrema → fusão por ressonância destrutiva.
+- **Condução**, por ligação e canal: `g * eficiência / max(grau A, grau B) * (X[vizinho] - X[peça])`. O grau conta as ligações da peça que passam aquele canal. `g`: Energia 0.40 (× 1.35 se uma das pontas participa de R03), Temperatura 0.30, Vibração 0.25, Umidade 0.25.
+- **Calor radiante**, entre peças não ligadas: `0.10 * w * X[vizinho].temp`, só se o vizinho tiver |temp| ≥ 15.
+- **Reações:** gatilhos e efeitos em [reacoes-fusao.md](reacoes-fusao.md).
 
-Casos de referência (α = 0.50): Reator + Bobina Criogênica com solda limpa converge no tick 8 (Δ = 0.241; final T0 55.84, E0 58.93, E1 -3.80, T1 -54.68). Dois núcleos em loop Calor ↔ Energia com solda torta passam de 85 no tick 3 e fundem no tick 7 (instabilidade 95.86 no tick 6 e 165.05 no 7; T0 134.42, E1 108.66, E0 93.66, T1 91.02).
+**Instabilidade.** Começa na maior volatilidade entre as peças fundidas da montagem (0 se não houver). A cada tick soma:
 
-Não definidos na fonte: a função F completa (acoplamentos calor ↔ energia etc.), os pesos da soma de instabilidade e o limite entre oscilação moderada e extrema. Ver [divergencias.md](../divergencias.md).
+```
+1.4 * maior excesso  +  14.5 * falhas ativas  +  1 * gambiarras
+excesso = |valor antes do clamp| - max(85, |base|)    // Temperatura, Energia, Gravidade, Radiação, Vibração
+```
+
+A peça aguenta o que ela já é: quem nasce com 95 só passa do limite acima de 95. O 1.4 sai da figura da fonte (165.05 - 95.86 = 1.4 × 49.42).
+
+**Quando para** (no máximo 20 ticks, 4 por segundo na tela):
+
+1. Instabilidade ≥ 100 → `FALHA_FUSAO`, na hora.
+2. Maior variação < 0.25 **e** nenhuma falha ativa → `ESTAVEL`.
+3. Tick 20 sem estabilizar: se nenhum atributo variou mais de 20 nos últimos 4 ticks e não há falha ativa → `PULSANTE`, com +15 de instabilidade e as reações do último tick. Senão → `FALHA_FUSAO`.
+
+No fim, R05, R13 e R14 aliviam 10, 20 e 15, uma vez cada. O valor final fica entre 0 e 99.
+
+**Vetor final da criação:** o teto suave de [reacoes-fusao.md](reacoes-fusao.md) aplicado ao estado final das peças, atributo por atributo.
+
+Casos de referência: Reator + Bobina Criogênica (T 75, E 60 e T -60, E -30) com solda limpa estabiliza no tick 8, com T 43.61, E 45.29 e T -36.02, E 9.17. Dois núcleos (T 65, E 50 e T 30, E 65) com solda torta fundem no tick 7 (87.0 no tick 6 e 101.5 no 7). A fonte publica os mesmos ticks, com temperaturas finais mais altas (55.84 e -54.68): aqui a condução é mais forte, para o frio resfriar de verdade.
+
+Prova: [conferir.mjs](../../etapas/etapa1/conferir.mjs).
 
 ---
 Origem: [propagação](../../pesquisa/1-motor/1-propagacao-e-reacoes.md) · [matriz de atributos](../../pesquisa/1-motor/4.1-atributos-e-reacoes.md)

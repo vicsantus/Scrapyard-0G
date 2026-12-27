@@ -1,6 +1,6 @@
 # Modelo de dados
 
-Entidades do motor. É o esquema do dossiê 1 com um ajuste, marcado com `AJUSTE`: o nome é guardado como chave ou receita, e não como frase pronta, porque o jogo terá vários idiomas ([idiomas.md](../tecnico/idiomas.md)).
+Entidades do motor. É o esquema do dossiê 1 com ajustes, marcados com `AJUSTE`: o nome é chave ou receita, e não frase pronta ([idiomas.md](../tecnico/idiomas.md)); a peça tem escola e lista de defeitos; a volatilidade tem uso.
 
 ```ts
 // Tipos utilitários base
@@ -14,6 +14,14 @@ type VetorAtributos12D = Record<AtributoId, number>; // Array fixo float[12] em 
 type TipoOrigem =
   | "ORIG_ORBITAL" | "ORIG_PIRATA" | "ORIG_COLONIA"
   | "ORIG_CORP" | "ORIG_SONDA" | "ORIG_CARGUEIRO";
+
+// AJUSTE: quem construiu a peça
+type EscolaId = "INDUSTRIAL" | "ORGANICA" | "ALIENIGENA" | "ANCESTRAL" | "PIRATA";
+
+// AJUSTE: marcas permanentes; pesos e efeitos em bancada/oficio.md
+type DefectId =
+  | "SOLDA_TORTA" | "PONTA_CHAMUSCADA" | "RISCO_LIXA" | "PARAFUSO_ESPANADO" | "RISCO_CORTE"
+  | "MANCHA_TEMPERA" | "VALVULA_EMPENADA" | "GAMBIARRA" | "CICATRIZ_NECROSADA";
 
 type TipoAcabamento = "SOLDA_LIMPA" | "SOLDA_TORTA" | "PARAFUSO_ESPANADO" | "GAMBIARRA";
 
@@ -46,6 +54,7 @@ interface Peca {
   id: string;                                // UUID da instância no inventário
   blueprint_id: string;                      // ID do sprite/molde base ou "BAKED"/"FUSED"
   nome: NomeRef;                             // AJUSTE: chave de texto ou receita, nunca a frase pronta
+  escola: EscolaId;                          // AJUSTE: numa criação ou fundida, a da peça mais cara
   eh_recursiva: boolean;                     // true se resultou de baking de uma Montagem
   eh_fundida: boolean;                       // true se resultou de falha produtiva (PecaFundida)
   valor_base: number;                        // Custo de referência em créditos
@@ -59,11 +68,7 @@ interface Peca {
     canais_suportados: Array<"ENERGIA" | "TERMICO" | "MECANICO" | "FLUIDO">;
   }>;
   tags_material: string[];                   // Ex.: ["METAL", "BLINDADO", "ORGANICO"]
-  marcas_acabamento_herdadas: {              // Cicatrizes permanentes de montagens anteriores
-    solda_torta: number;
-    parafuso_espanado: number;
-    gambiarra: number;
-  };
+  defeitos: DefectId[];                      // AJUSTE: do desmonte e de montagens anteriores; pode repetir
   linhagem: LinhagemComprimida;
   visual_seed: number;                       // Semente determinística para shader/paleta pixel art
 }
@@ -73,7 +78,7 @@ interface PecaFundida extends Peca {
   eh_fundida: true;
   reacao_falha_origem: string;               // "R16".."R25"
   tag_anomalia: string;                      // Ex.: "ANOM_QUIMERA", "ANOM_VITRIF", "ANOM_SINGUL"
-  estabilidade_intrinseca: number;           // 0..100 (anomalias têm base 20..50 de volatilidade)
+  volatilidade: number;                      // AJUSTE: 20..50; instabilidade inicial da montagem que usar a peça
   pecas_consumidas_resumo: Array<{           // Log compacto apenas da fusão imediata (máx. 6)
     nome: NomeRef;                           // AJUSTE
     origem_principal: TipoOrigem;
@@ -96,7 +101,7 @@ interface Conexao {
 
 // 5. ENTIDADE: ReacaoAtiva (Instância detectada durante a simulação da bancada)
 interface ReacaoAtiva {
-  reacao_id: string;                         // "R01".."R25"
+  reacao_id: string;                         // "R01".."R26" (falhas: R16..R25) ou "CONF_..."
   categoria: "UTIL" | "CONFLITO" | "FALHA_FUSAO";
   pecas_envolvidas_ids: string[];            // 2 ou 3 nós participantes
   canal_disparo: "SOCKET" | "CAMPO_RADIAL" | "HIBRIDO";
@@ -155,8 +160,8 @@ interface Avaliacao {
 ## Relações com os outros módulos
 
 - **Linhagem:** `LinhagemComprimida` é o que entra no cálculo. O save guarda também o histórico completo como DAG plano (`lineageLedger`, com `parentIds`), usado pelo Manual e pela exportação ([save.md](../tecnico/save.md)). O cartão leva só um resumo ([cartao.md](../tecnico/cartao.md)).
-- **Origem × escola:** `TipoOrigem` diz de que nave ou frota a peça veio. A [escola de engenharia](../conteudo/escolas.md) diz quem a construiu (parafuso, fio, perigo). São campos diferentes, e o esquema acima não traz a escola: falta incluir.
-- **Cicatrizes:** `marcas_acabamento_herdadas` conta defeitos para o preço. A posição de cada marca no sprite fica em outra lista ([pixel-art.md](../bancada/pixel-art.md)).
+- **Origem × escola:** `TipoOrigem` diz de que nave ou frota a peça veio. A [escola de engenharia](../conteudo/escolas.md) diz quem a construiu (parafuso, fio, perigo). São campos diferentes.
+- **Cicatrizes:** `defeitos` conta para o preço, junto com o acabamento das juntas. A posição de cada marca no sprite fica em outra lista ([pixel-art.md](../bancada/pixel-art.md)).
 - **Peça de visitante:** precisa de `isVisitor` e licença mínima ([eventos-desafios.md](../social/eventos-desafios.md)).
 
 ---

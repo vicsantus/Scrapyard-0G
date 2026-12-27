@@ -40,6 +40,11 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 27/12/2026 | Cartão de Sucata leva o **resumo da peça**, sem re-simular a montagem |
 | 27/12/2026 | **Vários idiomas** desde a base; português primeiro, inglês já incluído |
 | 27/12/2026 | Conflito entre dossiês: vale o especialista ([divergencias.md](divergencias.md)) |
+| 27/12/2026 | Etapa 1 fechada: valores do motor, das 24 peças e dos defeitos aprovados |
+| 27/12/2026 | Reação nova **R26, Fumaça em Órbita** |
+| 27/12/2026 | Bancada de **8×6 blocos** em todo aparelho; em pé, faixa da prateleira mais gaveta |
+| 27/12/2026 | Barra de 4 ferramentas: chave e polidor fixos, e um botão troca as outras duas |
+| 27/12/2026 | Peça fundida deixa instável a montagem que a usar |
 
 ## Primeiro protótipo (só a bancada)
 
