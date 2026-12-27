@@ -7,7 +7,7 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 | # | Etapa | Depende de | No fim dá para |
 |---|---|---|---|
 | 1 | Fechar o que falta (**feita em 27/12/2026**) | — | calcular qualquer montagem no papel |
-| 2 | Base do projeto | — | abrir o jogo vazio pelo link, no computador e no celular |
+| 2 | Base do projeto (**feita em 27/12/2026**) | — | abrir o jogo vazio pelo link, no computador e no celular |
 | 3 | Motor, sem tela | 1, 2 | montar por texto no terminal e receber nome, reações e preço |
 | 4 | Bancada | 3 | montar, soldar e ligar com mouse ou dedo |
 | 5 | Desmonte | 4 | tirar as 24 peças dos 6 objetos à mão |
@@ -58,6 +58,12 @@ Teclas que o plano acrescenta: `Espaço` liga a criação, `Esc` solta a peça, 
 ## Etapa 2: base do projeto
 
 Um jogo vazio, mas publicado, instalável, em dois idiomas e com save confiável.
+
+**Feita em 27/12/2026.** Plano aprovado: [plano.md](etapas/etapa2/plano.md). O que mudou em relação ao texto abaixo: várias partidas com tela Carregar, um bloco de teste na bancada, e teste no lugar do ESLint.
+
+**Falta conferir em aparelho real:**
+- Android: instalar, modo avião, em pé e deitado, e ler a escala em Opções.
+- iPhone: aba, Tela de Início, áreas seguras e a limpeza de 7 dias. O WebKit do Playwright não prova isso. Sem aparelho por enquanto; a etapa 6 exige.
 
 **Ler:** [arquitetura.md](regras/tecnico/arquitetura.md), [save.md](regras/tecnico/save.md), [idiomas.md](regras/tecnico/idiomas.md), [prng-relogio.md](regras/tecnico/prng-relogio.md), [mobile.md](regras/tecnico/mobile.md).
 
@@ -119,7 +125,8 @@ O coração do jogo, com arte provisória: formas simples, uma cor por escola.
 - Cabos e cordões de solda entre sockets desalinhados.
 - Alavanca de ligar: os ticks aparecem ao vivo, e a criação estabiliza, pulsa ou funde.
 - Laudo com nome, função, reações e preço. A criação ou a peça fundida volta à prateleira e pode virar peça de outra.
-- Os três arranjos de tela: computador, celular em pé e celular deitado.
+- Os três arranjos de tela: computador, celular em pé e celular deitado. Deitado no navegador, a escala é 3× e o bloco mede cerca de 6 mm: a área de toque precisa ser maior que o desenho ([mobile.md](regras/tecnico/mobile.md)).
+- Tirar o bloco de teste da etapa 2, com a primeira migração de save.
 
 **Pronto quando:**
 - As 3 montagens do catálogo podem ser feitas do começo ao fim só com mouse e teclado, e só com o dedo.

@@ -16,6 +16,8 @@ Dependência em um só sentido. `engine/` é pura: zero DOM, zero Web API, zero 
 
 Além destes, a decisão de vários idiomas pede um módulo `i18n/`, usado só por `ui/` e `sharing/` ([idiomas.md](idiomas.md)).
 
+Mudanças da etapa 2: `persistence/idb/tabLock.ts` (uma aba por vez), `engine/rng/vectors.ts` (vetores conferidos também na tela Opções) e `hud/AppShell.tsx`. `public/` não tem `sw.ts` nem manifest: o `vite-plugin-pwa` gera os dois. `test/purity.test.ts` cobra a coluna "Pode importar".
+
 ## GitHub Pages em subpasta
 
 - Endereço: `https://<usuario>.github.io/Scrapyard-0G/`. `sw.js` e `manifest.webmanifest` ficam na raiz publicada; inclua `.nojekyll`.
@@ -28,16 +30,16 @@ Além destes, a decisão de vários idiomas pede um módulo `i18n/`, usado só p
 
 1. JS, CSS, sprites e áudio com hash no nome, em Cache-First.
 2. Registro com `{ scope: './', updateViaCache: 'none' }`. No `install`, busca `index.html` e o manifest com `{ cache: 'reload' }`.
-3. Navegação responde do precache com `ignoreSearch: true`, para `?i=...` abrir offline.
+3. Navegação responde do precache com `index.html` para qualquer endereço (`navigateFallback`), então `?i=...` abre offline.
 4. **Nunca** `skipWaiting()` automático. O novo worker espera; a tela mostra "Atualização pronta". Ao confirmar: checkpoint do save → `postMessage({ type: 'SKIP_WAITING' })` → um único reload, protegido por flag.
 5. `cache.addAll()` é atômico: se um arquivo der 404, a versão atual continua.
 6. Tudo da mesma origem: resposta opaca ocupa ~7 MiB cada no Chromium.
 
 ## Antes de publicar
 
-`.nojekyll` na raiz · `apple-touch-icon` 180×180 · ícones 192, 512 e 512 maskable · caminhos relativos no manifest e no precache · `updateViaCache: 'none'` · `ignoreSearch: true` · nomes prefixados · teste em iPhone real (aba e instalado) e em Android intermediário.
+`.nojekyll` na raiz · `apple-touch-icon` 180×180 · ícones 192, 512 e 512 maskable · caminhos relativos no manifest e no precache · `updateViaCache: 'none'` · `?i=abc` abre offline · nomes prefixados · teste em iPhone real (aba e instalado) e em Android intermediário.
 
-Código pronto para copiar: [manifest.webmanifest e registerSw.ts](../../pesquisa/4-arquitetura/1-pwa.md) (trocar "Sucata Orbital" por Scrapyard 0G).
+No código: `vite.config.ts` e `src/ui/pwa/registerSw.ts`. A versão do dossiê perde a atualização que já estava baixando quando a página abre; a nossa olha também `reg.installing`.
 
 ---
 Origem: [PWA](../../pesquisa/4-arquitetura/1-pwa.md) · [módulos](../../pesquisa/4-arquitetura/e1-mapa-de-modulos.md)

@@ -9,7 +9,7 @@ Decisão de Victor em 27/12/2026: a arquitetura já nasce para vários idiomas. 
 3. **Nome procedural é receita.** O save guarda as chaves escolhidas (`NomeRef` em [dados.md](../motor/dados.md)). Cada idioma tem sua gramática: ordem, gênero, contração e hífen mudam.
 4. **Cartão e link levam identificadores.** Peça criada em português abre em inglês. Só o nome digitado pelo jogador viaja como texto.
 5. **Determinismo não depende do idioma.** A escolha entre sinônimos (Geladeira ou Condensador) é sorteada pelo motor, antes do texto. Nunca use `localeCompare()` em `engine/`.
-6. Números, datas e plurais com `Intl` (`NumberFormat`, `DateTimeFormat`, `PluralRules`), só na `ui/`.
+6. Números, datas e plurais com `Intl` (`NumberFormat`, `DateTimeFormat`, `PluralRules`), em `i18n/` ou `ui/`, nunca em `engine/`.
 7. **Layout com folga:** o texto muda de tamanho entre idiomas; nada de largura fixa por palavra. A fonte bitmap precisa de acentos (á â ã à ç é ê í ó ô õ ú ü).
 8. Nada de texto dentro de sprite. Placas e rótulos do mundo usam símbolo ou glifo.
 9. Idioma inicial: o do navegador, se existir; senão inglês. Trocar nas opções recarrega a página sem perder a partida, como no Politia. Um arquivo por idioma; o tipo do dicionário português cobra no build a chave que faltar.

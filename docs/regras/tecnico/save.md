@@ -29,28 +29,36 @@ Onde e como salvar, com atenção ao iPhone. O dossiê 4 cita as peças (Indexed
 3. No iPhone em aba, convidar a instalar **cedo**, explicando o motivo, e oferecer exportar antes.
 4. Lembrar do backup em marcos (mudança de setor, fim de crise), sem travar o jogo.
 
+## Várias partidas
+
+Decisão de Victor em 27/12/2026. O jogador dá nome à oficina e tem quantas partidas quiser. Cada partida é **um** save: não há pontos para voltar, porque o erro fica na peça.
+
+- Banco `scrapyard-0g:v1`, loja `saves`, chaves `<id>:A`, `<id>:B` e `<id>:pre-vN` (cópia de antes da migração).
+- Partida danificada ou de versão mais nova continua na lista, com o motivo.
+- **Duas abas:** uma trava de Web Locks para o jogo todo. A segunda aba avisa, espera a primeira fechar e só então lê o save.
+
 ## Gravação A/B
 
 O dossiê só dá o nome da técnica; o passo a passo é complemento ◆.
 
 1. Duas cópias, `A` e `B`, cada uma um `SaveEnvelope`: `saveVersion`, `revision`, `savedAtUtcMs`, `crc32`, `payload`.
-2. Grava sempre na mais antiga, com `revision + 1`, em transação com `{ durability: 'strict' }`. Sem isso o padrão é `relaxed` (Chrome 121+, como Firefox e Safari), que avisa "pronto" antes de ir para o disco.
-3. Ao abrir, valida o CRC32 das duas e usa a válida de maior `revision`. Uma corrompida: segue com a outra e avisa.
+2. Grava sempre na mais antiga, com `revision + 1`, em transação com `{ durability: 'strict' }`. Ler as duas e gravar é **uma transação só**: separadas, duas gravações juntas cairiam na mesma cópia. Sem isso o padrão é `relaxed` (Chrome 121+, como Firefox e Safari), que avisa "pronto" antes de ir para o disco.
+3. O CRC32 cobre versão, revisão, data e payload: `crc32(JSON.stringify([saveVersion, revision, savedAtUtcMs, payload]))`. O envelope não muda de forma entre versões. Ao abrir, valida o CRC32 das duas e usa a válida de maior `revision`. Uma corrompida: segue com a outra, avisa e grava por cima da corrompida.
 4. Quando salvar: ao fechar a oficina, depois de cada fusão, compra ou venda, ao ocultar a aba (`visibilitychange`) e antes de atualizar o Service Worker.
 5. Reabrir a conexão se vier `AbortError` ou `InvalidStateError` (acontece ao voltar da galeria de fotos no iOS).
 
 ## Migração
 
 - Cadeia de funções puras `v(n) → v(n+1)` sobre um clone do payload, com snapshot antes de migrar.
-- Save mais novo que o app: recusa com erro claro, sem alterar nada.
+- Save mais novo que o app: recusa com erro claro, sem alterar nada e sem abrir a cópia mais velha.
 - A linhagem fica em **DAG plano** (`lineageLedger`: id → arquétipo, raridade, operação, origem, traço dominante, dia, `parentIds`), nunca em árvore aninhada.
 - Atributo novo em peça antiga: deriva da semente da peça, sem sorteio.
 
-Código pronto: [registry.ts](../../pesquisa/4-arquitetura/1-pwa.md).
+No código: `src/persistence/`.
 
 ## Backup portátil
 
-Um clique exporta arquivo `.json` ou código. Importar valida versão e CRC32 e mostra o que será substituído antes de trocar.
+Uma partida por vez. Um clique exporta arquivo `.json` ou código (`S0G1-` + base64url de `deflate-raw` do mesmo JSON), com limite de 16 MiB ao importar. A data do último backup é por partida. Importar valida versão e CRC32 e mostra o que será substituído antes de trocar.
 
 ---
 Origem: [PWA](../../pesquisa/4-arquitetura/1-pwa.md) · [módulos](../../pesquisa/4-arquitetura/e1-mapa-de-modulos.md) · [dossiê 3](../../pesquisa/3-retencao/2-retencao.md)

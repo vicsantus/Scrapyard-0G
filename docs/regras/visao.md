@@ -45,6 +45,11 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 27/12/2026 | Bancada de **8×6 blocos** em todo aparelho; em pé, faixa da prateleira mais gaveta |
 | 27/12/2026 | Barra de 4 ferramentas: chave e polidor fixos, e um botão troca as outras duas |
 | 27/12/2026 | Peça fundida deixa instável a montagem que a usar |
+| 27/12/2026 | **Várias partidas**, cada uma com o nome da oficina; um save por partida, sem voltar a um ponto anterior |
+| 27/12/2026 | **Backup de uma partida por vez**, em arquivo ou código |
+| 27/12/2026 | Instalado no Android, o jogo ocupa a **tela inteira** |
+| 27/12/2026 | Trocar de idioma **recarrega** a página |
+| 27/12/2026 | Testes em navegador com **Playwright** a cada push |
 
 ## Primeiro protótipo (só a bancada)
 

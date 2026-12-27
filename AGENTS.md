@@ -1,6 +1,13 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. **Ainda não há código.** O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. A etapa 1 (decisões e números) está feita; as próximas são a 2 e a 3.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 (decisões e números) e 2 (base do projeto) estão feitas; a próxima é a 3, o motor.
+
+## Código
+
+- `npm run dev` abre o jogo. `npm test` roda o Vitest. `npm run e2e` faz o build e testa no Chrome instalado; no CI, também em Firefox e WebKit.
+- `src/` segue os módulos de `tecnico/arquitetura.md`. `test/purity.test.ts` reprova `engine/` impura e import proibido.
+- Mudou o formato do save: suba `SAVE_VERSION` e escreva o passo em `src/persistence/migrations/registry.ts`.
+- O bloco de teste da bancada (`testBlock`) é provisório e sai na etapa 4.
 
 ## Como ler (economize contexto)
 
