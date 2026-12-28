@@ -1,10 +1,12 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 (decisões e números) e 2 (base do projeto) estão feitas; a próxima é a 3, o motor.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 (decisões e números), 2 (base do projeto) e 3 (motor) estão feitas; a próxima é a 4, a bancada.
 
 ## Código
 
 - `npm run dev` abre o jogo. `npm test` roda o Vitest. `npm run e2e` faz o build e testa no Chrome instalado; no CI, também em Firefox e WebKit.
+- `npm run ligar -- 11 14 18` monta por texto e imprime o laudo; `--sortear 3` mede o equilíbrio. O uso está no topo de `tools/ligar.ts`.
+- O motor entra por `powerOn` em `src/engine/sim/workbench.ts`. `test/oracle.test.ts` compara com `docs/etapas/etapa1/conferir.mjs`: mudou número, mude nos dois.
 - `src/` segue os módulos de `tecnico/arquitetura.md`. `test/purity.test.ts` reprova `engine/` impura e import proibido.
 - Mudou o formato do save: suba `SAVE_VERSION` e escreva o passo em `src/persistence/migrations/registry.ts`.
 - O bloco de teste da bancada (`testBlock`) é provisório e sai na etapa 4.
@@ -20,19 +22,19 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Preciso de | Arquivo | Tokens |
 |---|---|---|
 | Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 1.3k |
-| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 2.8k |
-| Atributos, faixas, socket e campo, solver, instabilidade | `motor/atributos-propagacao.md` | 3.4k |
-| 26 reações, gatilhos, peça fundida, criação virar peça | `motor/reacoes-fusao.md` | 3.2k |
+| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 3.3k |
+| Atributos, faixas, socket e campo, solver, instabilidade | `motor/atributos-propagacao.md` | 3.5k |
+| 26 reações, gatilhos, peça fundida, criação virar peça | `motor/reacoes-fusao.md` | 3.3k |
 | Preço, função detectada, conflitos, pseudocódigo | `motor/avaliacao.md` | 2.9k |
-| 10 casos numéricos para teste do preço | `motor/avaliacao-exemplos.md` | 1.9k |
-| Nomes das criações (português) | `motor/nomes.md` | 2.2k |
-| Tipos e campos: Peca, Montagem, Avaliacao | `motor/dados.md` | 2.9k |
+| 10 casos numéricos para teste do preço | `motor/avaliacao-exemplos.md` | 2.0k |
+| Nomes das criações (português) | `motor/nomes.md` | 2.9k |
+| Tipos e campos: Peca, Montagem, Avaliacao | `motor/dados.md` | 3.1k |
 | Micro-interações, ferramentas, defeitos, gestos, acessibilidade | `bancada/oficio.md` | 3.8k |
 | Tesouros, dilemas éticos, prateleira | `bancada/tesouros-estoque.md` | 2.2k |
 | Grade, rotação, camadas, cicatrizes, paleta | `bancada/pixel-art.md` | 1.1k |
 | Como cada atributo aparece e soa; o que cada ferramenta mede | `bancada/sinais-atributos.md` | 2.4k |
 | 5 escolas: parafuso, fio, perigo | `conteudo/escolas.md` | 1.7k |
-| 6 objetos e 24 peças: atributos, valor, forma, sockets, origem | `conteudo/catalogo-pecas.md` | 4.7k |
+| 6 objetos e 24 peças: atributos, valor, forma, sockets, origem | `conteudo/catalogo-pecas.md` | 4.8k |
 | 8 clientes e 5 perfis de preço | `conteudo/clientes-compradores.md` | 2.1k |
 | Megaprojetos | `metas/megaprojetos.md` | 2.2k |
 | Crises de setor | `metas/crises.md` | 2.5k |
@@ -40,8 +42,8 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Manual e Vitrine | `metas/manual-vitrine.md` | 2.0k |
 | Tempo real, 8 setores, mala | `metas/prestigio-tempo.md` | 1.4k |
 | Eventos diários, peça viajante, card de resultado | `social/eventos-desafios.md` | 1.1k |
-| Módulos, Service Worker, GitHub Pages | `tecnico/arquitetura.md` | 1.5k |
-| Idiomas (i18n), nomes em inglês | `tecnico/idiomas.md` | 1.2k |
+| Módulos, Service Worker, GitHub Pages | `tecnico/arquitetura.md` | 1.8k |
+| Idiomas (i18n), nomes em inglês | `tecnico/idiomas.md` | 1.7k |
 | Save, iPhone, migração, backup | `tecnico/save.md` | 1.4k |
 | Sorteio, sementes, relógios | `tecnico/prng-relogio.md` | 2.4k |
 | Formato do cartão, QR, importação | `tecnico/cartao.md` | 2.3k |

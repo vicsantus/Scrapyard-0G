@@ -44,7 +44,7 @@ Drone de estufa adulterado para espalhar esporos.
 | 13. Rotor de Levitação Descalibrado | Industrial Humano | Gravidade -65, Barulho 75, Vibração 65 | Anel metálico flutuando torto 3 px com vibração irregular e ondas sonoras constantes de pá empenada. | Desparafusar o eixo central sem travar o anel faz a pá riscar a própria carenagem permanentemente. | Fragmento de Conjunto (II/III): número de frota coincide com a Antena da nave Eco-9. |
 | 14. Lâmpada UV de Cultivo | Alta Tecnologia Alienígena | Brilho 95, Radiação 40, Energia -45 | Domo prismático irradiando 3 bandas duras violeta-branco com raros pixels de radiação e dreno elétrico. | Pressionar diretamente o domo sem soltar a trava invertida de base trinca a lente (reduz Brilho em 30%). | Liga / Lente Rara: polir a moldura externa revela selo de estufa real imperial oculto sob poeira agrícola. |
 | 15. Bulbo de Esporos Simbióticos | Biotecnologia Orgânica | Vivo 70, Umidade 65, Fedor 60 | Saco âmbar-verde respirando em ritmo visível, gotejando néctar turvo com halo leve de odor orgânico. | Cortar os ligamentos sem acalmar o bulbo dispara nuvem de esporos (Fedor +20 permanente) e cicatriza o tecido. | Pérola Metabólica: estetoscópio revela núcleo rígido batendo no interior; extraível com afago prolongado. |
-| 16. Tanque de Spray Adulterado | Sucata Pirata | Fumaça 85, Fedor 75 | Cilindro enferrujado remendado com arame soltando jatos densos de fumaça amarelada e odor forte. | Armadilha de Sucateiro: fio tensionado na válvula superior dispara jato químico se o bico for solto antes da trava lateral. | Contrabando no Fundo Falso: compartimento seco soldado na base guarda sementes raras de alto valor. |
+| 16. Tanque de Spray Adulterado | Sucata Pirata | Fumaça 85, Fedor 75, Gravidade -70 | Cilindro enferrujado remendado com arame, empurrado para cima pelos próprios jatos densos de fumaça amarelada, com odor forte. | Armadilha de Sucateiro: fio tensionado na válvula superior dispara jato químico se o bico for solto antes da trava lateral. | Contrabando no Fundo Falso: compartimento seco soldado na base guarda sementes raras de alto valor. |
 
 ## 5. Motor Orgânico "Coração-de-Quilha"
 
@@ -55,7 +55,7 @@ Propulsor biológico vivo com reparos mecânicos improvisados.
 | 17. Ventrículo de Combustão Viva | Biotecnologia Orgânica | Vivo 95, Temperatura +65, Vibração 80 | Câmara quitinosa pulsante contraindo 2 px, veias incandescentes em color cycling e tremor rítmico pesado. | Arrancar os esfíncteres sem acalmar e resfriar causa hemorragia térmica e necrose cinzenta na carcaça. | Anomalia de Alto Valor: coração alfa saudável atinge preço recorde com bio-cultivadores se entregue sem cicatriz. |
 | 18. Glândula Bio-Voltaica | Biotecnologia Orgânica | Energia +85, Brilho 60, Vivo 65 | Órgão translúcido verde-ciano disparando faíscas biológicas internas e iluminando o entorno em 2 bandas. | Cortar nervo cintilante antes de descarregar o pulso elétrico gera choque e mancha chamuscada no tecido. | Organismo Simbiótico Raro: se alimentada na bancada, solta um pequeno broto extra armazenável no estoque. |
 | 19. Brânquia Exaustora Entupida | Biotecnologia Orgânica | Fumaça 75, Umidade 70, Fedor 90 | Fendas orgânicas ofegantes cuspindo fumaça escura, muco constante e 4 moscas em névoa densa verde. | Limpar a crosta com ferramenta quente queima as lamelas; exige polimento úmido suave seguindo a fibra. | Herança / Objeto Engolido: lupa revela anel metálico de tripulante preso na terceira brânquia. |
-| 20. Válvula de Alívio Improvisada | Sucata Pirata | Barulho 70, Fumaça 60, Temperatura +45 | Registro industrial velho enxertado com arame e solda grossa na carne da brânquia, assoviando vapor quente. | Soltar o arame sem aliviar a pressão auditiva na válvula entorta o registro e deixa vazamento contínuo. | Gambiarra Valorizada: peça sem valor purista, mas caminhoneiros pagam extra pela resistência térmica improvisada. |
+| 20. Válvula de Alívio Improvisada | Sucata Pirata | Barulho 70, Gravidade -60, Temperatura +45 | Registro industrial velho enxertado com arame e solda grossa na carne da brânquia, assoviando um jato de vapor quente que o ergue da bancada. | Soltar o arame sem aliviar a pressão auditiva na válvula entorta o registro e deixa vazamento contínuo. | Gambiarra Valorizada: peça sem valor purista, mas caminhoneiros pagam extra pela resistência térmica improvisada. |
 
 ## 6. Cofre de Bordo Selado "Arca-IV"
 
@@ -103,7 +103,9 @@ O valor é o `valor_base` da fórmula, não o preço de compra da sucata.
 
 ## Cobertura
 
-- Peças por atributo: Temperatura 9 (6+ / 3-), Energia 7 (3+ / 4-), Barulho 7, Vibração 6, Fedor 6, Umidade 5, Brilho 5, Gravidade 4 (2+ / 2-), Radiação 4, Fumaça 4, Magnetismo 4, Vivo 4.
+Na etapa 3 o Tanque (16) e a Válvula de Alívio (20) ganharam empuxo: sem isso, `PROPULSOR` quase nunca saía. A Válvula trocou Fumaça 60 por Gravidade -60.
+
+- Peças por atributo: Temperatura 9 (6+ / 3-), Energia 7 (3+ / 4-), Barulho 7, Vibração 6, Fedor 6, Umidade 5, Brilho 5, Gravidade 6 (2+ / 4-), Radiação 4, Fumaça 3, Magnetismo 4, Vivo 4.
 - Por escola: Industrial Humano 6, Alta Tecnologia Alienígena 5, Sucata Pirata 5, Relíquia Ancestral 4, Biotecnologia Orgânica 4.
 - Conjunto I/III, II/III e III/III: peças 5, 13 e 22.
 
@@ -121,7 +123,7 @@ O valor é o `valor_base` da fórmula, não o preço de compra da sucata.
 | Canhão | 18 estáveis e 67 fundem em curto (R17), quando a serpentina molhada encosta na célula | 2.94 a 2.96 |
 | Ímã | 379, todos estáveis | 1.37 a 1.96 |
 
-Todos cabem na bancada de 8×6. Prova: [conferir.mjs](../../etapas/etapa1/conferir.mjs), que lê as tabelas deste arquivo.
+A contagem é a de `conferir.mjs`, que repete alguns arranjos girados; `npm run ligar` conta cada um uma vez: 66, 33 e 111. Todos cabem na bancada de 8×6. Prova: [conferir.mjs](../../etapas/etapa1/conferir.mjs), que lê as tabelas deste arquivo.
 
 ---
 Origem: [catálogo](../../pesquisa/2-bancada/4.2-catalogo-de-pecas.md)

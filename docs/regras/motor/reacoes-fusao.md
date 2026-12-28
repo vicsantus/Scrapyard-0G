@@ -6,7 +6,7 @@ As 26 reações do motor, o que acontece quando a montagem falha e como uma cria
 
 - **Gatilho:** ao menos uma condição vem da própria peça e ao menos uma de um vizinho, pelo valor sentido ([propagação](atributos-propagacao.md)). Peça sozinha nunca reage. As de 3 condições aceitam 2 ou 3 peças.
 - **Histerese:** acesa, a reação só apaga 3 pontos além do limiar. O que ela mesma retirou não conta contra o próprio gatilho.
-- **Repetição:** a mesma reação só repete com peças totalmente diferentes. Na disputa vale a que já estava acesa, depois a de menor id. Cada repetição vale metade, no efeito e no bônus.
+- **Repetição:** a mesma reação só repete com peças totalmente diferentes. Na disputa vale a que já estava acesa, depois a que vem primeiro na [ordem das peças](atributos-propagacao.md). Cada repetição vale metade, no efeito e no bônus.
 - **Ganho:** vai para a participante com menor valor de base no sentido do ganho; empate divide. **Redução:** vale em todas as participantes.
 - **Ordem:** por id de reação. Em cada uma, primeiro o ganho e depois a redução, sempre sobre `F`.
 
@@ -53,11 +53,11 @@ Cada falha ativa soma 14.5 de instabilidade por tick; em **≥ 100** a montagem 
 Condições além da tabela:
 
 - **R16** também dispara em solda torta que passa energia entre duas peças que já são, de base, mornas (Temp ≥ 15) e geradoras (Energia ≥ 40).
-- **R17** exige ligação por socket, com `E` no lado energizado ou `F` no lado úmido, e usa o valor inteiro das duas peças.
+- **R17** exige ligação por socket, com `E` no lado energizado ou `F` no lado úmido, e usa o valor inteiro das duas peças. Vale o estado do momento: peça que nasce sem Energia e é energizada pelas reações também dá curto.
 - **R18** vale entre peças encostadas, com ou sem solda, se nenhuma for `ISOLANTE`.
 - **R23** não vale com amortecedor: R13 ativa ou qualquer peça com Gravidade ≥ +15 na montagem.
 
-**Qual falha dá nome à fusão:** R20 > R19 > R21 > R16 > R18 > R17 > R24 > R25 > R22 > R23. Se fundiu só por excesso, vale o atributo que mais passou: Temperatura ou Energia R16, Gravidade R20, Radiação R19, Vibração R23. Oscilação extrema é R23 e, sem falha ativa nem excesso, funde a bancada inteira.
+**Qual falha dá nome à fusão:** R20 > R19 > R21 > R16 > R18 > R17 > R24 > R25 > R22 > R23. Se fundiu só por excesso, vale o atributo que mais passou: Temperatura ou Energia R16, Gravidade R20, Radiação R19, Vibração R23. Oscilação extrema é R23. Sem falha ativa nem excesso no último tick, funde a bancada inteira: é o caso da oscilação e o da peça volátil que chega a 100 só com gambiarras, também R23.
 
 | Falha | Volatilidade | `cicatriz_visual_tipo` |
 |---|---|---|
@@ -78,13 +78,14 @@ A **volatilidade** é a instabilidade com que começa qualquer montagem que use 
 
 Nada é destruído nem sorteado: mesma entrada, mesma peça fundida.
 
-1. Acha o **subgrafo crítico**: as participantes das falhas ativas e as peças com excesso naquele tick. Só elas fundem. As demais peças soltam-se inteiras, no máximo com chamuscado ou parafuso solto. Se o colapso alcança tudo, a bancada vira um bloco só.
+1. Acha o **subgrafo crítico**: as participantes das falhas ativas e as peças com excesso naquele tick. Só elas fundem. As demais peças soltam-se inteiras, sem defeito novo. Se o colapso alcança tudo, a bancada vira um bloco só.
 2. **Atributo 1:** o primeiro da coluna de atributos acima. Em R18 e R20 o sinal segue o maior valor entre as absorvidas.
 3. **Atributo 2:** herdado. É o maior valor de base entre as peças absorvidas, diferente dos atributos 1 e 3, com +10% de cristalização e teto suave. O segundo da coluna só vale se não houver o que herdar.
 4. **Atributo 3:** o último da coluna, transmutado pelo conflito.
 5. Recebe a **tag anômala permanente**, que muda paleta/shader, prioridade de nome e avaliação de colecionador.
 6. **Forma:** metade da caixa que envolve as absorvidas, arredondada para cima, até 3×3 células. Um socket por lado, com `E` se |Energia| ≥ 40; senão, `F` se Umidade ≥ 40.
-7. **Valor-base** = 85% da soma das absorvidas. A escola é a da absorvida mais cara; as origens somam-se (até 4).
+7. **Valor-base** = 85% da soma das absorvidas. A escola é a da absorvida mais cara (empate: a primeira na ordem das peças); as origens somam-se (até 4).
+8. **Defeitos:** os das absorvidas, mais o acabamento ruim das juntas entre duas absorvidas.
 
 A peça volta para a prateleira com a linhagem preservada.
 
@@ -100,7 +101,8 @@ V = 70 + 30 * tanh((E - 70) / 45)     se E > 70
 ```
 
 3. **Valor-base** da nova peça = `0.85 * Σ valor_base dos ingredientes`. Multiplicadores de função, reação ou cliente não passam adiante.
-4. **Linhagem** comprimida em tamanho fixo: até 4 origens (corta < 5%), contadores, até 3 tags de marco e hash. Ver [dados.md](dados.md).
+4. **Defeitos** das peças e das juntas ruins passam para a criação: virar peça não lava solda torta nem gambiarra.
+5. **Linhagem** comprimida em tamanho fixo: até 4 origens (corta < 5%), contadores, até 3 marcas de anomalia e hash. Ver [dados.md](dados.md).
 
 Teste: 3 peças iguais de 80 por camada dão 98.20 (prof. 1), 99.59 (2) e 99.63 (3 a 8). Razão valor compilado/bruto com 2 peças por camada: 0.850, 0.723, 0.614, 0.522, 0.444, 0.377 (prof. 1 a 6).
 

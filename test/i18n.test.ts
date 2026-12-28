@@ -10,7 +10,9 @@ function phrases(d: object, path = ''): [string, string][] {
   return Object.entries(d).flatMap(([k, v]): [string, string][] =>
     typeof v === 'object' ? phrases(v, `${path}${k}.`) : [[path + k, typeof v === 'function' ? String(v(2, 3, 1)) : v]]);
 }
-const SAME = ['menu.title', 'game.menu'];
+const SAME = ['menu.title', 'game.menu', 'report.ticks', 'report.credits'];
+/** As linhas de uma tabela de docs/regras, já em colunas. */
+const table = (file: string) => readFileSync(join(import.meta.dirname, '../docs/regras', file), 'utf8').split('\n').filter((l) => l.startsWith('|')).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
 
 describe('idiomas', () => {
   it('toda frase existe nos dois e muda de um para o outro', () => {
@@ -20,6 +22,15 @@ describe('idiomas', () => {
       expect(text.trim(), k).not.toBe('');
       if (!SAME.includes(k)) expect(b.get(k), k).not.toBe(text);
     }
+  });
+
+  it('peças e reações têm o nome das regras', () => {
+    const names: Record<string, string> = { ...ptBR.parts, ...ptBR.reactions };
+    const parts = table('conteudo/catalogo-pecas.md').flatMap(([c]) => { const m = /^(\d+)\. (.+)$/.exec(c); return m ? [[`peca.${m[1].padStart(2, '0')}`, m[2]]] : []; });
+    const rows = table('motor/reacoes-fusao.md').filter((c) => /^R\d\d$/.test(c[0]) && c.length === 6);
+    const reactions = rows.map((c) => [c[0], c[1]]), fused = rows.filter((c) => c[5].startsWith('ANOM_')).map((c) => [`fundida.${c[0]}`, c[3]]);
+    expect([parts.length, reactions.length, fused.length]).toEqual([24, 26, 10]);
+    for (const [id, name] of [...parts, ...reactions, ...fused]) expect(names[id], id).toBe(name);
   });
 
   it('começa pelo escolhido, depois pelo navegador, depois inglês', () => {

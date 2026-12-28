@@ -73,7 +73,13 @@ w(d) = oclusão / (1 + λ * max(0, d - 1)²)   se d <= 5
 
 ## Solver (ao ligar a criação)
 
-Relaxação de Jacobi amortecida, com duplo buffer. Peças e ligações sempre em ordem de id, para a soma dar o mesmo resultado em qualquer ordem de montagem.
+Relaxação de Jacobi amortecida, com duplo buffer. Peças e ligações sempre na **ordem das peças**, para a mesma montagem dar o mesmo resultado em qualquer ordem e em qualquer aparelho:
+
+1. molde (`blueprint_id`): `BAKED`, `FUSED`, `peca.01` a `peca.24`;
+2. hash da linhagem;
+3. linha e depois coluna na bancada.
+
+O `id` da peça é aleatório e **nunca** decide nada: com ele no desempate das reações, 17% das montagens de 3 peças mudavam de resultado, e 51% das de 5.
 
 ```
 X[0]   = base

@@ -8,7 +8,7 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 |---|---|---|---|
 | 1 | Fechar o que falta (**feita em 27/12/2026**) | — | calcular qualquer montagem no papel |
 | 2 | Base do projeto (**feita em 27/12/2026**) | — | abrir o jogo vazio pelo link, no computador e no celular |
-| 3 | Motor, sem tela | 1, 2 | montar por texto no terminal e receber nome, reações e preço |
+| 3 | Motor, sem tela (**feita em 28/12/2026**) | 1, 2 | montar por texto no terminal e receber nome, reações e preço |
 | 4 | Bancada | 3 | montar, soldar e ligar com mouse ou dedo |
 | 5 | Desmonte | 4 | tirar as 24 peças dos 6 objetos à mão |
 | 6 | Arte, som e acabamento | 5 | mostrar para alguém jogar sem explicação |
@@ -49,9 +49,9 @@ Teclas que o plano acrescenta: `Espaço` liga a criação, `Esc` solta a peça, 
 
 **Feita em 27/12/2026.** Os valores estão em `docs/regras/`, com o resumo em [divergencias.md](regras/divergencias.md) ("Fechado na etapa 1"). Plano aprovado: [plano.md](etapas/etapa1/plano.md).
 
-`node docs/etapas/etapa1/conferir.mjs` prova os números e serve de gabarito para a etapa 3. Mudou um valor da regra: mude também ali e rode de novo. As 24 peças ele lê direto do catálogo.
+`node docs/etapas/etapa1/conferir.mjs` prova os números e serve de gabarito para o motor. Mudou um valor da regra: mude também ali e rode de novo. As 24 peças ele lê direto do catálogo.
 
-**Ficaram para depois**, sem travar o protótipo: L2 (parte), L8, L9 e L10 (parte), L11 a L16, P1, P2, P4, P5 e P7. L21 (nome sem modificador) precisa de resposta na etapa 3.
+**Ficaram para depois**, sem travar o protótipo: L2 (parte), L8, L9 e L10 (parte), L11 a L16, P1, P2, P4, P5 e P7.
 
 ---
 
@@ -89,6 +89,8 @@ Um jogo vazio, mas publicado, instalável, em dois idiomas e com save confiável
 ## Etapa 3: motor, sem tela
 
 As regras do jogo inteiras, testadas em Node.
+
+**Feita em 28/12/2026.** Plano aprovado: [plano.md](etapas/etapa3/plano.md). O que mudou nas regras está em [divergencias.md](regras/divergencias.md) ("Fechado na etapa 3"). Ficou de fora: o limite de profundidade por setor e o efeito dos defeitos nos atributos (etapas 4 e 5).
 
 **Ler:** toda a pasta [motor/](regras/motor/) e o [catálogo](regras/conteudo/catalogo-pecas.md).
 

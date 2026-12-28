@@ -10,7 +10,7 @@ const ALLOWED: Record<string, string[]> = {
   engine: ['engine/'],
   sharing: ['sharing/', 'engine/types/', 'engine/rng/'],
   persistence: ['persistence/', 'engine/types/', 'sharing/binary/'],
-  i18n: ['i18n/'],
+  i18n: ['i18n/', 'engine/types/'],
 };
 
 /** `path` é relativo a src/, com barras normais. */
@@ -39,7 +39,10 @@ describe('pureza e fronteiras', () => {
     ['engine/a.ts', "import x from 'react';", 'import react'],
     ['persistence/idb/a.ts', "import { newGame } from '../../engine/sim/worldState.ts';", 'import engine/sim/worldState.ts'],
     ['i18n/a.ts', "import type { X } from '../persistence/x.ts';", 'import persistence/x.ts'],
+    ['i18n/a.ts', "import { powerOn } from '../engine/sim/workbench.ts';", 'import engine/sim/workbench.ts'],
   ])('%s reprova: %s', (path, source, found) => expect(violations(path, source)).toEqual([found]));
+
+  it('i18n lê os ids do motor', () => expect(violations('i18n/a.ts', "import type { NomeRef } from '../engine/types/schema.ts';")).toEqual([]));
 
   it('comentário e conta permitida passam', () =>
     expect(violations('engine/a.ts', "// Date.now() é proibido\n/* window */ import { a } from './b.ts';\nMath.floor(a / 2);")).toEqual([]));

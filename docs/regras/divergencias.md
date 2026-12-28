@@ -41,6 +41,8 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 31 | Número de partidas | D4: um par A/B · Politia: várias, com pontos de volta | Várias, um par A/B para cada | Decisão de Victor |
 | 32 | `display` do manifest | D4: `standalone` | `fullscreen` | Decisão de Victor: com a barra de status, o celular deitado cai para 3× |
 | 33 | Teto do canvas | D4: 4096×4096 | Sem teto | O limite é do iOS, e borraria monitor de 5120 px |
+| 34 | Prefixo `Neo-` | D1: qualquer peça fundida, mas 4 dos 15 exemplos não levam | 2 ou mais fundidas | Decisão de Victor; os 15 nomes saem iguais |
+| 35 | Desempate das reações | Etapa 1: menor id da peça | Ordem das peças: molde, linhagem, posição | Na bancada o id é sorteado, e a mesma montagem mudava de resultado |
 
 ## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
 
@@ -64,13 +66,35 @@ Não existia em nenhuma fonte e foi definido aqui. Prova: [conferir.mjs](../etap
 | P9 | Nomes em inglês | [idiomas.md](tecnico/idiomas.md) |
 | Fora da lista | Vetor final, peça ociosa, quem funde, atributos e forma da peça fundida, uso da volatilidade | [reacoes-fusao.md](motor/reacoes-fusao.md), [avaliacao.md](motor/avaliacao.md) |
 
-**Para vigiar ao ajustar (etapa 3):** 3 peças sorteadas valem 1.9 × o valor-base na mediana, e 19% fundem; o máximo visto foi 3.25. `PROPULSOR` sai em menos de 0.1% das montagens de 3 peças, porque só duas peças têm gravidade negativa.
+## Fechado na etapa 3 (28/12/2026, aprovado por Victor)
+
+Plano: [plano.md](../etapas/etapa3/plano.md). Prova: `npm test`.
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| L21 | 12 modificadores novos: R13 e um para cada polo sem palavra | [nomes.md](motor/nomes.md) |
+| Fora da lista | Sufixo das 4 anomalias que faltavam, na ordem de gravidade das falhas | [nomes.md](motor/nomes.md) |
+| Fora da lista | Gatilho de cada prefixo e sufixo, empates e corte em 46 caracteres | [nomes.md](motor/nomes.md) |
+| Fora da lista | `PROPULSOR` existe: empuxo no Tanque (16) e na Válvula de Alívio (20) | [catalogo-pecas.md](conteudo/catalogo-pecas.md) |
+| Fora da lista | Peça volátil que chega a 100 só com gambiarras funde a bancada inteira, como R23 | [reacoes-fusao.md](motor/reacoes-fusao.md) |
+| Fora da lista | R17 olha a Energia e a Umidade do momento, não as de nascença | [reacoes-fusao.md](motor/reacoes-fusao.md) |
+| Fora da lista | Defeito das juntas passa para a peça nova | [reacoes-fusao.md](motor/reacoes-fusao.md) |
+| Fora da lista | Peças, fundidas e palavras novas em inglês | [idiomas.md](tecnico/idiomas.md) |
+
+**Para vigiar ao ajustar** (`npm run ligar -- --sortear 3`, 3000 montagens de cada tamanho):
+
+| Peças | Fundem | Preço ÷ valor-base: mediana (máximo) | `PROPULSOR` | Função mais comum |
+|---|---|---|---|---|
+| 2 | 10.7% | 1.43 (2.94) | 4.8% | `MUSICA_ALERTA` 22.8% |
+| 3 | 19.1% | 1.94 (3.25) | 2.4% | `ARTE_BIZARRA` 25.3% |
+| 4 | 25.1% | 2.33 (3.14) | 1.6% | `ARTE_BIZARRA` 37.2% |
+
+`PROPULSOR` continua o mais raro ao acaso, mas dá para buscar: 56 trios com peça de empuxo chegam a ele em algum arranjo, e 46 dão lucro. O melhor visto é Antena + Tanque + Ventrículo (5, 16, 17), a 2.63 ×. As quatro peças de empuxo juntas (11, 13, 16, 20) dão `ARTE_BIZARRA`, porque trazem fumaça, brilho e barulho demais.
 
 ## Lacunas (não existem em nenhuma fonte)
 
 **Motor**
 - L2. 32 dos 40 `peso_funcao`; `s_limpo` do Bio-Contrabandista.
-- L21. Nome: R13 não tem modificador, e só Radiação, Calor, Fedor e Frio têm modificador por atributo. Falta dizer o que o nome usa nos outros casos.
 
 **Conteúdo**
 - L8. Receitas das anomalias citadas nos megaprojetos do D3.
