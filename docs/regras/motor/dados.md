@@ -9,7 +9,7 @@ type AtributoId =
   | "radiacao" | "umidade" | "fumaca" | "barulho"
   | "brilho" | "magnetismo" | "vibracao" | "fedor" | "vivo"; // Unipolares: 0..100
 
-type VetorAtributos12D = Record<AtributoId, number>; // Array fixo float[12] em runtime
+type VetorAtributos12D = Record<AtributoId, number>; // No código: 12 números, na ordem acima (`ATTRS` e `AT`)
 
 type TipoOrigem =
   | "ORIG_ORBITAL" | "ORIG_PIRATA" | "ORIG_COLONIA"
@@ -39,20 +39,20 @@ type NomeRef =
 // 1. ENTIDADE AUXILIAR: LinhagemComprimida (Memória de Origem em O(1))
 interface LinhagemComprimida {
   profundidade_recursiva: number;            // 0 = sucata original; >=1 = subpeça compilada/fundida
-  total_pecas_ancestrais: number;            // Soma histórica (estatística/lore)
+  total_pecas_ancestrais: number;            // Sucatas originais somadas; 1 na peça de catálogo
   origens_dominantes: Array<{                // Teto rígido: máx. 4 entradas (peso >= 0.05)
     origem: TipoOrigem;
-    proporcao: number;                       // Soma normalizada = 1.0
+    proporcao: number;                       // AJUSTE: fração das sucatas originais; soma = 1.0
   }>;
   qtd_fusoes_anomalas: number;               // Quantas falhas produtivas compõem a linhagem
-  tags_marcos: string[];                     // Máx. 3 tags permanentes (ex.: "ANOM_QUIMERA", "REC_MK2")
-  hash_linhagem: string;                     // Assinatura determinística 64-bit hex
+  tags_marcos: string[];                     // AJUSTE: máx. 3 anomalias, pela prioridade do sufixo; Mk-II sai da profundidade
+  hash_linhagem: string;                     // 64 bits em hex, de cyrb128 sobre as peças; não usa o id
 }
 
 // 2. ENTIDADE: Peca (Unifica sucata bruta, subpeça recursiva e peça fundida)
 interface Peca {
-  id: string;                                // UUID da instância no inventário
-  blueprint_id: string;                      // ID do sprite/molde base ou "BAKED"/"FUSED"
+  id: string;                                // UUID da instância no inventário; nunca entra em conta nem em desempate
+  blueprint_id: string;                      // "peca.01".."peca.24" ou "BAKED"/"FUSED"
   nome: NomeRef;                             // AJUSTE: chave de texto ou receita, nunca a frase pronta
   escola: EscolaId;                          // AJUSTE: numa criação ou fundida, a da peça mais cara
   eh_recursiva: boolean;                     // true se resultou de baking de uma Montagem
@@ -156,6 +156,8 @@ interface Avaliacao {
   feedback_comprador_tags: string[];         // Ex.: ["ADOROU_RADIACAO", "ODIO_GAMBIARRA", "SATURADO"]
 }
 ```
+
+No código (`src/engine/types/schema.ts`) entram só os campos que algo já usa. Faltam, para quando a tela pedir: `visual_seed`, `intensidade`, `canal_disparo`, `contribuicao_instabilidade`, `fator_vazamento_ruido`, `resistencia_mecanica`, `pecas_consumidas_resumo`, `alinhamento_atributos`, `similaridade_mercado_acumulada`, `retorno_sobre_custo`, `feedback_comprador_tags`, `polaridade` (todo socket é bidirecional), `eh_recursiva` (é o `blueprint_id` `BAKED`) e os números de `Conexao` que saem do acabamento. A alavanca devolve um `Resultado`: a criação ou a peça fundida, a avaliação e as peças que se soltaram.
 
 ## Relações com os outros módulos
 

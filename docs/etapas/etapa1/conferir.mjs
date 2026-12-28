@@ -1,7 +1,8 @@
-// Prova dos números da etapa 1 e gabarito da etapa 3. Não é código do jogo.
-// Uso: node docs/etapas/etapa1/conferir.mjs
+// Prova dos números da etapa 1 e gabarito do motor (test/oracle.test.ts). Não é código do jogo.
+// Uso: node docs/etapas/etapa1/conferir.mjs. Importado, só entrega as funções: não roda as conferências.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 // ───────── Conta só com + - × ÷ (P3) ─────────
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -49,7 +50,7 @@ const ALFA = 0.38, EPS = 0.25, T_MAX = 20, R_MAX = 5;
 // ───────── As 24 peças, lidas do catálogo ─────────
 const md = readFileSync(new URL('../../regras/conteudo/catalogo-pecas.md', import.meta.url), 'utf8');
 const NOME_ATR = { Temperatura: 'temp', Energia: 'energia', Gravidade: 'gravidade', Radiação: 'radiacao', Umidade: 'umidade', Fumaça: 'fumaca', Barulho: 'barulho', Brilho: 'brilho', Magnetismo: 'magnetismo', Vibração: 'vibracao', Fedor: 'fedor', Vivo: 'vivo' };
-const PECAS = {};
+export const PECAS = {};
 for (const linha of md.split('\n')) {
   const c = linha.split('|').map((x) => x.trim());
   const atr = c[1]?.match(/^(\d+)\. /);
@@ -126,13 +127,13 @@ function girar(p, voltas) {
   return { cel, so };
 }
 /** Coloca a peça na grade: posição e giro de 90° em 90°. */
-const por = (p, x, y, voltas = 0) => {
+export const por = (p, x, y, voltas = 0) => {
   const g = girar(p, voltas);
   return { p, cel: g.cel.map(([u, v]) => [x + u, y + v]), so: g.so.map((s) => ({ ...s, x: x + s.x, y: y + s.y })) };
 };
 const batem = (a, b) => a.cel.some(([x, y]) => b.cel.some(([u, v]) => x === u && y === v));
 /** Todas as formas de encostar `p` em uma das peças já postas, com sockets frente a frente. */
-function encaixes(postas, p) {
+export function encaixes(postas, p) {
   const saida = [];
   for (const a of postas) for (let k = 0; k < 4; k++) {
     const g = girar(p, k);
@@ -145,14 +146,16 @@ function encaixes(postas, p) {
   return saida;
 }
 function ligar(a, b, acabamento = 'SOLDA_LIMPA') {
-  let canais = null, curto = false;
+  let canais = null, lados = null, curto = false;
   for (const s of a.so) for (const t of b.so) {
     if (t.d !== OPOSTO[s.d] || s.x + PASSO[s.d][0] !== t.x || s.y + PASSO[s.d][1] !== t.y) continue;
     canais = (canais ?? '') + (s.canal && s.canal === t.canal ? s.canal : '');
+    lados = [s.canal, t.canal];
+    // Só identifica o arranjo na contagem de `arranjos`; quem decide a R17 é o estado do momento, em `simular`.
     const fecha = (z, q) => (z.canal === 'E' && q.p.base[EN] > 0) || (z.canal === 'F' && q.p.base[UM] > 0);
-    curto ||= fecha(s, a) || fecha(t, b);
+    curto = fecha(s, a) || fecha(t, b);
   }
-  return canais === null ? null : { a: a.p.uid, b: b.p.uid, canais, curto, acabamento };
+  return canais === null ? null : { a: a.p.uid, b: b.p.uid, canais, lados, curto, acabamento };
 }
 /** Células de uma reta de Bresenham, sem as pontas. */
 function reta([x0, y0], [x1, y1]) {
@@ -180,7 +183,7 @@ function medir(postas, i, j) {
 }
 const cru = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 /** Montagem pronta para o solver, em ordem canônica de uid. */
-function montar(postas, acabamentos = {}) {
+export function montar(postas, acabamentos = {}) {
   const q = [...postas].sort((a, b) => cru(a.p.uid, b.p.uid)), n = q.length, liga = [];
   const med = q.map(() => []);
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
@@ -212,19 +215,26 @@ export function simular({ pecas, liga, med }) {
 
   function achar() {
     const Z = X.map((v, i) => v.map((x, a) => x + retirou[i][a]));
+    // Curto (R17): E no lado que está energizado agora, ou F no lado que está molhado agora.
+    const fecha = (i, j, folga) => {
+      const l = ponte[i][j];
+      if (!l) return false;
+      const lado = (k) => l.lados[k === l.i ? 0 : 1];
+      return [[i, j], [j, i]].some(([e, u]) => Z[e][EN] >= 70 - folga && Z[u][UM] >= 65 - folga && (lado(e) === 'E' || lado(u) === 'F'));
+    };
     const saida = [], novas = new Set();
     for (const r of [...UTEIS, ...FALHAS]) {
       const cand = new Map();
       for (let p = 0; p < n; p++) {
-        const viz = pecas.map((_, j) => j).filter((j) => j !== p
-          && (r.id !== 'R17' || ponte[p][j]?.curto)
-          && (r.id !== 'R18' || (med[p][j].d <= 1 && pecas[p].tag !== 'ISOLANTE' && pecas[j].tag !== 'ISOLANTE')));
         const cheio = r.id === 'R17' || r.id === 'R18';
         const mede = (j, k, folga) => {
           const x = Z[j][k.a] * (j === p || cheio ? 1 : alcance(p, j, k.a)) * k.sinal;
           return x >= k.min - folga && (k.max === undefined || x <= k.max + folga) ? x : -1;
         };
         for (const folga of [0, 3]) {
+          const viz = pecas.map((_, j) => j).filter((j) => j !== p
+            && (r.id !== 'R17' || fecha(p, j, folga))
+            && (r.id !== 'R18' || (med[p][j].d <= 1 && pecas[p].tag !== 'ISOLANTE' && pecas[j].tag !== 'ISOLANTE')));
           let propria = 0, alheia = 0;
           const quem = new Set(), fora = [];
           const cobre = r.conds.every((alt) => {
@@ -300,6 +310,7 @@ export function simular({ pecas, liga, med }) {
       for (const [a, v] of r.tira) cortar(a, () => v);
     }
     let excesso = 0, delta = 0;
+    culpado = undefined;
     X = X.map((v, i) => v.map((x, a) => {
       const bruto = (1 - ALFA) * x + ALFA * (a < 3 ? F[i][a] : Math.max(0, F[i][a]));
       if (CRITICOS.includes(a)) {
@@ -322,9 +333,11 @@ export function simular({ pecas, liga, med }) {
   if (status === 'PULSANTE') {
     const fim = estados.slice(-4);
     const amp = Math.max(...X.flatMap((v, i) => v.map((_, a) => Math.max(...fim.map((s) => s[i][a])) - Math.min(...fim.map((s) => s[i][a])))));
-    if (amp > 20 || falhas.size) { status = 'FALHA_FUSAO'; culpado = 'R23'; if (!funde.size) pecas.forEach((_, i) => funde.add(i)); }
+    if (amp > 20 || falhas.size) { status = 'FALHA_FUSAO'; culpado = 'R23'; }
   }
-  const causa = status === 'FALHA_FUSAO' ? PRIORIDADE.find((f) => falhas.has(f)) ?? culpado : null;
+  // Volatilidade e gambiarra chegam a 100 sem culpado: funde tudo, como na oscilação.
+  if (status === 'FALHA_FUSAO' && !funde.size) pecas.forEach((_, i) => funde.add(i));
+  const causa = status === 'FALHA_FUSAO' ? PRIORIDADE.find((f) => falhas.has(f)) ?? culpado ?? 'R23' : null;
   const ids = [...new Set(uteis.map((x) => x.r.id))];
   const alivio = soma(UTEIS.filter((r) => ids.includes(r.id)).map((r) => r.alivio));
   const final = status === 'FALHA_FUSAO' ? 100 : clamp(instab + (status === 'PULSANTE' ? 15 : 0) - alivio, 0, 99);
@@ -339,12 +352,12 @@ export const consolidar = (X) => ATR.map((_, a) => {
   return peso(mais) >= peso(menos) ? teto(peso(mais) - 0.7 * soma(menos)) : -teto(peso(menos) - 0.7 * soma(mais));
 });
 const fortes = (v) => v.filter((x) => x !== 0).length;
-function pecaNova(uid, base, partes, postas) {
+function pecaNova(uid, base, partes, postas, juntas) {
   const xs = postas.flatMap((q) => q.cel.map((k) => k[0])), ys = postas.flatMap((q) => q.cel.map((k) => k[1]));
   const lado = (l) => Math.min(3, Math.ceil((Math.max(...l) - Math.min(...l) + 1) / 2));
   const w = lado(xs), h = lado(ys), canal = Math.abs(base[EN]) >= 40 ? 'E' : base[UM] >= 40 ? 'F' : '';
   return {
-    uid, base, w, h, tag: '', defeitos: partes.flatMap((p) => p.defeitos), valor: Math.round(0.85 * soma(partes.map((p) => p.valor))),
+    uid, base, w, h, tag: '', defeitos: [...partes.flatMap((p) => p.defeitos), ...juntas.map((l) => l.acabamento).filter((d) => d !== 'SOLDA_LIMPA')], valor: Math.round(0.85 * soma(partes.map((p) => p.valor))),
     origens: [...new Set(partes.flatMap((p) => p.origens))].slice(0, 4), profundidade: 1 + Math.max(...partes.map((p) => p.profundidade ?? 0)),
     sockets: [{ d: 'N', x: 0, y: 0, canal }, { d: 'O', x: 0, y: 0, canal }, { d: 'S', x: w - 1, y: h - 1, canal }, { d: 'L', x: w - 1, y: h - 1, canal }],
   };
@@ -359,11 +372,11 @@ export function fundir(m, s, uid = 'fundida') {
   ATR.forEach((_, a) => { if (a !== a1 && a !== a3 && Math.abs(dominante(a)) > (a2 < 0 ? 0 : Math.abs(dominante(a2)))) a2 = a; });
   if (a2 < 0) base[f.atributos[1][0]] = f.atributos[1][1];
   else base[a2] = Math.sign(dominante(a2)) * teto(1.1 * Math.abs(dominante(a2)));
-  return { ...pecaNova(uid, base, partes, s.funde.map((i) => m.postas[i])), fundida: true, volatilidade: f.volatilidade, cicatriz: f.cicatriz };
+  return { ...pecaNova(uid, base, partes, s.funde.map((i) => m.postas[i]), m.liga.filter((l) => s.funde.includes(l.i) && s.funde.includes(l.j))), fundida: true, volatilidade: f.volatilidade, cicatriz: f.cicatriz };
 }
 export function compilar(m, s, uid = 'criacao') {
   const v = consolidar(s.X), ficam = v.map((x, a) => [Math.abs(x), a]).filter(([x]) => x >= 15).sort((x, y) => y[0] - x[0] || x[1] - y[1]).slice(0, 3).map((x) => x[1]);
-  return pecaNova(uid, v.map((x, a) => (ficam.includes(a) ? x : 0)), m.pecas, m.postas);
+  return pecaNova(uid, v.map((x, a) => (ficam.includes(a) ? x : 0)), m.pecas, m.postas, m.liga);
 }
 
 // ───────── Função e preço ─────────
@@ -441,8 +454,9 @@ export function avaliar(m, s, comprador) {
 }
 
 // ═════════ Conferência ═════════
+const direto = process.argv[1] === fileURLToPath(import.meta.url);
 let feitos = 0;
-const teste = (nome, f) => { const nota = f(); feitos++; console.log(`ok  ${nome}${nota ? ` — ${nota}` : ''}`); };
+const teste = (nome, f) => { if (!direto) return; const nota = f(); feitos++; console.log(`ok  ${nome}${nota ? ` — ${nota}` : ''}`); };
 const perto = (a, b, tol, oque) => assert(Math.abs(a - b) <= tol, `${oque}: deu ${a}, esperado ${b} ± ${tol}`);
 let semente = 20261227;
 const sorteia = (n) => { semente = (Math.imul(semente, 1664525) + 1013904223) >>> 0; return Math.floor((semente / 4294967296) * n); };
@@ -469,7 +483,7 @@ teste('tanh, raiz e potência sem Math', () => {
   return `erro ${erro.toExponential(1)}`;
 });
 
-const COMPRADOR = {
+export const COMPRADOR = {
   fazendeiro: { pref: [-0.4, 0.35, 0, -0.95, 0.65, -0.65, -0.45, 0.3, 0, -0.35, -0.7, 0.5], instab: -0.7, defeito: 1.1, limpo: 1, linhagem: 0.05, peso: { [REF]: 1.3, [ILU]: 1.15, [ARM]: 0.55 } },
   engenheiro: { pref: [-0.3, 0.6, -0.35, -0.3, -0.35, -0.7, -0.55, 0.25, 0.55, -0.6, -0.8, -0.55], instab: -0.8, defeito: 1.3, limpo: 1.5, linhagem: 0.1, peso: { [GER]: 1.35 } },
   pirata: { pref: [0.45, 0.45, -0.45, 0.65, -0.35, 0.25, 0.4, 0.1, 0.45, 0.35, 0.15, -0.1], instab: 0.5, defeito: -0.45, limpo: 0, linhagem: 0.1, peso: { [ARM]: 1.4 } },
@@ -479,7 +493,7 @@ const COMPRADOR = {
 const cond = vetor({ temp: -75, umidade: 55, energia: -20, brilho: 15, fumaca: 5 });
 const canhao = vetor({ temp: 65, energia: 75, gravidade: -55, radiacao: 85, magnetismo: 70, barulho: 60, vibracao: 55 });
 const ex = (vetorFinal, reacoes, n, ociosas, valor, origens, fundidas, prof, pena, conflito, instab, vendas) => ({ vetor: vetorFinal, reacoes, n, ociosas, valor, origens, fundidas, prof, pena, conflito, instab, vendas });
-const EXEMPLOS = [
+export const EXEMPLOS = [
   [1, 'fazendeiro', ex(cond, ['R10'], 3, 0, 240, 2, 0, 0, 0, 0, 10), 718.89, REF, 0.7612, []],
   [2, 'engenheiro', ex(vetor({ temp: 20, energia: 35, gravidade: 15, radiacao: 25, umidade: 20, fumaca: 40, barulho: 50, brilho: 25, fedor: 35 }), [], 8, 5, 680, 3, 0, 0, 0.32, 0.3, 55), 68, 'SUCATA_INDEFINIDA', null, []],
   [3, 'pirata', ex(canhao, ['R11'], 4, 0, 320, 3, 0, 0, 0.24, 0.05, 72), 1538.08, ARM, 0.9471, [GER, PRO]],
@@ -531,13 +545,13 @@ teste('criação que vira peça: 3 de 80 por camada', () => {
 });
 
 /** Todos os arranjos distintos de 3 peças ligadas por socket. */
-function arranjos(ids) {
+export function arranjos(ids) {
   const ps = ids.map((i) => PECAS[i]), vistos = new Map();
   for (const [a, b, d] of [[0, 1, 2], [0, 2, 1], [1, 2, 0]]) {
     const um = por(ps[a], 0, 0);
     for (const dois of encaixes([um], ps[b])) for (const tres of encaixes([um, dois], ps[d])) {
       const m = montar([um, dois, tres]), [ox, oy] = m.postas[0].cel[0];
-      const chave = JSON.stringify([m.postas.map((q) => q.cel.map(([x, y]) => [x - ox, y - oy])), m.liga]);
+      const chave = JSON.stringify([m.postas.map((q) => q.cel.map(([x, y]) => [x - ox, y - oy])), m.liga.map(({ lados, ...l }) => l)]);
       if (!vistos.has(chave)) vistos.set(chave, m);
     }
   }
@@ -577,7 +591,7 @@ teste('junta ruim baixa o preço sem fundir o Canhão', () => {
 });
 
 // Peças que mostram cada reação; em algum arranjo ela tem de disparar.
-const MOSTRA = {
+export const MOSTRA = {
   R01: [1, 9], R02: [1, 9], R03: [4, 9], R04: [4, 10], R05: [1, 2], R06: [14, 18], R07: [15, 17], R08: [14, 18], R09: [4, 6], R10: [9, 16], R11: [2, 4, 13], R12: [4, 16], R13: [3, 21],
   R14: [7, 15, 17], R15: [11, 14, 16], R16: [2, 23], R17: [2, 9], R18: [9, 18, 23], R19: [15, 23], R20: [21, 23], R21: [7, 17, 19], R22: [2, 16, 22], R23: [6, 10], R24: [2, 22, 23], R25: [14, 20, 23], R26: [16, 21],
 };
@@ -655,4 +669,4 @@ teste('30 peças juntas não passam de 100', () => {
   return `pior caso ${maior.toFixed(1)} ms`;
 });
 
-console.log(`\n${feitos} conferências passaram.`);
+if (direto) console.log(`\n${feitos} conferências passaram.`);

@@ -14,9 +14,25 @@ Dependência em um só sentido. `engine/` é pura: zero DOM, zero Web API, zero 
 | ui/ | canvas/viewportScaler.ts, canvas/workbenchRenderer.ts, canvas/loupeOverlay.ts, input/pointerController.ts, audio/synthEngine.ts, audio/iosLifecycle.ts, hud/AppShell.ts, pwa/registerSw.ts | Renderização Canvas 2D nítida, Pointer Events + offset de polegar + lupa, síntese Web Audio + audioSession, HUD responsivo, modais de importação/backup e registro do SW | engine/, persistence/, sharing/ | Regras de cálculo econômico ou mutações diretas fora das ações da engine/ |
 | public/ (Build Root) | index.html, manifest.webmanifest, sw.ts → sw.js, .nojekyll, icons/ | Shell offline precacheado (ignoreSearch: true), metadados iOS/Android, controle de ciclo de vida do cache no subdiretório do GitHub Pages | Assets com hash emitidos pelo bundler | skipWaiting() automático sem checkpoint prévio |
 
-Além destes, a decisão de vários idiomas pede um módulo `i18n/`, usado só por `ui/` e `sharing/` ([idiomas.md](idiomas.md)).
+Além destes, a decisão de vários idiomas pede um módulo `i18n/`, usado só por `ui/`, `sharing/` e `tools/` ([idiomas.md](idiomas.md)). Ele importa de `engine/types/` os ids que traduz, e nada mais do motor.
 
 Mudanças da etapa 2: `persistence/idb/tabLock.ts` (uma aba por vez), `engine/rng/vectors.ts` (vetores conferidos também na tela Opções) e `hud/AppShell.tsx`. `public/` não tem `sw.ts` nem manifest: o `vite-plugin-pwa` gera os dois. `test/purity.test.ts` cobra a coluna "Pode importar".
+
+Mudanças da etapa 3, o motor:
+
+| Arquivo | O que faz |
+|---|---|
+| `engine/math.ts` | contas só com `+ - × ÷` |
+| `engine/content/parts.ts`, `reactions.ts` | 24 peças e 26 reações como dados |
+| `engine/sim/grid.ts` | giro, sockets, distância, oclusão, montagem inválida, ordem das peças |
+| `engine/sim/solver.ts` | propagação, reações e instabilidade, tick a tick |
+| `engine/sim/appraisal.ts` | função, conflitos e preço |
+| `engine/sim/naming.ts`, `lineage.ts` | chaves do nome; resumo de linhagem |
+| `engine/sim/workbench.ts` | `powerOn(montagem, id)`: a porta de entrada, que junta tudo |
+| `i18n/names.ts` | escreve o nome em cada idioma |
+| `tools/ligar.ts`, `tools/arrangements.ts` | o motor no terminal, fora do site |
+
+`powerOn` recebe as ligações prontas; `facingJoints` monta as de sockets frente a frente. Cabo e cordão de solda da etapa 4 entram como mais uma ligação.
 
 ## GitHub Pages em subpasta
 

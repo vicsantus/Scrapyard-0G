@@ -25,7 +25,7 @@ Peças aleatórias de 85 cr, sem reação:
 |---|---|---|---|---|---|---|---|
 | Preço / custo | 0.54 | 0.54 | 0.44 | 0.33 | 0.12 | 0.10 | 0.10 |
 
-A partir de 8 peças vale o piso de 10%. Um condensador compacto de 3 peças rende 3.00.
+A fonte não diz as entradas desta curva, então ela não vira teste: no preço de referência a fórmula dá perto de 0.40 com 3 peças e 0.23 com 10. `test/appraisal.test.ts` cobra o sentido: sem reação nunca há lucro, e a razão só cai a partir de 4 peças. A partir de 8 peças vale o piso de 10%. Um condensador compacto de 3 peças rende 3.00.
 
 ---
 Origem: [exemplos e gráfico](../../pesquisa/1-motor/4.3-formula-e-exemplos.md)

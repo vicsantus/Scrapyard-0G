@@ -1,3 +1,5 @@
+import type { AtributoId, Avaliacao, ChavePeca, ConflitoId, DefectId, FuncaoEmergente, MontagemInvalida, ReacaoId, StatusSimulacao } from '../engine/types/schema.ts';
+
 /** O português é a referência: o tipo dele cobra no build a chave que faltar nos outros idiomas. */
 export const ptBR = {
   common: { back: 'Voltar', cancel: 'Cancelar', close: 'Fechar', yes: 'sim', no: 'não', day: (n: number) => `Dia ${n}` },
@@ -75,5 +77,66 @@ export const ptBR = {
     FAILED: 'O navegador não respondeu ao pedido de gravar ou ler.',
     INVALID: 'Isso não é um backup do jogo, ou veio cortado.',
     TOO_BIG: 'O backup é grande demais.',
+  },
+  parts: {
+    'peca.01': 'Cano Colimador Rachado', 'peca.02': 'Célula de Plasma Vazando', 'peca.03': 'Empunhadura Remendada c/ Fita', 'peca.04': 'Bobina de Gatilho Magnético',
+    'peca.05': 'Antena Espiral Oxigenada', 'peca.06': 'Válvula de Áudio Ressonante', 'peca.07': 'Caixa-Preta de Memória Presa', 'peca.08': 'Carcaça Estanque Úmida',
+    'peca.09': 'Serpentina Criogênica', 'peca.10': 'Compressor de Pistão Solto', 'peca.11': 'Estabilizador de Estase Prismático', 'peca.12': 'Bandeja de Dreno Bolorenta',
+    'peca.13': 'Rotor de Levitação Descalibrado', 'peca.14': 'Lâmpada UV de Cultivo', 'peca.15': 'Bulbo de Esporos Simbióticos', 'peca.16': 'Tanque de Spray Adulterado',
+    'peca.17': 'Ventrículo de Combustão Viva', 'peca.18': 'Glândula Bio-Voltaica', 'peca.19': 'Brânquia Exaustora Entupida', 'peca.20': 'Válvula de Alívio Improvisada',
+    'peca.21': 'Placa de Obsidiana Densa', 'peca.22': 'Fechadura Harmônica de Bronze', 'peca.23': 'Núcleo Isótopo Precursor', 'peca.24': 'Selo Criostático de Contenção',
+    'fundida.R16': 'Núcleo Termo-Arco Vitrificado', 'fundida.R17': 'Relé em Curto Cristalizado', 'fundida.R18': 'Prisma Estilhaçado Bitérmico', 'fundida.R19': 'Quimera Isotópica Pulsante',
+    'fundida.R20': 'Nódulo de Colapso Gravitacional', 'fundida.R21': 'Esporo Parasita Fétido', 'fundida.R22': 'Bloco de Escória Fumegante', 'fundida.R23': 'Diapasão Fraturado Uivante',
+    'fundida.R24': 'Bobina Ionizada de Pulso', 'fundida.R25': 'Lente Solar Vitrificada',
+  } satisfies Record<ChavePeca, string>,
+  reactions: {
+    R01: 'Efeito Termoelétrico', R02: 'Propulsão a Vapor', R03: 'Supercondutor Criogênico', R04: 'Dínamo de Indução', R05: 'Bateria Isotópica RTG', R06: 'Bioluminescência Simbiótica',
+    R07: 'Bio-Bateria Metânica', R08: 'Arco Solar Fotônico', R09: 'Ressonância Acústica Harmônica', R10: 'Condensador Criogênico de Névoa', R11: 'Acelerador Rail Mag-Grav',
+    R12: 'Purificador Eletrostático', R13: 'Estabilizador Giroscópico', R14: 'Incubadora Estéril de Esporos', R15: 'Refração Nebular Suspensa', R16: 'Fusão Termo-Arco', R17: 'Curto-Circuito Hidrolítico', R18: 'Choque Criogênico (Fratura)',
+    R19: 'Mutação Isotópica', R20: 'Colapso de Singularidade', R21: 'Assimilação Parasita', R22: 'Combustão Fuliginosa',
+    R23: 'Ressonância Destrutiva', R24: 'Tempestade EMP Crítica', R25: 'Cegueira Fotônica (Fusão de Lente)', R26: 'Fumaça em Órbita',
+  } satisfies Record<ReacaoId, string>,
+  attributes: {
+    temp: 'Temperatura', energia: 'Energia', gravidade: 'Gravidade', radiacao: 'Radiação', umidade: 'Umidade', fumaca: 'Fumaça', barulho: 'Barulho', brilho: 'Brilho',
+    magnetismo: 'Magnetismo', vibracao: 'Vibração', fedor: 'Fedor', vivo: 'Vivo',
+  } satisfies Record<AtributoId, string>,
+  functions: {
+    REFRIGERACAO: 'Refrigeração', ILUMINACAO: 'Iluminação', GERADOR_ENERGIA: 'Gerador de energia', PROPULSOR: 'Propulsor', MUSICA_ALERTA: 'Música e alerta',
+    ARMA_IMPROVISADA: 'Arma improvisada', BIOCULTIVO_SUPORTE: 'Biocultivo', ARTE_BIZARRA: 'Arte bizarra', SUCATA_INDEFINIDA: 'Sucata sem função',
+  } satisfies Record<FuncaoEmergente, string>,
+  conflicts: {
+    CONF_UMID_ENER: 'Umidade ligada a energia', CONF_GRAV_OPOSTA: 'Gravidades opostas', CONF_SIFAO_ENER: 'Sifão ligado a gerador', CONF_VIVO_TEMP: 'Vivo ligado a temperatura extrema',
+    CONF_FUM_BRILHO: 'Fumaça tapa o brilho', CONF_VIB_ENER: 'Vibração ligada a energia',
+  } satisfies Record<ConflitoId, string>,
+  defects: {
+    SOLDA_TORTA: 'Solda torta', PONTA_CHAMUSCADA: 'Ponta chamuscada', RISCO_LIXA: 'Risco de lixa', PARAFUSO_ESPANADO: 'Parafuso espanado', RISCO_CORTE: 'Risco de corte',
+    MANCHA_TEMPERA: 'Mancha de têmpera', VALVULA_EMPENADA: 'Válvula empenada', GAMBIARRA: 'Gambiarra', CICATRIZ_NECROSADA: 'Cicatriz necrosada',
+  } satisfies Record<DefectId, string>,
+  status: {
+    ESTAVEL: 'Estável', PULSANTE: 'Pulsando', FALHA_FUSAO: 'Fundiu',
+  } satisfies Record<StatusSimulacao, string>,
+  invalid: {
+    EMPTY: 'A bancada está vazia.', OUTSIDE: 'Uma peça ficou fora da bancada.', OVERLAP: 'Duas peças ocupam o mesmo lugar.', SAME_ID: 'A mesma peça aparece duas vezes.',
+    BAD_JOINT: 'Uma junta liga um socket que não existe ou já está em uso.',
+  } satisfies Record<MontagemInvalida, string>,
+  report: {
+    ticks: (n: number) => `${n} tick${n === 1 ? '' : 's'}`,
+    instability: (n: string) => `instabilidade ${n}`,
+    functions: 'Função',
+    reactions: 'Reações',
+    conflicts: 'Conflitos',
+    defects: 'Defeitos',
+    idle: 'Peças ociosas',
+    vector: 'Atributos',
+    fusedBy: (failure: string) => `Fundiu por ${failure}`,
+    newPart: 'Peça nova',
+    loose: 'Soltaram-se inteiras',
+    price: 'Preço de referência',
+    baseValue: 'Valor-base',
+    credits: (n: string) => `${n} cr`,
+    times: (n: string) => `${n} × o valor-base`,
+    factors: {
+      m_funcao: 'Função', m_reacoes: 'Reações e conflitos', m_eficiencia: 'Eficiência', m_linhagem: 'Linhagem', m_acabamento: 'Acabamento', m_novidade: 'Novidade', m_cliente: 'Comprador',
+    } satisfies Record<keyof Avaliacao['multiplicadores'], string>,
   },
 };
