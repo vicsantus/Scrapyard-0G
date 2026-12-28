@@ -118,6 +118,26 @@ test('redimensionar a janela com a peça na mão: ela continua no cursor', async
   await expect(status(page)).toHaveText(`${CELULA}: coluna 2, linha 2, sem giro.`);
 });
 
+test('o primeiro toque já vale no instante em que a bancada aparece', async ({ page }) => {
+  await startGame(page);
+  const at = (await layout(page)).slot(2);
+  await expect.poll(() => revision(page)).toBe(1);
+  await page.reload(); // vinda do banco, a partida entra fora do clique, e o React demora mais para ligar os efeitos
+  await page.getByRole('button', { name: /^Continuar/ }).waitFor();
+  await page.evaluate(({ x, y }) => new Promise<void>((done) => {
+    const canvas = document.querySelector('canvas')!;
+    canvas.setPointerCapture = () => {}; // recusa ponteiro de mentira
+    new MutationObserver((_, watcher) => {
+      if (!document.querySelector('.bench')) return;
+      watcher.disconnect();
+      for (const [type, buttons] of [['pointerdown', 1], ['pointerup', 0]] as const) canvas.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', buttons, clientX: x, clientY: y }));
+      done();
+    }).observe(document.body, { childList: true, subtree: true });
+    [...document.querySelectorAll('button')].find((b) => b.textContent!.startsWith('Continuar'))!.click();
+  }), at);
+  await expect(tag(page, CELULA)).toBeVisible();
+});
+
 test('peça travada não sai da prateleira, e a etiqueta conta o que ela é', async ({ page }) => {
   await startGame(page);
   const at = await layout(page), { x, y } = at.slot(11), name = 'Estabilizador de Estase Prismático';

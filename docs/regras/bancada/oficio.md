@@ -64,7 +64,7 @@ Aprovado na etapa 4. Os números da solda ficam no topo de `src/engine/sim/weld.
 | Arrancar | solta a peça de todas as outras. Cada solda desfeita deixa 1 `SOLDA_TORTA` em cada lado; fita e arame saem sem marca |
 | Ímã | ao soltar, até 0.8 bloco, para qualquer par de sockets livres frente a frente; no empate, energia com energia e fluido com fluido |
 
-O salto do primeiro aviso de movimento no dedo (o navegador espera uns 15 px CSS) não conta como velocidade.
+O arraste só começa depois da folga do toque (8 px CSS no dedo, 4 no mouse), e esse salto inicial não conta como velocidade.
 
 ## Defeitos
 

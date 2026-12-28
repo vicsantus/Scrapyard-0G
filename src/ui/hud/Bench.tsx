@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type MouseEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PARTS } from '../../engine/content/parts.ts';
 import { lay } from '../../engine/sim/grid.ts';
 import { position, restock } from '../../engine/sim/worldState.ts';
@@ -11,6 +11,10 @@ import { type Action, bindController, createController, type Tool } from '../inp
 import { type Anchor, Tag } from './Tag.tsx';
 
 const HOVER_MS = 350, SLOT = 36, SLOT_CSS = 44;
+
+/** Botão que se aperta no meio do trabalho das mãos. O navegador não gera click para o segundo dedo, e às vezes nem para o toque seguinte a um gesto de dois dedos.
+ * detail 0 é teclado ou leitor de tela. */
+const press = (run: () => void) => ({ onPointerDown: (e: PointerEvent) => e.button === 0 && run(), onClick: (e: MouseEvent) => e.detail === 0 && run() });
 
 interface Props {
   game: GameState | null;
@@ -28,7 +32,7 @@ export function Bench(props: Props) {
   const [tool, setTool] = useState<Tool>('hand'), [selected, setSelected] = useState<string | null>(null), [preview, setPreview] = useState<string | null>(null);
   const [top, setTop] = useState(0), [holding, setHolding] = useState(false), [message, setMessage] = useState(''), [view, setView] = useState<View | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), bench = useRef<HTMLDivElement>(null), shelf = useRef<HTMLDivElement>(null);
-  const redraw = useRef(() => {}), turn = useRef(() => {});
+  const redraw = useRef(() => {}), turn = useRef(() => {}), scaleRef = useRef<Scale | null>(null);
 
   /** Sempre uma linha vazia embaixo, para arrumar. */
   const rows = view?.shelf.rows ?? 1, total = Math.floor(Math.max(0, ...(game?.stock.map((o) => o.slot) ?? [])) / SHELF_COLS) + 2, first = Math.min(top, Math.max(0, total - rows));
@@ -37,9 +41,10 @@ export function Bench(props: Props) {
   const latest = useRef({ props, tool, first, chosen, scroll });
   latest.current = { props, tool, first, chosen, scroll };
 
-  useEffect(() => {
+  // Antes de pintar: num useEffect a bancada apareceria alguns quadros antes de ouvir a mão, e o primeiro toque se perderia.
+  useLayoutEffect(() => {
     const el = canvas.current!, ctx = el.getContext('2d', { alpha: false })!;
-    let scale: Scale | null = null, now: View | null = null, pan: number | null = null, frame = 0, hovered: string | undefined, hover: ReturnType<typeof setTimeout> | undefined;
+    let scale = scaleRef.current, now: View | null = null, pan: number | null = null, frame = 0, hovered: string | undefined, hover: ReturnType<typeof setTimeout> | undefined;
     const measure = () => {
       if (!scale || !bench.current || !shelf.current) return;
       const whole = el.getBoundingClientRect(), unit = (scale.k * whole.width) / el.width, b = bench.current.getBoundingClientRect(), s = shelf.current.getBoundingClientRect();
@@ -82,13 +87,14 @@ export function Bench(props: Props) {
     turn.current = () => act({ type: 'rotate' });
 
     const stopWatching = watchCanvas(el, (s) => {
-      scale = s;
+      scale = scaleRef.current = s;
       // A barra e os botões crescem junto com o pixel de arte; em 4K sumiriam.
       document.documentElement.style.setProperty('--unit', `${s.k / devicePixelRatio}px`);
       latest.current.props.onScale(s);
       draw(); // já: mudar o tamanho apagou o canvas
     });
     if (!active) return stopWatching;
+    measure();
     const places = new ResizeObserver(request);
     places.observe(bench.current!);
     places.observe(shelf.current!);
@@ -101,9 +107,9 @@ export function Bench(props: Props) {
   }, [active, game?.id]);
 
   useEffect(() => redraw.current());
-  useEffect(() => (setTool('hand'), setSelected(null), setTop(0), setMessage('')), [game?.id]);
+  useLayoutEffect(() => (setTool('hand'), setSelected(null), setTop(0), setMessage('')), [game?.id]);
 
-  const pick = (next: Tool) => setTool(tool === next ? 'hand' : next);
+  const pick = (next: Tool) => (setTool(tool === next ? 'hand' : next), setMessage(''));
   const missing = game && PARTS.some((id) => !game.stock.some((o) => o.peca.blueprint_id === id));
   const shown = chosen ?? preview, anchor = shown && view && game && !holding ? anchorOf(game, view, first, shown) : null;
   const hint = tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : t.game.hint;
@@ -121,11 +127,10 @@ export function Bench(props: Props) {
             <div className="bench" ref={bench} />
             <p className="status" role="status">{message || hint}</p>
             <div className="tools">
-              <button aria-pressed={tool === 'torch'} aria-keyshortcuts="8" onClick={() => (pick('torch'), setMessage(''))}>{t.game.torch}</button>
-              <button aria-pressed={tool === 'patch'} aria-keyshortcuts="9" onClick={() => (pick('patch'), setMessage(''))}>{t.game.patch}</button>
-              {/* pointerdown: com um dedo já na tela, o navegador não gera click para o segundo. detail 0 é teclado ou leitor de tela. */}
+              <button aria-pressed={tool === 'torch'} aria-keyshortcuts="8" {...press(() => pick('torch'))}>{t.game.torch}</button>
+              <button aria-pressed={tool === 'patch'} aria-keyshortcuts="9" {...press(() => pick('patch'))}>{t.game.patch}</button>
               {(holding || game.bench.some((b) => b.id === chosen)) && (
-                <button className="rotate" aria-label={t.game.rotate} aria-keyshortcuts="R" onPointerDown={(e) => e.button === 0 && turn.current()} onClick={(e) => e.detail === 0 && turn.current()}>⟳</button>
+                <button className="rotate" aria-label={t.game.rotate} aria-keyshortcuts="R" {...press(() => turn.current())}>⟳</button>
               )}
             </div>
             <div className="side">
@@ -134,9 +139,9 @@ export function Bench(props: Props) {
                 {missing && !holding && !chosen && <button onClick={() => (props.onChange(restock), setMessage(t.game.restocked))}>{t.game.restock}</button>}
                 {total > rows && (
                   <>
-                    <button aria-label={t.game.up} disabled={first === 0} onClick={() => scroll(false)}>▲</button>
+                    <button aria-label={t.game.up} disabled={first === 0} {...press(() => scroll(false))}>▲</button>
                     <span aria-label={t.game.page(Math.ceil(first / rows) + 1, Math.ceil(total / rows))}>{Math.ceil(first / rows) + 1}/{Math.ceil(total / rows)}</span>
-                    <button aria-label={t.game.down} disabled={first >= total - rows} onClick={() => scroll(true)}>▼</button>
+                    <button aria-label={t.game.down} disabled={first >= total - rows} {...press(() => scroll(true))}>▼</button>
                   </>
                 )}
               </div>

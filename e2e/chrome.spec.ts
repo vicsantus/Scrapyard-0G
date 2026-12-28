@@ -86,7 +86,7 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) {
     await expect(turn).toBeVisible();
     const b = (await turn.boundingBox())!, thumb = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     await touch('touchStart', mid, thumb);
-    await touch('touchMove', mid); // o ponto que falta na lista é o dedo que saiu
+    await touch('touchMove', mid);
     await page.clock.runFor(200);
     await touch('touchMove', to);
     await touch('touchEnd');
@@ -97,8 +97,14 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) {
     await expect(status(page)).toHaveText('Estabilizador de Estase Prismático: coluna 4, linha 3, sem giro.');
     await page.getByRole('button', { name: 'Maçarico' }).tap();
     const line = (k: number) => at.under(at.bench(3, 2 + k));
+    await page.evaluate(() => { let n = 0; addEventListener('pointermove', () => Object.assign(window, { moves: ++n }), true); });
     await touch('touchStart', line(0));
-    for (let k = 1; k <= 20; k++) { await page.clock.runFor(50); await touch('touchMove', line(k / 20)); }
+    for (let k = 1; k <= 20; k++) {
+      await page.clock.runFor(50);
+      await touch('touchMove', line(k / 20));
+      // O navegador entrega o movimento só no quadro seguinte: sem esperar, dois passos cairiam na mesma hora do relógio parado.
+      await expect.poll(() => page.evaluate(() => (window as unknown as { moves: number }).moves), { intervals: [10] }).toBe(k);
+    }
     await touch('touchEnd');
     await expect(status(page)).toHaveText('Junta: solda limpa.');
 

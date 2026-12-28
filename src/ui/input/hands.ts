@@ -7,7 +7,7 @@ import { writeName } from '../../i18n/names.ts';
 import { BENCH_W, BLOCK, partAt, type Point, raise, type Scene, slotAt, type View } from '../canvas/workbenchRenderer.ts';
 import type { Action, Tool } from './pointerController.ts';
 
-/** `LIFT` em px CSS e `RISE` em ms: docs/regras/tecnico/mobile.md. `SLIP`, em px CSS: o navegador só avisa que o dedo andou depois de uns 15.
+/** `LIFT` em px CSS e `RISE` em ms: docs/regras/tecnico/mobile.md. `SLIP`, em px CSS: até onde vai o salto do começo do arraste, que só vale depois da folga do toque.
  * O resto, em pixels lógicos: até onde a ponta gruda e o toque acerta. */
 const LIFT = 52, SLIP = 16, RISE = 110, CATCH = { mouse: 8, touch: 14 }, TAP = { mouse: 10, touch: 18 }, AIM = 4;
 
@@ -30,6 +30,7 @@ export interface Host {
   holding(on: boolean): void;
 }
 
+/** `since`: quando pegou; no maçarico, a hora do último aviso do ponteiro. */
 type Grip = { p: Point; touch: boolean; since: number } & (
   | { kind: 'part'; hand: Placed[]; grip: Point }
   | { kind: 'pan' }
@@ -92,7 +93,7 @@ export function createHands(host: Host) {
       const best = starts(from).sort((a, b) => lean(b) - lean(a))[0];
       if (!best || lean(best) < 0.5) return void (h.aim = starts(tip).length ? { tip, time } : null);
       h.seam = best;
-      // Esperar antes de começar não é soldar devagar, e o salto do primeiro aviso não é soldar depressa.
+      // Esperar antes de começar não é soldar devagar, e o salto da folga do toque não é soldar depressa.
       h.bead = startBead(best.length, time, Math.max(0, Math.min(along(best, tip).d, SLIP / host.view().unit / BLOCK)));
     }
     h.bead = advance(h.bead!, along(h.seam, tip).d, time);
@@ -172,7 +173,7 @@ export function createHands(host: Host) {
           if (!grip) return;
           if (grip.kind === 'pan') host.pan(a.x - grip.p.x);
           grip.p = { x: a.x, y: a.y };
-          if (grip.kind === 'torch') weldFrom(grip, a.time);
+          if (grip.kind === 'torch') weldFrom(grip, (grip.since = a.time));
           if (grip.kind === 'wire') grip.from ??= nearest(inBlocks(tipOf(grip)), size(grip, CATCH), () => true);
           return;
         case 'drop':
@@ -208,7 +209,8 @@ export function createHands(host: Host) {
     /** Avança o que depende do relógio. Verdadeiro: precisa de outro quadro. */
     tick(now: number): boolean {
       if (grip?.kind === 'torch' && grip.bead) {
-        weldFrom(grip, now);
+        // Só parado: o aviso do dedo chega depois do quadro, e medir sem ele faria um bom ritmo parecer lento.
+        if (now - grip.since >= WELD.sample) weldFrom(grip, now);
         return true;
       }
       return grip?.kind === 'part' && grip.touch && now - grip.since < RISE;

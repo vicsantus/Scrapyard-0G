@@ -141,7 +141,7 @@ describe('maçarico', () => {
     for (let k = 1; k <= 100; k++) { now += 10; send('move', spot(3, 2 + k / 100)); }
     expect(finishes()).toEqual(['SOLDA_LIMPA']);
   });
-  it('no dedo, o primeiro aviso chega com um salto de 15 px, que não conta; um peteleco continua saindo torto', () => {
+  it('o arraste começa com um salto, que não conta; um peteleco continua saindo torto', () => {
     const touch = (y: number) => under(spot(3, y));
     send('grab', touch(2), true);
     for (let k = 35; k <= 100; k += 5) { now += 50; send('move', touch(2 + k / 100), true); }
@@ -150,6 +150,16 @@ describe('maçarico', () => {
     send('grab', touch(2), true);
     for (const y of [2.8, 2.9, 3]) { now += 16; send('move', touch(y), true); }
     expect(finishes()).toEqual(['SOLDA_TORTA']);
+  });
+  it.each([0.7, 1, 1.7])('celular lento: o aviso do dedo chega atrasado, e %f bloco por segundo continua limpo', (speed) => {
+    // A posição é a da hora do aviso; os quadros de desenho, a cada 16 ms, já passaram dela.
+    const moves = Array.from({ length: Math.ceil(1000 / speed / 33) + 1 }, (_, i) => ({ y: Math.min(3, 2 + (i * 33 * speed) / 1000), time: i * 33, arrives: i * 33 + 60 }));
+    hands.act({ type: 'grab', ...spot(3, 2), touch: false, time: 0 });
+    for (let frame = 0; moves.length; frame += 16) {
+      while (moves.length && moves[0].arrives <= frame) { const { y, time } = moves.shift()!; hands.act({ type: 'move', ...spot(3, y), touch: false, time }); }
+      hands.tick(frame);
+    }
+    expect(finishes()).toEqual(['SOLDA_LIMPA']);
   });
   it('parar no meio queima, e a chama mostra mesmo sem o ponteiro mexer', () => {
     send('grab', spot(3, 2));
