@@ -8,12 +8,16 @@ Computador e celular têm a mesma importância (decisão de 27/12/2026). No celu
 
 | Área | Desktop | Celular |
 |---|---|---|
-| Bancada | 8×6 blocos, à esquerda da prateleira | 8×6 blocos, sempre no centro |
+| Bancada | 8×6 blocos, à esquerda da prateleira | 8×6 blocos |
 | Balcão / cliente | canto superior esquerdo, ou pelo sino | tela ou gaveta própria |
-| Prateleira | lateral direita, com filtro por escola | gaveta que fecha ao puxar uma peça; em pé, também uma faixa sempre visível |
-| Ferramentas | borda inferior: 5 de inspeção à esquerda, 4 do modo à direita | cantos inferiores, ao alcance dos polegares |
+| Prateleira | lateral direita, com filtro por escola | deitado, lateral direita; em pé, embaixo da bancada. Sempre à vista |
+| Ferramentas | embaixo da bancada: 5 de inspeção à esquerda, 4 do modo à direita | deitado, coluna à esquerda; em pé, borda de baixo |
 
-**A bancada tem 8×6 blocos (256×192 px lógicos) em qualquer aparelho** (decisão de 27/12/2026). Assim, girar o celular ou abrir o save em outro aparelho nunca tira peça da tela. A maior montagem do catálogo ocupa 6×6. O espaço que sobra vai para a prateleira. As 4 ferramentas de cada modo estão em [oficio.md](../bancada/oficio.md).
+**A bancada tem 8×6 blocos (256×192 px lógicos) em qualquer aparelho** (decisão de 27/12/2026). Assim, girar o celular ou abrir o save em outro aparelho nunca tira peça da tela. A maior montagem do catálogo ocupa 6×6. O espaço que sobra vai para a prateleira.
+
+**A prateleira tem 6 colunas em qualquer aparelho, sem gaveta** (decisão da etapa 4), então o arranjo do jogador nunca muda de lugar. Os botões ▲ ▼ e a roda do mouse passam as linhas. A vaga mede 36 px lógicos e nunca menos de 44 px CSS. No Android de 720p em pé, dentro do navegador, cabem 2 linhas; nas outras telas da tabela abaixo, 3 ou mais. A peça aparece a 16 px por célula, ou 10 nas de 3 células.
+
+ As 4 ferramentas de cada modo estão em [oficio.md](../bancada/oficio.md).
 
 Medidas em px lógicos.
 
@@ -32,42 +36,44 @@ Medidas em px lógicos.
 └───────────────────────────────────────────────┘
 ```
 
-**Celular deitado** (600×270 ou 639×294)
+**Celular deitado** (600×270 ou 639×294). Vale para altura de até 500 px CSS
 
 ```
 ┌───────────────────────────────────────────────┐
-│ ≡  Dia 1                             ⚡ LIGAR │ 24
-├──────────┬──────────────────────────┬─────────┤
-│ leitura  │                          │        ◂│ puxa a
-│ e laudo  │      BANCADA 8 × 6       │ PRATEL. │ gaveta
-│          │        256 × 192         │        ◂│
-│ [INSPE-  │                          │ (⟳) [M] │
-│  CIONAR] │                          │ 6 7 8 9 │
-└──────────┴──────────────────────────┴─────────┘
+│ ≡  Dia 1                             ⚡ LIGAR │
+├─────────┬──────────────────────────┬──────────┤
+│[INSPEC.]│                          │▣ ▣ ▣ ▣ ▣ ▣│
+│ [M]     │                          │▣ ▣ ▣ ▣ ▣ ▣│
+│ 6 7     │      BANCADA 8 × 6       │▣ ▣ ▣ ▣ ▣ ▣│ 3 linhas ou mais
+│ 8 9     │        256 × 192         │▣ ▣ ▣ ▣ ▣ ▣│
+│ (⟳)     │                          │          │
+├─────────┴──────────────────────────┤          │
+│ leitura                            │ ▲ 1/2 ▼  │
+└────────────────────────────────────┴──────────┘
 ```
 
-**Celular em pé** (270×600, 294×639 ou, no mais estreito, 240×426)
+**Celular em pé** (270×600, 294×639 ou, no mais estreito, 240×373)
 
 ```
 ┌──────────────────────┐
-│ ≡   Dia 1    ⚡LIGAR │ 30, mais a área segura
+│ ≡   Dia 1    ⚡LIGAR │ 48 CSS, mais a área segura
 ├──────────────────────┤
 │                      │
 │    BANCADA 8 × 6     │ 192
-│                  (⟳) │
+│                      │
 ├──────────────────────┤
-│ LEITURA / LAUDO      │ 48 ou mais
-├───────── ▲ ──────────┤
-│ ▣  ▣  ▣  ▣  ▣  ▣  ▸  │ 68: 2 linhas; puxar para
-│ ▣  ▣  ▣  ▣  ▣  ▣  ▸  │ cima abre a gaveta
+│ leitura              │ 20 CSS
 ├──────────────────────┤
-│[INSPEC.] [M] 6 7 8 9 │ 48
+│ ▣  ▣  ▣  ▣  ▣  ▣     │ o que sobrar:
+│ ▣  ▣  ▣  ▣  ▣  ▣     │ 2 linhas ou mais
+├──────────────────────┤
+│ 6 7 8 9 (⟳)  ▲ 1/3 ▼ │ 48 CSS
 └──────────────────────┘
 ```
 
-- Soma em pé: 386 px, menos que os 426 da menor tela. A sobra vai para leitura, laudo e faixa.
-- Em 360 px de largura (240 lógicos) aparecem 7 colunas, e a bancada rola 1 ao arrastar o fundo vazio.
-- `INSPECIONAR` abre as 5 ferramentas em leque. `(⟳)` só aparece com peça na mão, do lado oposto ao dedo.
+- Em 360 px de largura a 2× (240 lógicos) a bancada não cabe inteira: começa no meio e rola 16 px ao arrastar o fundo vazio.
+- O laudo abre por cima da prateleira; no celular em pé, em painel próprio.
+- `INSPECIONAR` abre as 5 ferramentas em leque. `(⟳)` só aparece com peça na mão ou selecionada.
 
 ## Escala nítida
 
@@ -110,8 +116,8 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 
 - **Pointer Events** apenas. `setPointerCapture` ao pegar; `Map<number, ActivePointer>` para vários dedos. `touch-action: none` só no `<canvas>`.
 - Alvo de 44×44 a 48×48 CSS px.
-- Peça segurada sobe **48 a 64 CSS px** acima do dedo, em 100 a 120 ms; perto do topo, desloca de lado. Linha-guia até o encaixe.
-- **Lupa flutuante** de 96 a 112 CSS px no canto oposto à mão, com 2× extra; a mira vai de âmbar a verde no alinhamento.
+- Peça segurada e ponta da ferramenta ficam **52 CSS px** acima do dedo (a peça sobe em 110 ms); perto do topo, deslocam de lado. Perto da borda de baixo o deslocamento encolhe até zero: com 52 px fixos, a última linha da bancada ficaria fora de alcance no Android deitado dentro do navegador.
+- **Lupa flutuante** (ainda não existe; a ponta deslocada basta para a solda) de 96 a 112 CSS px no canto oposto à mão, com 2× extra; a mira vai de âmbar a verde no alinhamento.
 - Girar 90°: botão ao alcance do outro polegar. Nada depende de pinça.
 
 ## Áudio

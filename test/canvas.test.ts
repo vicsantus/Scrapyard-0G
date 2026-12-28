@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scaleFor } from '../src/ui/canvas/viewportScaler.ts';
-import { benchOrigin, cellAt, turned } from '../src/ui/canvas/workbenchRenderer.ts';
+import { bresenham, cellAt, hanging, raise, slotAt, slotCorner, turned, type View } from '../src/ui/canvas/workbenchRenderer.ts';
 
 describe('escala', () => {
   it.each([
@@ -26,12 +26,6 @@ describe('escala', () => {
 });
 
 describe('bancada', () => {
-  it('fica no centro, em pixel inteiro, e desce se a barra passar por cima', () => {
-    expect(benchOrigin({ k: 4, w: 480, h: 270 }, 12)).toEqual({ x: 112, y: 39 });
-    expect(benchOrigin({ k: 4, w: 600, h: 270 }, 50.2)).toEqual({ x: 172, y: 51 });
-    expect(benchOrigin({ k: 3, w: 240, h: 426 }, 20)).toEqual({ x: -8, y: 117 });
-  });
-
   it('acha a casa pelo ponto, inclusive fora da grade', () => {
     const o = { x: 100, y: 50 };
     expect(cellAt(o, 100, 50)).toEqual({ x: 0, y: 0 });
@@ -45,5 +39,42 @@ describe('bancada', () => {
     expect(turned([12, 2, 8, 6], 2)).toEqual([12, 24, 8, 6]);
     expect(turned([12, 2, 8, 6], 3)).toEqual([2, 12, 6, 8]);
     expect(turned([12, 2, 8, 6], 0)).toEqual([12, 2, 8, 6]);
+  });
+});
+
+describe('prateleira', () => {
+  const view: View = { w: 480, h: 270, unit: 4, bench: { x: 0, y: 0 }, shelf: { x: 260, y: 20, slot: 36, rows: 3 } };
+  it('6 colunas; a vaga conta as linhas que ficaram para cima', () => {
+    expect([slotAt(view, 0, { x: 260, y: 20 }), slotAt(view, 0, { x: 475, y: 127 }), slotAt(view, 2, { x: 300, y: 60 })]).toEqual([0, 17, 19]);
+    expect([slotAt(view, 0, { x: 259, y: 20 }), slotAt(view, 0, { x: 476, y: 20 }), slotAt(view, 0, { x: 300, y: 128 })]).toEqual([null, null, null]);
+    for (const slot of [0, 5, 19]) expect(slotAt(view, 0, slotCorner({ ...view, shelf: { ...view.shelf, rows: 9 } }, 0, slot))).toBe(slot > 17 ? null : slot);
+  });
+});
+
+describe('deslocamento do dedo', () => {
+  it('sobe 52 px CSS, menos perto da borda de baixo, e vai para o lado no topo', () => {
+    const area = { w: 800, h: 280 };
+    expect(raise({ x: 100, y: 200 }, area, 52)).toEqual({ x: 100, y: 148 });
+    expect(raise({ x: 100, y: 280 }, area, 52)).toEqual({ x: 100, y: 280 });
+    expect(raise({ x: 100, y: 20 }, area, 52)).toEqual({ x: 132, y: 0 });
+    expect(raise({ x: 700, y: 20 }, area, 52)).toEqual({ x: 668, y: 0 });
+  });
+  it('alcança as 48 casas até no Android deitado dentro do navegador, em que a bancada acaba a 20 px da borda', () => {
+    for (const [w, h, unit, bottom] of [[800, 280, 1, 260], [600, 270, 4 / 3, 243], [240, 373, 1.5, 237]]) for (let row = 0; row < 6; row++) {
+      const target = bottom - 192 + row * 32 + 16, ys = Array.from({ length: h + 1 }, (_, y) => raise({ x: w / 2, y }, { w, h }, 52 / unit).y);
+      expect(ys.some((y) => Math.abs(y - target) <= 2), `linha ${row + 1} em ${w}×${h}`).toBe(true);
+    }
+  });
+});
+
+describe('linhas', () => {
+  const step = (l: { x: number; y: number }[]) => Math.max(...l.slice(1).map((p, i) => Math.max(Math.abs(p.x - l[i].x), Math.abs(p.y - l[i].y))));
+  it('reta e fio não têm falha nem fração, e chegam às pontas', () => {
+    for (const [a, b] of [[{ x: 0, y: 0 }, { x: 40, y: 13 }], [{ x: 5, y: 90 }, { x: 5, y: 3 }], [{ x: 60, y: 7.5 }, { x: -20, y: 20 }]]) for (const l of [bresenham(a, b), hanging(a, b)]) {
+      expect(l.every((p) => Number.isInteger(p.x) && Number.isInteger(p.y))).toBe(true);
+      expect(step(l)).toBe(1);
+      expect([l[0], l.at(-1)]).toEqual([a, b].map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) })));
+    }
+    expect(Math.max(...hanging({ x: 0, y: 0 }, { x: 80, y: 0 }).map((p) => p.y))).toBe(8);
   });
 });

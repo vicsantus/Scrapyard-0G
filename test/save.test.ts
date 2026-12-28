@@ -1,6 +1,6 @@
 import { crc32 as nodeCrc32 } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { moveBlock, newGame } from '../src/engine/sim/worldState.ts';
+import { newGame, restock, shelve } from '../src/engine/sim/worldState.ts';
 import { deleteGame, listGames, loadGame, saveGame } from '../src/persistence/idb/atomicStore.ts';
 import { MIGRATIONS, SAVE_VERSION, seal, type SaveEnvelope } from '../src/persistence/migrations/registry.ts';
 import { crc32 } from '../src/sharing/binary/crc32.ts';
@@ -16,7 +16,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 const game = newGame('g1', 'Oficina São João', 42);
 const copy = (key: string) => box.stored.get(key) as SaveEnvelope<typeof game>;
-const at = (x: number) => moveBlock(game, x, 0);
+/** A partida com a primeira peça na vaga `30 + x`: um estado diferente para cada número. */
+const at = (x: number) => shelve(game, 'p1', 30 + x);
 
 it('CRC32 igual ao do Node', () => {
   expect(crc32(new TextEncoder().encode('123456789'))).toBe(0xcbf43926);
@@ -67,7 +68,17 @@ describe('gravação A/B', () => {
 });
 
 describe('migração', () => {
-  afterEach(() => void delete MIGRATIONS[SAVE_VERSION - 1]);
+  const real = { ...MIGRATIONS };
+  afterEach(() => void Object.assign(MIGRATIONS, real));
+
+  it('save da versão 1, com o bloco de teste, abre com a bancada e a prateleira vazias', async () => {
+    const { nextId, stock, bench, joints, ...rest } = game;
+    box.stored.set('g1:A', seal({ ...rest, testBlock: { x: 3, y: 2, turns: 0 } }, 1, 1, 1));
+    const opened = (await loadGame('g1')).game;
+    expect(opened).toEqual({ ...rest, nextId: 1, stock: [], bench: [], joints: [] });
+    expect(restock(opened).stock).toEqual(stock);
+    expect(await listGames()).toMatchObject([{ id: 'g1', name: game.name, day: 1 }]);
+  });
 
   it('abre o save antigo, guarda a cópia pre-v antes de gravar e só uma vez', async () => {
     MIGRATIONS[SAVE_VERSION - 1] = ({ title, ...rest }) => ({ ...rest, name: title });
@@ -82,6 +93,7 @@ describe('migração', () => {
   });
 
   it('sem o passo da migração, o save antigo fica como está', async () => {
+    delete MIGRATIONS[SAVE_VERSION - 1];
     box.stored.set('g1:A', seal(at(4), 1, 1, SAVE_VERSION - 1));
     await expect(loadGame('g1')).rejects.toMatchObject({ code: 'CORRUPT' });
   });

@@ -1,5 +1,5 @@
 // Escreve o nome que o motor escolheu. Cada idioma tem sua gramática: docs/regras/motor/nomes.md e docs/regras/tecnico/idiomas.md
-import type { ModificadorId, NomeReceita, NomeRef, NucleoId, PrefixoId, SufixoId } from '../engine/types/schema.ts';
+import type { AtributoId, ModificadorId, NomeReceita, NomeRef, NucleoId, PrefixoId, SufixoId } from '../engine/types/schema.ts';
 import { en } from './en.ts';
 import type { Dict, Lang } from './index.ts';
 import { ptBR } from './pt-BR.ts';
@@ -86,4 +86,20 @@ export function writeName(name: NomeRef, lang: Lang): string {
   if (name.tipo === 'chave') return dict.parts[name.chave];
   const phrase = (r: NomeReceita) => write(r).filter(Boolean).join(' '), full = phrase(name);
   return full.length > MAX ? phrase({ ...name, sufixo: undefined }) : full;
+}
+
+/** O lado negativo dos três bipolares tem nome próprio. */
+type Pole = 'temp' | 'energia' | 'gravidade';
+const LEVELS = {
+  'pt-BR': { M: ['baixo', 'médio', 'alto'], F: ['baixa', 'média', 'alta'], negative: { temp: 'Frio', energia: 'Dreno', gravidade: 'Empuxo' } satisfies Record<Pole, string> },
+  en: { words: ['Low', 'Medium', 'High'], negative: { temp: 'cold', energia: 'drain', gravidade: 'lift' } satisfies Record<Pole, string> },
+};
+const FEMININE: readonly AtributoId[] = ['temp', 'energia', 'gravidade', 'radiacao', 'umidade', 'fumaca', 'vibracao'];
+
+/** "Temperatura alta", "Frio médio": as faixas do motor (15, 40, 75) em palavras. Na banda morta, null. */
+export function writeLevel(attr: AtributoId, value: number, lang: Lang): string | null {
+  const size = Math.abs(value), level = size >= 75 ? 2 : size >= 40 ? 1 : size >= 15 ? 0 : -1, pole = value < 0 ? (attr as Pole) : null;
+  if (level < 0) return null;
+  if (lang === 'en') return `${LEVELS.en.words[level]} ${pole ? LEVELS.en.negative[pole] : en.attributes[attr].toLowerCase()}`;
+  return pole ? `${LEVELS['pt-BR'].negative[pole]} ${LEVELS['pt-BR'].M[level]}` : `${ptBR.attributes[attr]} ${LEVELS['pt-BR'][FEMININE.includes(attr) ? 'F' : 'M'][level]}`;
 }

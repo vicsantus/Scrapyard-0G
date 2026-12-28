@@ -3,7 +3,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type CDPSession, expect, test } from '@playwright/test';
 import { preview } from 'vite';
-import { block, cell, expectCrisp, revision, START, startGame } from './helpers.ts';
+import { expectCrisp, freeze, HINT, layout, place, revision, type Spot, startGame, status } from './helpers.ts';
 
 test('abre sem internet logo depois da primeira visita, também com ?i=', async ({ page, context }) => {
   await startGame(page);
@@ -12,7 +12,7 @@ test('abre sem internet logo depois da primeira visita, também com ?i=', async 
   for (const url of ['./?i=abc', './']) {
     await page.goto(url);
     await page.getByRole('button', { name: /^Continuar/ }).click();
-    await expect(block(page)).toHaveText(START);
+    await expect(status(page)).toHaveText(HINT);
   }
 });
 
@@ -46,7 +46,7 @@ test('atualização: espera o clique, não troca se o save falhar, e recarrega u
       IDBObjectStore.prototype.put = function () { return this.transaction.abort(), undefined as never; };
       Object.assign(window, { repair: () => (IDBObjectStore.prototype.put = put) });
     });
-    await page.keyboard.press('r');
+    await place(page, 2, 4, 3);
     await expect(page.getByRole('alert')).toContainText('A partida não foi salva.');
     await update.click();
     await expect(update).toBeEnabled();
@@ -56,7 +56,9 @@ test('atualização: espera o clique, não troca se o save falhar, e recarrega u
     await update.click();
     await expect(page).toHaveTitle('versão 2');
     await page.getByRole('button', { name: /^Continuar/ }).click();
-    await expect(block(page)).toHaveText('Bloco de teste na coluna 4, linha 3, girado 90°.');
+    const { x, y } = (await layout(page)).cell(4, 3);
+    await page.mouse.click(x, y);
+    await expect(page.getByRole('region', { name: 'Célula de Plasma Vazando' })).toBeVisible();
     await expect(update).toBeHidden();
     expect(loads).toBe(1);
   } finally {
@@ -64,28 +66,83 @@ test('atualização: espera o clique, não troca se o save falhar, e recarrega u
   }
 });
 
-for (const [name, width, height] of [['em pé', 360, 740], ['deitado', 740, 360]] as const) {
-  test(`celular ${name}: arrasta com um dedo e gira com o outro`, async ({ browser }) => {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'pt-BR' });
+const PHONES = [['em pé', 360, 740, 3], ['deitado', 740, 360, 3], ['720p em pé, no navegador', 360, 560, 2], ['deitado, no navegador', 800, 280, 3]] as const;
+for (const [name, width, height, deviceScaleFactor] of PHONES) {
+  test(`celular ${name}: arrasta com um dedo, gira com o outro, solda e passa fita`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' });
     const page = await context.newPage();
     await startGame(page);
+    await freeze(page);
     const cdp: CDPSession = await context.newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: { x: number; y: number }[]) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ ...p, id })) });
-    const from = await cell(page, 4, 3), mid = await cell(page, 5, 4), to = await cell(page, 7, 6);
-    const b = (await page.getByRole('button', { name: 'Girar' }).boundingBox())!, thumb = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(48);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: Spot[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ ...p, id })) });
+    const at = await layout(page), carry = async (from: Spot, to: Spot) => { await touch('touchStart', from); await touch('touchMove', { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); await page.clock.runFor(200); await touch('touchMove', at.under(to)); await touch('touchEnd'); };
+    expect(at.rows).toBeGreaterThanOrEqual(2);
+
+    // A peça 2 vai para a última linha, a que fica mais perto do dedo; girar é com o outro polegar.
+    const from = at.slot(2), mid = at.cell(5, 4), to = at.under(at.cell(7, 6));
     await touch('touchStart', from);
     await touch('touchMove', mid);
+    const turn = page.getByRole('button', { name: 'Girar' });
+    await expect(turn).toBeVisible();
+    const b = (await turn.boundingBox())!, thumb = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
     await touch('touchStart', mid, thumb);
     await touch('touchMove', mid); // o ponto que falta na lista é o dedo que saiu
+    await page.clock.runFor(200);
     await touch('touchMove', to);
     await touch('touchEnd');
-    await expect(block(page)).toHaveText('Bloco de teste na coluna 7, linha 6, girado 90°.');
-    await expect.poll(() => revision(page)).toBeGreaterThan(1);
+    await expect(status(page)).toHaveText('Célula de Plasma Vazando: coluna 7, linha 6, girada 90°.');
+
+    await carry(at.slot(4), at.cell(3, 3));
+    await carry(at.slot(11), at.cell(4, 3));
+    await expect(status(page)).toHaveText('Estabilizador de Estase Prismático: coluna 4, linha 3, sem giro.');
+    await page.getByRole('button', { name: 'Maçarico' }).tap();
+    const line = (k: number) => at.under(at.bench(3, 2 + k));
+    await touch('touchStart', line(0));
+    for (let k = 1; k <= 20; k++) { await page.clock.runFor(50); await touch('touchMove', line(k / 20)); }
+    await touch('touchEnd');
+    await expect(status(page)).toHaveText('Junta: solda limpa.');
+
+    for (const button of await page.locator('.hud button').all()) {
+      const r = (await button.boundingBox())!;
+      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(48);
+      expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, await button.innerText()).toBe(true);
+    }
     await context.close();
   });
 }
+
+test('tela de 240 px lógicos: arrastar o vazio traz a borda da bancada para dentro', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 560 }, deviceScaleFactor: 2, locale: 'pt-BR' }), page = await context.newPage();
+  await startGame(page);
+  const at = await layout(page), a = at.cell(4, 1);
+  expect(at.bench(0, 0).x).toBeLessThan(0);
+  await place(page, 2, 1, 3);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 100, a.y, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.click(6, at.cell(1, 3).y); // antes, este ponto era o meio da peça; agora é a beirada dela
+  await page.keyboard.press('ArrowRight');
+  await expect(status(page)).toHaveText('Célula de Plasma Vazando: coluna 2, linha 3, sem giro.');
+  await context.close();
+});
+
+test('virar o celular com a peça na mão: ela não se perde', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage();
+  await startGame(page);
+  const cdp = await context.newCDPSession(page), touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: Spot[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, id) => ({ ...p, id })) });
+  const before = await layout(page);
+  await touch('touchStart', before.slot(2));
+  await touch('touchMove', before.cell(4, 4));
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expect.poll(async () => (await layout(page)).height).toBe(360);
+  const at = await layout(page);
+  await page.waitForTimeout(150); // a peça termina de subir
+  await touch('touchMove', at.under(at.cell(2, 2)));
+  await touch('touchEnd');
+  await expect(status(page)).toHaveText('Célula de Plasma Vazando: coluna 2, linha 2, sem giro.');
+  await context.close();
+});
 
 for (const dpr of [2.625, 1.5]) {
   test(`pixel nítido com densidade real de ${dpr}`, async ({ playwright, baseURL }, info) => {

@@ -1,0 +1,242 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { drop, join, newGame, take } from '../src/engine/sim/worldState.ts';
+import type { GameState, TipoAcabamento } from '../src/engine/types/schema.ts';
+import { t } from '../src/i18n/index.ts';
+import { slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
+import { createHands, type Host } from '../src/ui/input/hands.ts';
+import type { Action, Tool } from '../src/ui/input/pointerController.ts';
+
+const view: View = { w: 600, h: 270, unit: 4 / 3, bench: { x: 100, y: 40 }, shelf: { x: 370, y: 40, slot: 36, rows: 4 } };
+let game: GameState, tool: Tool, selected: string | null, said: string, menus: number, scrolled: number, panned: number, holding: boolean, now: number;
+let hands: ReturnType<typeof createHands>;
+beforeEach(() => {
+  [game, tool, selected, said, menus, scrolled, panned, holding, now] = [newGame('g', 'x', 1), 'hand', null, '', 0, 0, 0, false, 0];
+  const host: Host = {
+    game: () => game, view: () => view, tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id), setTool: (x) => void (tool = x),
+    scroll: (down) => void (scrolled += down ? 1 : -1), pan: (by) => void (panned += by), menu: () => void menus++, say: (text) => void (said = text), holding: (on) => void (holding = on),
+  };
+  hands = createHands(host);
+});
+
+/** Ponto do meio da casa, da vaga, ou de um lugar em blocos. */
+const cell = (x: number, y: number) => ({ x: 100 + x * 32 + 16, y: 40 + y * 32 + 16 });
+const slot = (n: number) => { const c = slotCorner(view, 0, n); return { x: c.x + 18, y: c.y + 18 }; };
+const spot = (x: number, y: number) => ({ x: 100 + x * 32, y: 40 + y * 32 });
+type P = { x: number; y: number };
+const send = (type: 'grab' | 'move' | 'drop' | 'tap' | 'hold' | 'miss', p: P, touch = false) => hands.act({ type, ...p, touch, time: now });
+const drag = (from: P, to: P, touch = false) => (send('grab', from, touch), send('move', to, touch), send('drop', to, touch));
+/** No dedo, o ponto que está embaixo da ponta. */
+const under = (p: P) => ({ x: p.x, y: p.y + 39 });
+/** Passa a ponta de `a` até `b`, em blocos, com um evento a cada 10 ms. */
+function stroke(a: P, b: P, seconds: number, { touch = false, until = 1, end = 'drop' as 'drop' | 'cancel' | 'escape' } = {}) {
+  const at = (k: number) => { const p = spot(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k); return touch ? under(p) : p; };
+  send('grab', at(0), touch);
+  for (let ms = 10; ms <= seconds * 1000 * until; ms += 10) { now += 10; send('move', at(ms / (seconds * 1000)), touch); hands.tick(now); }
+  if (end === 'drop') send('drop', at(until), touch);
+  else hands.act({ type: end } as Action);
+}
+const place = (n: number, x: number, y: number) => { const next = drop(game, take(game, `p${n}`)!, x, y); expect(next).not.toBe(game); game = next; };
+const where = (n: number) => { const b = game.bench.find((q) => q.id === `p${n}`); return b && [b.x, b.y, b.turns]; };
+const finishes = () => game.joints.map((c) => c.tipo_acabamento);
+
+describe('mão', () => {
+  it('leva da prateleira à bancada e de volta, no mouse e no dedo', () => {
+    drag(slot(1), cell(3, 2));
+    expect([where(2), said]).toEqual([[3, 2, 0], t.game.at(t.parts['peca.02'], 4, 3, 0)]);
+    drag(cell(3, 2), slot(1));
+    expect([where(2), said]).toEqual([undefined, t.game.shelved(t.parts['peca.02'])]);
+    drag(slot(1), under(cell(3, 2)), true); // a peça fica 52 px CSS acima do dedo
+    expect(where(2)).toEqual([3, 2, 0]);
+  });
+  it('lugar inválido devolve à origem e avisa', () => {
+    place(8, 0, 0);
+    drag(slot(1), cell(1, 1));
+    expect([where(2), said]).toEqual([undefined, t.game.noRoom]);
+    drag(cell(0, 0), cell(7, 5));
+    expect([where(8), said]).toEqual([[0, 0, 0], t.game.noRoom]);
+  });
+  it('a peça grande segue o ponto por onde foi pega', () => {
+    place(8, 2, 2);
+    drag(cell(3, 3), cell(5, 4));
+    expect(where(8)).toEqual([4, 3, 0]);
+  });
+  it('gira na mão sem gravar, e cancelar ou Esc desfaz tudo', () => {
+    place(1, 2, 2);
+    for (const type of ['cancel', 'escape'] as const) {
+      const before = game;
+      send('grab', cell(2, 2));
+      hands.act({ type: 'rotate' });
+      send('move', cell(5, 1));
+      expect([game, holding]).toEqual([before, true]);
+      expect(hands.scene(now).hand).toMatchObject({ parts: [{ id: 'p1', turns: 1 }], ghost: [{ x: 5, y: 1, turns: 1 }] });
+      hands.act({ type });
+      expect([game, holding, menus]).toEqual([before, false, 0]);
+    }
+    send('grab', cell(3, 2)); // pela ponta de lá: continua embaixo do cursor depois do giro
+    hands.act({ type: 'rotate' });
+    send('drop', cell(5, 3));
+    expect(where(1)).toEqual([5, 2, 1]);
+  });
+  it('tocar seleciona; selecionada, gira e anda pelo teclado; na beirada dá um passo para caber', () => {
+    place(1, 6, 5);
+    send('tap', cell(6, 5));
+    expect(selected).toBe('p1');
+    hands.act({ type: 'rotate' });
+    expect(where(1)).toEqual([6, 4, 1]);
+    hands.act({ type: 'nudge', x: -1, y: 0 });
+    expect(where(1)).toEqual([5, 4, 1]);
+    send('miss', cell(0, 0));
+    expect(selected).toBeNull();
+  });
+  it('peça travada não vem, e peça presa não vai para a prateleira', () => {
+    game = { ...game, stock: game.stock.map((o) => (o.peca.id === 'p2' ? { ...o, pinned: true } : o)) };
+    drag(slot(1), cell(3, 2));
+    expect([where(2), said]).toEqual([undefined, t.game.pinned(t.parts['peca.02'])]);
+    place(4, 0, 0);
+    place(11, 1, 0);
+    game = join(game, { id: 'p4', socket: 'L00' }, { id: 'p11', socket: 'O00' }, 'SOLDA_LIMPA');
+    drag(cell(0, 0), slot(20));
+    expect([where(4), said]).toEqual([[0, 0, 0], t.game.noShelf]);
+    drag(cell(1, 0), cell(4, 3));
+    expect([where(4), where(11)]).toEqual([[3, 3, 0], [4, 3, 0]]);
+  });
+  it('a roda troca as linhas sobre a prateleira e gira fora dela', () => {
+    place(1, 2, 2);
+    selected = 'p1';
+    hands.act({ type: 'wheel', ...slot(3), down: true });
+    expect([scrolled, where(1)]).toEqual([1, [2, 2, 0]]);
+    hands.act({ type: 'wheel', ...cell(0, 0), down: true });
+    expect(where(1)).toEqual([2, 2, 1]);
+  });
+  it('o vazio não pega nada; só rola a bancada quando ela não cabe na tela', () => {
+    expect(hands.hits(cell(0, 0).x, cell(0, 0).y)).toBe(false);
+    Object.assign(view, { w: 240 });
+    expect(hands.hits(cell(0, 0).x, cell(0, 0).y)).toBe(true);
+    send('grab', cell(0, 0));
+    send('move', { x: cell(0, 0).x - 6, y: 60 });
+    expect(panned).toBe(-6);
+    Object.assign(view, { w: 600 });
+  });
+});
+
+describe('maçarico', () => {
+  beforeEach(() => {
+    place(2, 2, 2);
+    place(4, 3, 2);
+    tool = 'torch';
+  });
+  // A borda entre as duas vai de (3,2) a (3,3).
+  it.each<[string, number, TipoAcabamento[]]>([['bom', 1, ['SOLDA_LIMPA']], ['rápido', 0.2, ['SOLDA_TORTA']], ['lento', 4, ['SOLDA_TORTA']]])('ritmo %s, por qualquer ponta, no mouse e no dedo', (_, seconds, finish) => {
+    const [start, loose] = [{ x: 3, y: 2 }, game];
+    for (const touch of [false, true]) for (const [a, b] of [[start, { x: 3, y: 3 }], [{ x: 3, y: 3 }, start]]) {
+      game = loose;
+      stroke(a, b, seconds, { touch });
+      expect(finishes()).toEqual(finish);
+      expect(said).toBe(t.game.joined(t.finishes[finish[0]]));
+    }
+  });
+  it('esperar com a ponta no começo não conta como devagar', () => {
+    send('grab', spot(3, 2));
+    now += 3000;
+    for (let k = 1; k <= 100; k++) { now += 10; send('move', spot(3, 2 + k / 100)); }
+    expect(finishes()).toEqual(['SOLDA_LIMPA']);
+  });
+  it('no dedo, o primeiro aviso chega com um salto de 15 px, que não conta; um peteleco continua saindo torto', () => {
+    const touch = (y: number) => under(spot(3, y));
+    send('grab', touch(2), true);
+    for (let k = 35; k <= 100; k += 5) { now += 50; send('move', touch(2 + k / 100), true); }
+    expect(finishes()).toEqual(['SOLDA_LIMPA']);
+    game = { ...game, joints: [] };
+    send('grab', touch(2), true);
+    for (const y of [2.8, 2.9, 3]) { now += 16; send('move', touch(y), true); }
+    expect(finishes()).toEqual(['SOLDA_TORTA']);
+  });
+  it('parar no meio queima, e a chama mostra mesmo sem o ponteiro mexer', () => {
+    send('grab', spot(3, 2));
+    for (let k = 1; k <= 50; k++) { now += 10; send('move', spot(3, 2 + k / 100)); }
+    expect(hands.scene(now).flame?.pace).toBe('good');
+    now += 1000;
+    expect(hands.tick(now)).toBe(true);
+    expect(hands.scene(now).flame?.pace).toBe('slow');
+    for (let k = 51; k <= 100; k++) { now += 10; send('move', spot(3, 2 + k / 100)); }
+    expect(finishes()).toEqual(['SOLDA_TORTA']);
+  });
+  it('soltar cedo não solda; Esc no meio conta como soltar; interrupção do aparelho não deixa nada', () => {
+    const a = { x: 3, y: 2 }, b = { x: 3, y: 3 };
+    stroke(a, b, 1, { until: 0.2 });
+    expect([finishes(), said]).toEqual([[], t.game.torchHint]);
+    stroke(a, b, 1, { until: 0.6, end: 'cancel' });
+    expect(finishes()).toEqual([]);
+    stroke(a, b, 1, { until: 0.6, end: 'escape' });
+    expect([finishes(), tool]).toEqual([['SOLDA_TORTA'], 'torch']);
+  });
+  it('cordão entre desalinhados, e a direção escolhe entre duas linhas do mesmo socket', () => {
+    place(11, 5, 1); // L00 da 4 em (4, 2.5); a 11 tem O00 em (5, 1.5) e S00 em (5.5, 2)
+    stroke({ x: 4, y: 2.5 }, { x: 5, y: 1.5 }, 1.4);
+    expect(game.joints).toMatchObject([{ peca_a_id: 'p4', socket_a_id: 'L00', peca_b_id: 'p11', socket_b_id: 'O00', tipo_acabamento: 'SOLDA_LIMPA' }]);
+    game = { ...game, joints: [] };
+    stroke({ x: 4, y: 2.5 }, { x: 5.5, y: 2 }, 1.5);
+    expect(game.joints).toMatchObject([{ socket_b_id: 'S00' }]);
+  });
+  it('mostra só onde ainda dá para soldar', () => {
+    expect(hands.scene(now).seams).toHaveLength(1);
+    stroke({ x: 3, y: 2 }, { x: 3, y: 3 }, 1);
+    expect(hands.scene(now).seams).toHaveLength(0);
+  });
+});
+
+describe('remendo', () => {
+  beforeEach(() => {
+    place(2, 0, 0);
+    place(4, 1, 0);
+    place(11, 5, 1);
+    tool = 'patch';
+  });
+  it('tocar passa fita e tocar de novo tira, onde o dedo está', () => {
+    for (const touch of [false, true]) {
+      send('tap', { ...spot(1, 0.5), x: spot(1, 0).x + 6 }, touch);
+      expect([finishes(), said]).toEqual([['GAMBIARRA'], t.game.joined(t.finishes.GAMBIARRA)]);
+      send('tap', spot(1, 0.6), touch);
+      expect([finishes(), said]).toEqual([[], t.game.untied]);
+    }
+    send('tap', cell(7, 5));
+    expect(said).toBe(t.game.patchHint);
+  });
+  it('solda não sai com o remendo', () => {
+    game = join(game, { id: 'p2', socket: 'L00' }, { id: 'p4', socket: 'O00' }, 'SOLDA_LIMPA');
+    send('tap', spot(1, 0.5));
+    expect(finishes()).toEqual(['SOLDA_LIMPA']);
+  });
+  it('puxar de um socket a outro estica arame; longe demais, não', () => {
+    drag(spot(2, 0.5), spot(5, 1.5));
+    expect(finishes()).toEqual(['GAMBIARRA']);
+    send('tap', { x: spot(3.5, 0).x, y: spot(0, 1).y }); // em cima do fio
+    expect(finishes()).toEqual([]);
+    drag(under(spot(2, 0.5)), under(spot(5, 1.5)), true);
+    expect(finishes()).toEqual(['GAMBIARRA']);
+    game = { ...game, joints: [] };
+    drag(spot(0, 0.5), spot(5, 1.5)); // 5.1 blocos
+    expect([finishes(), said]).toEqual([[], t.game.patchHint]);
+  });
+});
+
+it('Esc: devolve a peça, volta à mão, fecha a etiqueta e só então abre o menu', () => {
+  place(2, 0, 0);
+  selected = 'p2';
+  tool = 'patch';
+  const esc = () => { hands.act({ type: 'escape' }); return [tool, selected, menus]; };
+  send('grab', spot(1, 0.5));
+  expect(esc()).toEqual(['patch', 'p2', 0]);
+  expect(esc()).toEqual(['hand', 'p2', 0]);
+  expect(esc()).toEqual(['hand', null, 0]);
+  expect(esc()).toEqual(['hand', null, 1]);
+});
+
+it('8 e 9 pegam e devolvem a ferramenta', () => {
+  hands.act({ type: 'tool', tool: 'torch' });
+  expect(tool).toBe('torch');
+  hands.act({ type: 'tool', tool: 'patch' });
+  expect(tool).toBe('patch');
+  hands.act({ type: 'tool', tool: 'patch' });
+  expect(tool).toBe('hand');
+});

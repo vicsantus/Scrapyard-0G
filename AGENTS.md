@@ -9,7 +9,7 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 - O motor entra por `powerOn` em `src/engine/sim/workbench.ts`. `test/oracle.test.ts` compara com `docs/etapas/etapa1/conferir.mjs`: mudou número, mude nos dois.
 - `src/` segue os módulos de `tecnico/arquitetura.md`. `test/purity.test.ts` reprova `engine/` impura e import proibido.
 - Mudou o formato do save: suba `SAVE_VERSION` e escreva o passo em `src/persistence/migrations/registry.ts`.
-- O bloco de teste da bancada (`testBlock`) é provisório e sai na etapa 4.
+- A bancada: ações da partida em `src/engine/sim/worldState.ts`, números da solda no topo de `weld.ts`, gestos em `src/ui/input/hands.ts`. O botão Repor é provisório e sai na etapa 5.
 
 ## Como ler (economize contexto)
 

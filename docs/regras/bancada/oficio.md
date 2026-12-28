@@ -5,7 +5,7 @@ As 8 micro-interações, as ferramentas e as regras de entrada. O sentimento bus
 ## Regras gerais
 
 1. **Máquina de estados por ponteiro:** toque → candidato a tap ou pressão longa → arraste travado. Um arraste iniciado nunca vira clique.
-2. **O dedo não tapa o ponto de trabalho:** no toque, a ponta da ferramenta fica deslocada do dedo, ou abre a lupa. Medidas em [mobile.md](../tecnico/mobile.md).
+2. **O dedo não tapa o ponto de trabalho:** no toque, a peça e a ponta da ferramenta ficam 52 px CSS acima do dedo; perto da borda de baixo, menos. Toque curto vale onde o dedo está; arraste vale na ponta. Medidas em [mobile.md](../tecnico/mobile.md).
 3. **Habilidade vem de leitura, ritmo e sequência**, nunca de velocidade bruta.
 4. **O erro fica na peça:** cada deslize grava uma cicatriz visível e permanente. Errar nunca apaga progresso nem mata.
 5. **Contra o tédio:** upgrades agilizam o que já foi dominado; peças de meio e fim de jogo misturam 2 ou 3 escolas na mesma carcaça.
@@ -43,7 +43,28 @@ Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e
 
 - `1` a `5` escolhem a ferramenta de inspeção.
 - **Sem ferramenta, a mão** pega, move, gira, encaixa, solta e acalma peça viva. `Esc` ou tocar na ferramenta ativa volta à mão.
+- `Esc`, nesta ordem: devolve a peça, encerra a solda ou o arame, fecha o laudo, volta à mão, fecha a etiqueta, abre o menu.
 - Na junta, maçarico e chave bem usados dão `SOLDA_LIMPA`; mal usados, `SOLDA_TORTA` e `PARAFUSO_ESPANADO`.
+
+## Juntas
+
+Aprovado na etapa 4. Os números da solda ficam no topo de `src/engine/sim/weld.ts`, para ajustar jogando.
+
+| Regra | Valor |
+|---|---|
+| Linha da solda | entre sockets frente a frente, a borda de 1 bloco; entre desalinhados, a reta de um ao outro. Começa por qualquer ponta |
+| Ritmo bom | de 0.6 a 2 blocos por segundo, medido a cada 100 ms |
+| `SOLDA_LIMPA` | 70% da distância **e** 70% do tempo no ritmo bom; senão, `SOLDA_TORTA`. Parar no meio queima |
+| Fim da linha | aos 95% do caminho a solda se completa |
+| Soltar no meio | antes de 1/4, nada acontece; depois, `SOLDA_TORTA`. `Esc` conta como soltar; interrupção do aparelho, não |
+| Chama | dourada no ritmo bom, branca rápida demais, fumacenta devagar demais |
+| Alcance, em linha reta | cordão de solda 2 blocos; arame 4 |
+| Remendo | tocar na junta passa fita, tocar de novo tira; puxar de um socket a outro estica arame. Sempre `GAMBIARRA`, sem ritmo |
+| Peças presas | andam e giram em bloco, com qualquer junta |
+| Arrancar | solta a peça de todas as outras. Cada solda desfeita deixa 1 `SOLDA_TORTA` em cada lado; fita e arame saem sem marca |
+| Ímã | ao soltar, até 0.8 bloco, para qualquer par de sockets livres frente a frente; no empate, energia com energia e fluido com fluido |
+
+O salto do primeiro aviso de movimento no dedo (o navegador espera uns 15 px CSS) não conta como velocidade.
 
 ## Defeitos
 
@@ -67,8 +88,8 @@ Todo valor fica entre os limites do atributo. Defeito próprio de uma peça, com
 
 | Ação | Mouse e teclado | Toque | Feedback |
 |---|---|---|---|
-| Pegar / Mover Peça | Clique esquerdo e arrastar; soltar encaixa no socket próximo. | Toque + arraste com lock-in imediato após limiar de movimento; peça sobe Z-index e projeta offset visual de +20 px acima do dedo. | Destaque pontilhado nos sockets compatíveis; clique seco LRA ao encaixar. |
-| Rotacionar Peça (90°) | Clique direito enquanto segura, tecla R ou roda do mouse. | Botão dedicado de rotação (48×48 dp) na zona do polegar oposto exibido enquanto a peça está selecionada (zero dependência de pinça com 2 dedos). | Giro instantâneo sem mixels + som mecânico de catraca + pulso curto LRA. |
+| Pegar / Mover Peça | Clique esquerdo e arrastar; soltar encaixa no socket próximo. | Toque + arraste depois de 8 px CSS (4 no mouse); a peça sobe 52 px CSS acima do dedo. | Destaque pontilhado nos sockets compatíveis; clique seco LRA ao encaixar. |
+| Rotacionar Peça (90°) | Clique direito enquanto segura, tecla R ou roda do mouse. | Botão dedicado de rotação (48×48 dp) na zona do polegar oposto exibido com peça na mão ou selecionada, então serve também com uma mão só (zero dependência de pinça com 2 dedos). O giro na mão só vale ao soltar. | Giro instantâneo sem mixels + som mecânico de catraca + pulso curto LRA. |
 | Usar Ferramenta de Inspeção | Selecionar ferramenta na barra (ou teclas 1–5) e passar/segurar sobre a peça. | Arrastar a ferramenta da barra até a peça (ou tocar para equipar e deslizar o dedo com offset cursor de +28 px acima do toque). | Mostrador analógico/numérico diegético ao lado da ponta + onda sonora visual e pulso LRA. |
 | Desparafusar / Ajustar Válvula | Arraste circular sobre o parafuso/válvula (ou segurar botão com cadência). | Arraste circular amplo ou deslize vertical ergonômico (cima aumenta / baixo reduz) para não cobrir o parafuso com o dedo. | Estalos rítmicos sincronizados (áudio + agulha visual + ticks LRA); alerta vermelho antes de espanar. |
 | Cortar Costura / Soldar Junta | Pressionar e arrastar ao longo da linha de corte/junta controlando velocidade. | Arraste contínuo travado em modo ferramenta com ponta deslocada acima do dedo + mira de velocidade na própria chama (dourada = ideal; branca/fumacenta = erro). | Faíscas alinhadas ao grid + marca permanente carimbada em tempo real na Camada 3. |

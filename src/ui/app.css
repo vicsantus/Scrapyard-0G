@@ -100,29 +100,70 @@ dl { display: grid; gap: 0.35rem; }
 dl > div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--line); }
 dd { text-align: right; }
 
-.bar {
+.hud {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 0;
+  display: grid;
+  justify-content: center;
+  grid-template: 'bar bar' auto 'bench side' auto 'status side' auto 'tools side' 1fr / min(100vw, calc(var(--unit) * 256)) auto;
+  column-gap: calc(var(--unit) * 4);
+  padding: 0 env(safe-area-inset-right) max(4px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  pointer-events: none; /* o canvas embaixo é que recebe a mão */
+}
+.hud button { pointer-events: auto; padding: 0.25rem 0.5rem; }
+.bar {
+  grid-area: bar;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: env(safe-area-inset-top) max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left));
-  pointer-events: none; /* o bloco pode passar por baixo */
+  padding: env(safe-area-inset-top) 4px 0;
 }
-.bar button { pointer-events: auto; }
 .bar strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar span { white-space: nowrap; }
 /* Os ~20 px do topo do iPhone não recebem toque. */
 @media (pointer: coarse) {
   .bar { padding-top: max(20px, env(safe-area-inset-top)); }
 }
-/* Zona do polegar, fora da bancada nos dois sentidos da tela. */
-.rotate {
-  position: fixed;
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  touch-action: none;
+/* Os dois lugares vazios que o canvas mede e desenha. A vaga tem 36 px de arte, e nunca menos de 44 px CSS. */
+.bench { grid-area: bench; height: calc(var(--unit) * 192); }
+.side { grid-area: side; display: flex; flex-direction: column; min-height: 0; }
+.shelf { flex: 1; min-height: 0; width: calc(max(var(--unit) * 36, 44px + var(--unit)) * 6); }
+/* Largura zero, esticada até a coluna: frase comprida não pode empurrar a bancada. */
+.status { grid-area: status; width: 0; min-width: 100%; min-height: 1.25rem; padding: 0 4px; line-height: 1.25rem; font-size: 0.875rem; color: var(--muted); }
+.tools, .pages { display: flex; align-items: center; gap: 4px; padding: 4px; }
+.tools { grid-area: tools; align-self: start; }
+.pages { justify-content: flex-end; }
+.pages span { min-width: 2rem; text-align: center; }
+.rotate { touch-action: none; font-size: 1.5rem; line-height: 1; }
+
+/* Celular deitado: embaixo não sobra altura para as ferramentas. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud { grid-template: 'bar bar bar' auto 'tools bench side' auto 'status status side' 1fr / auto calc(var(--unit) * 256) auto; }
+  .tools { flex-direction: column; align-items: stretch; }
+  .status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+@media (orientation: portrait) {
+  .hud { grid-template: 'bar bar' auto 'bench bench' auto 'status status' auto 'shelf shelf' minmax(0, 1fr) 'tools pages' auto / 1fr auto; justify-content: stretch; column-gap: 0; }
+  .bench { width: min(100%, calc(var(--unit) * 256)); justify-self: center; }
+  .side { display: contents; }
+  .shelf { grid-area: shelf; width: 100%; }
+  .status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.tag {
+  position: fixed;
+  z-index: 1;
+  display: grid;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 1rem));
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  font-size: 0.875rem;
+}
+.tag strong { font-size: 1rem; }
+.tag.preview { pointer-events: none; }
 
 .notices {
   position: fixed;

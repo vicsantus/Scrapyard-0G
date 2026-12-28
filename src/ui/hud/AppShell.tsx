@@ -170,7 +170,10 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
         {apply && (
           <div className="card" role="status">
             <p>{t.notice.update}</p>
-            <button className="primary" disabled={updating} onClick={() => void applyUpdate()}>{t.notice.apply}</button>
+            <div className="row">
+              <button className="primary" disabled={updating} onClick={() => void applyUpdate()}>{t.notice.apply}</button>
+              <button disabled={updating} onClick={() => setApply(null)}>{t.common.close}</button>
+            </div>
           </div>
         )}
       </div>

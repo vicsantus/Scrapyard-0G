@@ -32,7 +32,20 @@ Mudanças da etapa 3, o motor:
 | `i18n/names.ts` | escreve o nome em cada idioma |
 | `tools/ligar.ts`, `tools/arrangements.ts` | o motor no terminal, fora do site |
 
-`powerOn` recebe as ligações prontas; `facingJoints` monta as de sockets frente a frente. Cabo e cordão de solda da etapa 4 entram como mais uma ligação.
+`powerOn` recebe as ligações prontas; `facingJoints` monta as de sockets frente a frente. Arame e cordão de solda entram como mais uma ligação.
+
+Mudanças da etapa 4, a bancada:
+
+| Arquivo | O que faz |
+|---|---|
+| `engine/sim/worldState.ts` | tudo o que a mão faz na partida: pôr, girar, guardar, juntar, arrancar, ligar. Ação recusada devolve o próprio estado |
+| `engine/sim/weld.ts` | números da solda, onde dá para soldar, julgamento do ritmo |
+| `ui/input/pointerController.ts` | mouse, dedo e teclado viram ações: toque, segurar, arraste |
+| `ui/input/hands.ts` | o que mão, maçarico e remendo fazem com cada ação. Sem DOM, testado em Node |
+| `ui/canvas/workbenchRenderer.ts` | desenho provisório, só com `fillRect` em pixel inteiro |
+| `ui/hud/Bench.tsx`, `Tag.tsx` | mede o que o CSS arrumou, liga tudo; a etiqueta |
+
+O validador do save confere que tudo o que a bancada cita existe. Sobreposição e alcance são do motor, e a alavanca recusa com o motivo.
 
 ## GitHub Pages em subpasta
 

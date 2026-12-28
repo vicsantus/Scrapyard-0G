@@ -157,7 +157,9 @@ interface Avaliacao {
 }
 ```
 
-No código (`src/engine/types/schema.ts`) entram só os campos que algo já usa. Faltam, para quando a tela pedir: `visual_seed`, `intensidade`, `canal_disparo`, `contribuicao_instabilidade`, `fator_vazamento_ruido`, `resistencia_mecanica`, `pecas_consumidas_resumo`, `alinhamento_atributos`, `similaridade_mercado_acumulada`, `retorno_sobre_custo`, `feedback_comprador_tags`, `polaridade` (todo socket é bidirecional), `eh_recursiva` (é o `blueprint_id` `BAKED`) e os números de `Conexao` que saem do acabamento. A alavanca devolve um `Resultado`: a criação ou a peça fundida, a avaliação e as peças que se soltaram.
+O estado da partida guarda cada peça uma vez só, em `stock` (`Owned`: peça, vaga, dia, trava). A bancada (`bench`) guarda `id`, posição e giro, e `joints` são as `Conexao`. O `id` é `p1`, `p2`..., contado por `nextId`. `pecas_consumidas_resumo` existe na criação e na fundida, e `Resultado` leva `historico_reacoes`, as reações acesas em cada tick.
+
+No código (`src/engine/types/schema.ts`) entram só os campos que algo já usa. Faltam, para quando a tela pedir: `visual_seed`, `intensidade`, `canal_disparo`, `contribuicao_instabilidade`, `fator_vazamento_ruido`, `resistencia_mecanica`, `alinhamento_atributos`, `similaridade_mercado_acumulada`, `retorno_sobre_custo`, `feedback_comprador_tags`, `polaridade` (todo socket é bidirecional), `eh_recursiva` (é o `blueprint_id` `BAKED`) e os números de `Conexao` que saem do acabamento. A alavanca devolve um `Resultado`: a criação ou a peça fundida, a avaliação e as peças que se soltaram.
 
 ## Relações com os outros módulos
 

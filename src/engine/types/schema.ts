@@ -5,8 +5,18 @@ export const BENCH = { cols: 8, rows: 6 } as const;
 export const NAME_MAX = 24;
 
 export type Turns = 0 | 1 | 2 | 3;
-/** Bloco provisório que prova entrada e save. Sai na etapa 4, com uma migração que apaga o campo. */
-export interface TestBlock { x: number; y: number; turns: Turns }
+/** Uma peça do jogador. Mora aqui mesmo quando está na bancada, que só guarda o `id`: assim ela nunca some nem duplica. */
+export interface Owned {
+  peca: Peca;
+  /** Vaga na prateleira, da esquerda para a direita e de cima para baixo. Continua dela enquanto está na bancada. */
+  slot: number;
+  /** Dia em que chegou. */
+  day: number;
+  /** Com o pino de trava, não sai da prateleira. */
+  pinned: boolean;
+}
+/** `x` e `y` são o canto de cima, à esquerda, da peça já girada. */
+export interface Placed { id: string; x: number; y: number; turns: Turns }
 
 /** O que vai no save. Mudou o formato: nova versão e um passo em persistence/migrations/registry.ts. */
 export interface GameState {
@@ -17,7 +27,11 @@ export interface GameState {
   /** Estado do sorteio `world`, que anda em sequência. */
   world: RngState128;
   day: number;
-  testBlock: TestBlock;
+  /** Número do próximo `id` de peça: `p1`, `p2`... */
+  nextId: number;
+  stock: Owned[];
+  bench: Placed[];
+  joints: Conexao[];
 }
 
 // ───────── Motor. Regras em docs/regras/motor/; os nomes dos campos são os de dados.md. ─────────
@@ -31,41 +45,56 @@ export const AT = Object.fromEntries(ATTRS.map((a, i) => [a, i])) as Record<Atri
 /** 12 números, na ordem de ATTRS. Os 3 primeiros vão de -100 a +100; os outros, de 0 a 100. */
 export type VetorAtributos12D = readonly number[];
 
-export type PartId =
-  | 'peca.01' | 'peca.02' | 'peca.03' | 'peca.04' | 'peca.05' | 'peca.06' | 'peca.07' | 'peca.08' | 'peca.09' | 'peca.10' | 'peca.11' | 'peca.12'
-  | 'peca.13' | 'peca.14' | 'peca.15' | 'peca.16' | 'peca.17' | 'peca.18' | 'peca.19' | 'peca.20' | 'peca.21' | 'peca.22' | 'peca.23' | 'peca.24';
+export const PART_IDS = [
+  'peca.01', 'peca.02', 'peca.03', 'peca.04', 'peca.05', 'peca.06', 'peca.07', 'peca.08', 'peca.09', 'peca.10', 'peca.11', 'peca.12',
+  'peca.13', 'peca.14', 'peca.15', 'peca.16', 'peca.17', 'peca.18', 'peca.19', 'peca.20', 'peca.21', 'peca.22', 'peca.23', 'peca.24',
+] as const;
+export type PartId = (typeof PART_IDS)[number];
 /** Na ordem de prioridade do sufixo do nome, que desempata a origem dominante. */
 export const ORIGINS = ['ORIG_COLONIA', 'ORIG_PIRATA', 'ORIG_SONDA', 'ORIG_ORBITAL', 'ORIG_CARGUEIRO', 'ORIG_CORP'] as const;
 export type TipoOrigem = (typeof ORIGINS)[number];
-export type EscolaId = 'INDUSTRIAL' | 'ORGANICA' | 'ALIENIGENA' | 'ANCESTRAL' | 'PIRATA';
-export type DefectId =
-  | 'SOLDA_TORTA' | 'PONTA_CHAMUSCADA' | 'RISCO_LIXA' | 'PARAFUSO_ESPANADO' | 'RISCO_CORTE'
-  | 'MANCHA_TEMPERA' | 'VALVULA_EMPENADA' | 'GAMBIARRA' | 'CICATRIZ_NECROSADA';
-export type TipoAcabamento = 'SOLDA_LIMPA' | 'SOLDA_TORTA' | 'PARAFUSO_ESPANADO' | 'GAMBIARRA';
-export type Canal = 'ENERGIA' | 'TERMICO' | 'MECANICO' | 'FLUIDO';
-export type Direcao = 'N' | 'L' | 'S' | 'O';
+export const SCHOOLS = ['INDUSTRIAL', 'ORGANICA', 'ALIENIGENA', 'ANCESTRAL', 'PIRATA'] as const;
+export type EscolaId = (typeof SCHOOLS)[number];
+export const DEFECTS = [
+  'SOLDA_TORTA', 'PONTA_CHAMUSCADA', 'RISCO_LIXA', 'PARAFUSO_ESPANADO', 'RISCO_CORTE', 'MANCHA_TEMPERA', 'VALVULA_EMPENADA', 'GAMBIARRA', 'CICATRIZ_NECROSADA',
+] as const;
+export type DefectId = (typeof DEFECTS)[number];
+export const FINISHES = ['SOLDA_LIMPA', 'SOLDA_TORTA', 'PARAFUSO_ESPANADO', 'GAMBIARRA'] as const;
+export type TipoAcabamento = (typeof FINISHES)[number];
+export const CHANNELS = ['ENERGIA', 'TERMICO', 'MECANICO', 'FLUIDO'] as const;
+export type Canal = (typeof CHANNELS)[number];
+export const DIRECTIONS = ['N', 'L', 'S', 'O'] as const;
+export type Direcao = (typeof DIRECTIONS)[number];
 
 export type FuncaoUtil =
   | 'REFRIGERACAO' | 'ILUMINACAO' | 'GERADOR_ENERGIA' | 'PROPULSOR' | 'MUSICA_ALERTA' | 'ARMA_IMPROVISADA' | 'BIOCULTIVO_SUPORTE' | 'ARTE_BIZARRA';
 export type FuncaoEmergente = FuncaoUtil | 'SUCATA_INDEFINIDA';
-export type UtilId = 'R01' | 'R02' | 'R03' | 'R04' | 'R05' | 'R06' | 'R07' | 'R08' | 'R09' | 'R10' | 'R11' | 'R12' | 'R13' | 'R14' | 'R15' | 'R26';
-export type FalhaId = 'R16' | 'R17' | 'R18' | 'R19' | 'R20' | 'R21' | 'R22' | 'R23' | 'R24' | 'R25';
+export const USEFUL_IDS = ['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15', 'R26'] as const;
+export type UtilId = (typeof USEFUL_IDS)[number];
+export const FAILURE_IDS = ['R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25'] as const;
+export type FalhaId = (typeof FAILURE_IDS)[number];
 export type ReacaoId = UtilId | FalhaId;
 export type ConflitoId = 'CONF_UMID_ENER' | 'CONF_GRAV_OPOSTA' | 'CONF_SIFAO_ENER' | 'CONF_VIVO_TEMP' | 'CONF_FUM_BRILHO' | 'CONF_VIB_ENER';
 /** Na ordem de prioridade do sufixo do nome, a mesma em que as falhas dão nome à fusão. */
 export const ANOMALIES = ['ANOM_SINGUL', 'ANOM_QUIMERA', 'ANOM_PARASITA', 'ANOM_VITRIF', 'ANOM_FRATURA', 'ANOM_CURTO', 'ANOM_EMP', 'ANOM_LENTE', 'ANOM_ESCORIA', 'ANOM_SONICO'] as const;
 export type AnomaliaId = (typeof ANOMALIES)[number];
-export type CicatrizId = 'VITRIFICADO' | 'CRISTALIZADO' | 'MUTANTE' | 'COLAPSADO' | 'ESTILHACADO';
+export const SCARS = ['VITRIFICADO', 'CRISTALIZADO', 'MUTANTE', 'COLAPSADO', 'ESTILHACADO'] as const;
+export type CicatrizId = (typeof SCARS)[number];
 
-export type PrefixoId = 'CRONO' | 'NEO' | 'PSEUDO' | 'HIPER' | 'PROTO' | 'CRIO' | 'TERMO' | 'BIO' | 'MINI';
-export type NucleoId =
-  | 'GELADEIRA' | 'CONDENSADOR' | 'FRIGOBAR' | 'LANTERNA' | 'FAROL' | 'HOLOFOTE' | 'REATOR' | 'DINAMO' | 'BATERIA' | 'CHALEIRA'
-  | 'PROPULSOR' | 'TURBINA' | 'CATAPULTA' | 'ORGAO' | 'SIRENE' | 'BUZINA' | 'CANHAO' | 'RIFLE' | 'MORTEIRO'
-  | 'INCUBADORA' | 'ESTUFA' | 'DIGESTOR' | 'ESCULTURA' | 'TOTEM' | 'MONOLITO' | 'TRAMBOLHO';
-export type ModificadorId =
-  | UtilId | 'ATTR_RAD' | 'ATTR_CAL' | 'ATTR_FED' | 'ATTR_FRIO' | 'ATTR_ENER_POS' | 'ATTR_ENER_NEG' | 'ATTR_GRAV_POS' | 'ATTR_GRAV_NEG'
-  | 'ATTR_UMID' | 'ATTR_FUM' | 'ATTR_BAR' | 'ATTR_BRILHO' | 'ATTR_MAG' | 'ATTR_VIB' | 'ATTR_VIVO';
-export type SufixoId = AnomaliaId | 'REC_MK2' | 'ACAB_GAMBIARRA' | TipoOrigem;
+export const PREFIXES = ['CRONO', 'NEO', 'PSEUDO', 'HIPER', 'PROTO', 'CRIO', 'TERMO', 'BIO', 'MINI'] as const;
+export type PrefixoId = (typeof PREFIXES)[number];
+export const NUCLEI = [
+  'GELADEIRA', 'CONDENSADOR', 'FRIGOBAR', 'LANTERNA', 'FAROL', 'HOLOFOTE', 'REATOR', 'DINAMO', 'BATERIA', 'CHALEIRA', 'PROPULSOR', 'TURBINA', 'CATAPULTA',
+  'ORGAO', 'SIRENE', 'BUZINA', 'CANHAO', 'RIFLE', 'MORTEIRO', 'INCUBADORA', 'ESTUFA', 'DIGESTOR', 'ESCULTURA', 'TOTEM', 'MONOLITO', 'TRAMBOLHO',
+] as const;
+export type NucleoId = (typeof NUCLEI)[number];
+export const MODIFIERS = [
+  ...USEFUL_IDS, 'ATTR_RAD', 'ATTR_CAL', 'ATTR_FED', 'ATTR_FRIO', 'ATTR_ENER_POS', 'ATTR_ENER_NEG', 'ATTR_GRAV_POS', 'ATTR_GRAV_NEG',
+  'ATTR_UMID', 'ATTR_FUM', 'ATTR_BAR', 'ATTR_BRILHO', 'ATTR_MAG', 'ATTR_VIB', 'ATTR_VIVO',
+] as const;
+export type ModificadorId = (typeof MODIFIERS)[number];
+export const SUFFIXES = [...ANOMALIES, 'REC_MK2', 'ACAB_GAMBIARRA', ...ORIGINS] as const;
+export type SufixoId = (typeof SUFFIXES)[number];
 export interface NomeReceita { tipo: 'receita'; prefixo?: PrefixoId; nucleo: NucleoId; modificador?: ModificadorId; sufixo?: SufixoId }
 export type ChavePeca = PartId | `fundida.${FalhaId}`;
 /** Nome sem idioma: i18n/names.ts escreve a frase. */
@@ -85,7 +114,11 @@ export interface LinhagemComprimida {
   hash_linhagem: string;
 }
 
+export const MATERIALS = ['BLINDADO', 'ISOLANTE'] as const;
+export type MaterialId = (typeof MATERIALS)[number];
 export interface SocketLocal { socket_id: string; dx: number; dy: number; direcao: Direcao; canais_suportados: Canal[] }
+
+export interface ResumoConsumida { nome: NomeRef; origem_principal: TipoOrigem }
 
 interface PecaBase {
   /** Da instância, sorteado por quem cria. Não entra em conta nem em desempate. */
@@ -97,10 +130,12 @@ interface PecaBase {
   atributos_base: VetorAtributos12D;
   forma_celulas: { dx: number; dy: number }[];
   sockets_locais: SocketLocal[];
-  tags_material: ('BLINDADO' | 'ISOLANTE')[];
+  tags_material: MaterialId[];
   /** Do desmonte e de montagens anteriores; pode repetir. */
   defeitos: DefectId[];
   linhagem: LinhagemComprimida;
+  /** De que peças foi feita, só na última montagem e até 6. Peça de catálogo não tem. */
+  pecas_consumidas_resumo?: ResumoConsumida[];
 }
 export interface PecaFundida extends PecaBase {
   blueprint_id: 'FUSED';
@@ -150,6 +185,8 @@ export interface Resultado {
   historico_instabilidade: number[];
   vetor_resultante: VetorAtributos12D;
   reacoes_ativas: ReacaoAtiva[];
+  /** As reações acesas em cada tick, para a tela acompanhar. */
+  historico_reacoes: ReacaoAtiva[][];
   /** A falha que deu nome à fusão, ou null se não fundiu. */
   falha: FalhaId | null;
   /** Null se fundiu: o que se vende é a peça nova. */

@@ -43,6 +43,8 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 33 | Teto do canvas | D4: 4096×4096 | Sem teto | O limite é do iOS, e borraria monitor de 5120 px |
 | 34 | Prefixo `Neo-` | D1: qualquer peça fundida, mas 4 dos 15 exemplos não levam | 2 ou mais fundidas | Decisão de Victor; os 15 nomes saem iguais |
 | 35 | Desempate das reações | Etapa 1: menor id da peça | Ordem das peças: molde, linhagem, posição | Na bancada o id é sorteado, e a mesma montagem mudava de resultado |
+| 36 | Prateleira no celular | Etapa 1: faixa mais gaveta · conta da etapa 4: cabem 2 linhas ou mais em qualquer tela | Sempre à vista, 6 colunas | Decisão de Victor |
+| 37 | Validador do save | Proposta: conferir sobreposição e alcance | Só a forma e as referências | A geometria do motor não se copia em `persistence/`; a alavanca recusa |
 
 ## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
 
@@ -90,6 +92,18 @@ Plano: [plano.md](../etapas/etapa3/plano.md). Prova: `npm test`.
 | 4 | 25.1% | 2.33 (3.14) | 1.6% | `ARTE_BIZARRA` 37.2% |
 
 `PROPULSOR` continua o mais raro ao acaso, mas dá para buscar: 56 trios com peça de empuxo chegam a ele em algum arranjo, e 46 dão lucro. O melhor visto é Antena + Tanque + Ventrículo (5, 16, 17), a 2.63 ×. As quatro peças de empuxo juntas (11, 13, 16, 20) dão `ARTE_BIZARRA`, porque trazem fumaça, brilho e barulho demais.
+
+## Fechado na etapa 4 (28/12/2026, aprovado por Victor)
+
+Plano: [plano.md](../etapas/etapa4/plano.md). Prova: `npm test` e `npm run e2e`.
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| Fora da lista | Ritmo da solda, alcance, ímã, remendo, arrancar | [oficio.md](bancada/oficio.md) |
+| Fora da lista | Prateleira sem gaveta, arranjos, deslocamento do dedo que encolhe embaixo | [mobile.md](tecnico/mobile.md) |
+| Fora da lista | Etiqueta em três níveis, vagas, Repor | [tesouros-estoque.md](bancada/tesouros-estoque.md) |
+
+**Para vigiar:** o ritmo da solda saiu de simulação, não de jogo. Cabos não mudam o equilíbrio: em 120 trios sorteados, o melhor preço de cada um tem mediana de 2.29 × o valor-base com peças encostadas, 2.32 com solda de até 2 blocos e 1.67 com arame de até 4.
 
 ## Lacunas (não existem em nenhuma fonte)
 

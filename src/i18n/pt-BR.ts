@@ -1,4 +1,4 @@
-import type { AtributoId, Avaliacao, ChavePeca, ConflitoId, DefectId, FuncaoEmergente, MontagemInvalida, ReacaoId, StatusSimulacao } from '../engine/types/schema.ts';
+import type { AtributoId, Avaliacao, ChavePeca, ConflitoId, DefectId, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, StatusSimulacao, TipoAcabamento } from '../engine/types/schema.ts';
 
 /** O português é a referência: o tipo dele cobra no build a chave que faltar nos outros idiomas. */
 export const ptBR = {
@@ -26,8 +26,40 @@ export const ptBR = {
   game: {
     menu: 'Menu',
     rotate: 'Girar',
-    block: (col: number, row: number, turns: number) => `Bloco de teste na coluna ${col}, linha ${row}, ${['sem giro', 'girado 90°', 'girado 180°', 'girado 270°'][turns]}.`,
+    torch: 'Maçarico',
+    patch: 'Remendo',
+    up: 'Linhas de cima',
+    down: 'Linhas de baixo',
+    page: (page: number, pages: number) => `Prateleira ${page} de ${pages}`,
+    restock: 'Repor',
+    hint: 'Arraste uma peça da prateleira para a bancada.',
+    torchHint: 'Siga a linha com a ponta, em ritmo firme.',
+    patchHint: 'Toque na junta: fita. Puxe entre sockets: arame.',
+    at: (name: string, col: number, row: number, turns: number) => `${name}: coluna ${col}, linha ${row}, ${['sem giro', 'girada 90°', 'girada 180°', 'girada 270°'][turns]}.`,
+    shelved: (name: string) => `${name} está na prateleira.`,
+    noRoom: 'Aí não cabe.',
+    noShelf: 'Peça presa não vai para a prateleira.',
+    pinned: (name: string) => `${name} está travada.`,
+    unpinned: (name: string) => `${name} está destravada.`,
+    joined: (finish: string) => `Junta: ${finish}.`,
+    untied: 'Fita ou arame fora, sem marca.',
+    torn: (welds: number) => (welds ? `Arrancada: ${welds} ${welds === 1 ? 'solda desfeita deixou marca' : 'soldas desfeitas deixaram marca'}.` : 'Solta, sem marca.'),
+    restocked: 'As peças que faltavam voltaram à prateleira.',
   },
+  tag: {
+    from: (object: string, day: number) => `${object} · Dia ${day}`,
+    madeOf: (parts: string, day: number) => `Feita no Dia ${day} de: ${parts}`,
+    unstable: 'Instável',
+    pin: 'Travar',
+    unpin: 'Destravar',
+    shelve: 'Guardar na prateleira',
+    loosen: 'Soltar juntas',
+    tear: (welds: number) => `Arrancar (${welds === 1 ? '1 solda deixa' : `${welds} soldas deixam`} marca)`,
+  },
+  /** De onde vêm as peças: 1 a 4, 5 a 8 e assim por diante. */
+  objects: { 1: 'Pistola de Plasma Velha "Faísca-7"', 2: 'Rádio Mudo de Socorro "Eco-9"', 3: 'Geladeira Orbital "Zero-K"', 4: 'Drone Agrícola "Semeador-B3"', 5: 'Motor Orgânico "Coração-de-Quilha"', 6: 'Cofre de Bordo Selado "Arca-IV"' } as Record<number, string>,
+  materials: { BLINDADO: 'Blindada', ISOLANTE: 'Isolante' } satisfies Record<MaterialId, string>,
+  finishes: { SOLDA_LIMPA: 'solda limpa', SOLDA_TORTA: 'solda torta', PARAFUSO_ESPANADO: 'parafuso espanado', GAMBIARRA: 'gambiarra' } satisfies Record<TipoAcabamento, string>,
   backup: {
     title: 'Backup',
     about: 'O navegador pode limpar os dados do jogo. Um backup guardado fora daqui é a única cópia segura.',

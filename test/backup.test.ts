@@ -32,10 +32,24 @@ describe('backup', () => {
   });
 
   it('CRC certo com campo impossível é recusado', async () => {
+    const first = game.stock[0], socket = first.peca.sockets_locais[0], placed = (id: string, y: number) => ({ id, x: 0, y, turns: 0 }), ready = { bench: [placed('p1', 0), { ...placed('p2', 0), x: 2 }] };
+    const joint = (a: string, b: string) => ({ peca_a_id: 'p1', socket_a_id: a, peca_b_id: 'p2', socket_b_id: b, tipo_acabamento: 'SOLDA_LIMPA' });
     const bad = [
       { id: 'a:b' }, { id: '' }, { name: '' }, { name: '   ' }, { name: 'x'.repeat(25) }, { name: 5 }, { worldSeed: -1 }, { worldSeed: 1.5 },
-      { world: [1, 2, 3] }, { world: [1, 2, 3, 2 ** 32] }, { day: 0 }, { day: '1' }, { testBlock: { x: 8, y: 0, turns: 0 } }, { testBlock: { x: 0, y: 0, turns: 4 } }, { testBlock: null },
+      { world: [1, 2, 3] }, { world: [1, 2, 3, 2 ** 32] }, { day: 0 }, { day: '1' }, { nextId: 24 }, { nextId: 0 }, { stock: null },
+      { bench: [{ id: 'p1', x: 8, y: 0, turns: 0 }] }, { bench: [{ id: 'p1', x: 0, y: 0, turns: 4 }] }, { bench: [{ id: 'p99', x: 0, y: 0, turns: 0 }] }, { bench: [placed('p1', 0), placed('p1', 2)] },
+      { joints: [joint('L10', 'O00')] }, // as peças estão na prateleira
+      { ...ready, joints: [joint('N77', 'O00')] }, { ...ready, joints: [joint('L10', 'O00'), joint('L10', 'L00')] }, { ...ready, joints: [{ ...joint('L10', 'O00'), tipo_acabamento: 'COLA' }] },
+      { stock: [{ ...first, slot: -1 }] }, { stock: [{ ...first, pinned: 1 }] }, { stock: [first, first] }, { stock: [first, { ...game.stock[1], slot: 0 }] },
+      ...[
+        { id: '1' }, { id: 'p25' }, { blueprint_id: 'peca.25' }, { blueprint_id: 'FUSED' }, { eh_fundida: true }, { nome: { tipo: 'chave', chave: 'toString' } }, { nome: { tipo: 'receita', nucleo: 'X' } }, { nome: null },
+        { escola: 'X' }, { valor_base: 0 }, { valor_base: null }, { atributos_base: Array(11).fill(0) }, { atributos_base: Array(12).fill(1) }, { atributos_base: [101, ...Array(11).fill(0)] }, { atributos_base: [0, 0, 0, -1, ...Array(8).fill(0)] },
+        { forma_celulas: [] }, { forma_celulas: [{ dx: 3, dy: 0 }] }, { forma_celulas: [{ dx: 0, dy: 0 }, { dx: 0, dy: 0 }] }, { sockets_locais: [{ ...socket, dx: 2 }] }, { sockets_locais: [socket, socket] }, { sockets_locais: [{ ...socket, direcao: 'X' }] },
+        { tags_material: ['X'] }, { defeitos: ['X'] }, { linhagem: { ...first.peca.linhagem, hash_linhagem: 'x' } }, { linhagem: null }, { pecas_consumidas_resumo: [{}] },
+      ].map((change) => ({ stock: [{ ...first, peca: { ...first.peca, ...change } }] })),
     ];
+    for (const fine of [ready, { ...ready, joints: [joint('L10', 'O00')] }, { stock: [{ ...first, peca: { ...first.peca, atributos_base: Array(12).fill(0) } }] }])
+      expect((await fromText(await code({ ...game, ...fine }))).game).toEqual({ ...game, ...fine });
     for (const change of bad) await expect(fromText(await code({ ...game, ...change })), JSON.stringify(change)).rejects.toMatchObject({ code: 'CORRUPT' });
     await expect(fromText(await code(null))).rejects.toMatchObject({ code: 'CORRUPT' });
   });

@@ -1,14 +1,20 @@
-import { useEffect, useRef } from 'react';
-import { moveBlock, rotateBlock } from '../../engine/sim/worldState.ts';
+import { useEffect, useRef, useState } from 'react';
+import { PARTS } from '../../engine/content/parts.ts';
+import { lay } from '../../engine/sim/grid.ts';
+import { position, restock } from '../../engine/sim/worldState.ts';
 import type { GameState } from '../../engine/types/schema.ts';
 import { t } from '../../i18n/index.ts';
 import { type Scale, watchCanvas } from '../canvas/viewportScaler.ts';
-import { benchOrigin, BLOCK, cellAt, drawBench, type Point } from '../canvas/workbenchRenderer.ts';
-import { type Action, bindController, createController } from '../input/pointerController.ts';
+import { BENCH_W, BLOCK, drawScene, SHELF_COLS, slotCorner, type View } from '../canvas/workbenchRenderer.ts';
+import { createHands, type Host } from '../input/hands.ts';
+import { type Action, bindController, createController, type Tool } from '../input/pointerController.ts';
+import { type Anchor, Tag } from './Tag.tsx';
+
+const HOVER_MS = 350, SLOT = 36, SLOT_CSS = 44;
 
 interface Props {
   game: GameState | null;
-  /** Falso com o menu aberto: a bancada continua desenhada atrás, sem receber entrada. */
+  /** Falso com o menu aberto: a bancada não recebe entrada. */
   active: boolean;
   /** Recebe a mudança, e não o estado pronto: dois eventos podem chegar antes de a tela redesenhar. */
   onChange: (change: (g: GameState) => GameState) => void;
@@ -16,72 +22,141 @@ interface Props {
   onScale: (s: Scale) => void;
 }
 
-/** O canvas ocupa a tela inteira, por baixo do notch; só a barra respeita a área segura. */
+/** O canvas ocupa a tela inteira, por baixo do notch. O CSS decide onde ficam a bancada e a prateleira; aqui se mede e se desenha. */
 export function Bench(props: Props) {
   const { game, active } = props;
-  const canvas = useRef<HTMLCanvasElement>(null), bar = useRef<HTMLElement>(null), scale = useRef<Scale>(null);
-  const latest = useRef(props), draw = useRef(() => {});
-  latest.current = props;
+  const [tool, setTool] = useState<Tool>('hand'), [selected, setSelected] = useState<string | null>(null), [preview, setPreview] = useState<string | null>(null);
+  const [top, setTop] = useState(0), [holding, setHolding] = useState(false), [message, setMessage] = useState(''), [view, setView] = useState<View | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), bench = useRef<HTMLDivElement>(null), shelf = useRef<HTMLDivElement>(null);
+  const redraw = useRef(() => {}), turn = useRef(() => {});
+
+  /** Sempre uma linha vazia embaixo, para arrumar. */
+  const rows = view?.shelf.rows ?? 1, total = Math.floor(Math.max(0, ...(game?.stock.map((o) => o.slot) ?? [])) / SHELF_COLS) + 2, first = Math.min(top, Math.max(0, total - rows));
+  const scroll = (down: boolean) => setTop(Math.max(0, Math.min(total - rows, first + (down ? rows : -rows))));
+  const chosen = game?.stock.some((o) => o.peca.id === selected) ? selected : null;
+  const latest = useRef({ props, tool, first, chosen, scroll });
+  latest.current = { props, tool, first, chosen, scroll };
 
   useEffect(() => {
     const el = canvas.current!, ctx = el.getContext('2d', { alpha: false })!;
-    let grip: Point = { x: 0, y: 0 }, held: Point | null = null;
-    const origin = () => benchOrigin(scale.current!, ((bar.current?.getBoundingClientRect().bottom ?? 0) * devicePixelRatio) / scale.current!.k);
-    draw.current = () => scale.current && drawBench(ctx, scale.current, origin(), latest.current.game?.testBlock ?? null, held);
+    let scale: Scale | null = null, now: View | null = null, pan: number | null = null, frame = 0, hovered: string | undefined, hover: ReturnType<typeof setTimeout> | undefined;
+    const measure = () => {
+      if (!scale || !bench.current || !shelf.current) return;
+      const whole = el.getBoundingClientRect(), unit = (scale.k * whole.width) / el.width, b = bench.current.getBoundingClientRect(), s = shelf.current.getBoundingClientRect();
+      const slot = Math.max(SLOT, Math.ceil(SLOT_CSS / unit)), room = Math.min(0, Math.floor(b.width / unit) - BENCH_W);
+      pan = room ? Math.max(room, Math.min(0, pan ?? Math.round(room / 2))) : null; // não coube: começa no meio e rola arrastando o vazio
+      const next: View = {
+        w: scale.w, h: scale.h, unit, bench: { x: Math.floor(b.left / unit) + (pan ?? 0), y: Math.floor(b.top / unit) },
+        shelf: { x: Math.floor(s.left / unit + (s.width / unit - slot * SHELF_COLS) / 2), y: Math.floor(s.top / unit), slot, rows: Math.max(1, Math.floor(s.height / unit / slot)) },
+      };
+      if (JSON.stringify(next) !== JSON.stringify(now)) setView((now = next));
+    };
+    const host: Host = {
+      game: () => latest.current.props.game, view: () => now!, tool: () => latest.current.tool, top: () => latest.current.first, selected: () => latest.current.chosen,
+      change: (f) => latest.current.props.onChange(f), select: setSelected, setTool, scroll: (down) => latest.current.scroll(down), menu: () => latest.current.props.onMenu(), say: setMessage, holding: setHolding,
+      pan: (by) => { pan = (pan ?? 0) + by; measure(); },
+    };
+    const hands = createHands(host);
+    const draw = () => {
+      frame = 0;
+      if (!scale) return;
+      measure();
+      const time = performance.now(), { props: { game: g }, first: line, chosen: id } = latest.current;
+      if (now) drawScene(ctx, scale, now, { game: g, top: line, selected: id, ...hands.scene(time) });
+      if (now && g && hands.tick(time)) request();
+    };
+    const request = () => void (frame ||= requestAnimationFrame(draw));
+    const act = (a: Action) => {
+      const over = a.type === 'point' && latest.current.tool === 'hand' ? hands.pieceAt(a) : undefined;
+      if (over !== hovered || a.type !== 'point') {
+        clearTimeout(hover);
+        setPreview(null);
+        hovered = over;
+        if (over) hover = setTimeout(() => setPreview(over), HOVER_MS);
+      }
+      if (a.type === 'point') return;
+      hands.act(a);
+      request();
+    };
+    redraw.current = request;
+    turn.current = () => act({ type: 'rotate' });
+
     const stopWatching = watchCanvas(el, (s) => {
-      scale.current = s;
+      scale = s;
       // A barra e os botões crescem junto com o pixel de arte; em 4K sumiriam.
       document.documentElement.style.setProperty('--unit', `${s.k / devicePixelRatio}px`);
-      latest.current.onScale(s);
-      draw.current();
+      latest.current.props.onScale(s);
+      draw(); // já: mudar o tamanho apagou o canvas
     });
-
-    const act = (a: Action) => {
-      const { game: g, onChange, onMenu } = latest.current;
-      if (!g) return;
-      const o = origin(), b = g.testBlock;
-      if (a.type === 'menu') return onMenu();
-      if (a.type === 'rotate') return onChange(rotateBlock);
-      if (a.type === 'nudge') return onChange((now) => moveBlock(now, now.testBlock.x + a.x, now.testBlock.y + a.y));
-      if (a.type === 'grab') grip = { x: a.x - o.x - b.x * BLOCK, y: a.y - o.y - b.y * BLOCK };
-      held = a.type === 'cancel' ? null : { x: (a as Point).x - grip.x, y: (a as Point).y - grip.y };
-      if (a.type === 'drop') {
-        const c = cellAt(o, held!.x + BLOCK / 2, held!.y + BLOCK / 2); // a casa que estava acesa
-        held = null;
-        onChange((now) => moveBlock(now, c.x, c.y));
-      }
-      draw.current();
-    };
-    const hits = (x: number, y: number) => {
-      const c = cellAt(origin(), x, y), b = latest.current.game?.testBlock;
-      return c.x === b?.x && c.y === b.y;
-    };
+    if (!active) return stopWatching;
+    const places = new ResizeObserver(request);
+    places.observe(bench.current!);
+    places.observe(shelf.current!);
     const toLogical = (x: number, y: number) => {
-      const r = el.getBoundingClientRect(), { k } = scale.current!;
-      return { x: ((x - r.left) * el.width) / r.width / k, y: ((y - r.top) * el.height) / r.height / k };
+      const r = el.getBoundingClientRect(), unit = (scale!.k * r.width) / el.width;
+      return { x: (x - r.left) / unit, y: (y - r.top) / unit, unit };
     };
-    const unbind = active ? bindController(el, createController(act, hits), toLogical) : () => {};
-    return () => (stopWatching(), unbind());
-  }, [active]);
+    const unbind = bindController(el, createController(act, (x, y) => now !== null && hands.hits(x, y)), toLogical);
+    return () => (stopWatching(), places.disconnect(), unbind(), cancelAnimationFrame(frame), clearTimeout(hover));
+  }, [active, game?.id]);
 
-  useEffect(() => void draw.current(), [game, active]);
+  useEffect(() => redraw.current());
+  useEffect(() => (setTool('hand'), setSelected(null), setTop(0), setMessage('')), [game?.id]);
 
-  const rotate = () => props.onChange(rotateBlock);
+  const pick = (next: Tool) => setTool(tool === next ? 'hand' : next);
+  const missing = game && PARTS.some((id) => !game.stock.some((o) => o.peca.blueprint_id === id));
+  const shown = chosen ?? preview, anchor = shown && view && game && !holding ? anchorOf(game, view, first, shown) : null;
+  const hint = tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : t.game.hint;
   return (
     <>
-      <canvas ref={canvas} aria-hidden="true" />
+      <canvas ref={canvas} aria-hidden="true" style={{ cursor: tool === 'hand' ? undefined : 'crosshair' }} />
       {active && game && (
         <>
-          <header className="bar" ref={bar}>
-            <button onClick={props.onMenu}>{t.game.menu}</button>
-            <strong>{game.name}</strong>
-            <span>{t.common.day(game.day)}</span>
-          </header>
-          {/* pointerdown: com um dedo já na tela, o navegador não gera click para o segundo. detail 0 é teclado ou leitor de tela. */}
-          <button className="rotate" onPointerDown={(e) => e.button === 0 && rotate()} onClick={(e) => e.detail === 0 && rotate()}>{t.game.rotate}</button>
-          <p className="sr-only" role="status">{t.game.block(game.testBlock.x + 1, game.testBlock.y + 1, game.testBlock.turns)}</p>
+          <div className="hud">
+            <header className="bar">
+              <button onClick={props.onMenu}>{t.game.menu}</button>
+              <strong>{game.name}</strong>
+              <span>{t.common.day(game.day)}</span>
+            </header>
+            <div className="bench" ref={bench} />
+            <p className="status" role="status">{message || hint}</p>
+            <div className="tools">
+              <button aria-pressed={tool === 'torch'} aria-keyshortcuts="8" onClick={() => (pick('torch'), setMessage(''))}>{t.game.torch}</button>
+              <button aria-pressed={tool === 'patch'} aria-keyshortcuts="9" onClick={() => (pick('patch'), setMessage(''))}>{t.game.patch}</button>
+              {/* pointerdown: com um dedo já na tela, o navegador não gera click para o segundo. detail 0 é teclado ou leitor de tela. */}
+              {(holding || game.bench.some((b) => b.id === chosen)) && (
+                <button className="rotate" aria-label={t.game.rotate} aria-keyshortcuts="R" onPointerDown={(e) => e.button === 0 && turn.current()} onClick={(e) => e.detail === 0 && turn.current()}>⟳</button>
+              )}
+            </div>
+            <div className="side">
+              <div className="shelf" ref={shelf} />
+              <div className="pages">
+                {missing && !holding && !chosen && <button onClick={() => (props.onChange(restock), setMessage(t.game.restocked))}>{t.game.restock}</button>}
+                {total > rows && (
+                  <>
+                    <button aria-label={t.game.up} disabled={first === 0} onClick={() => scroll(false)}>▲</button>
+                    <span aria-label={t.game.page(Math.ceil(first / rows) + 1, Math.ceil(total / rows))}>{Math.ceil(first / rows) + 1}/{Math.ceil(total / rows)}</span>
+                    <button aria-label={t.game.down} disabled={first >= total - rows} onClick={() => scroll(true)}>▼</button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+          {anchor && <Tag key={shown} game={game} id={shown!} anchor={anchor} preview={!chosen} onAct={(f, text) => (props.onChange(f), setSelected(null), setMessage(text))} />}
         </>
       )}
     </>
   );
+}
+
+/** A peça na tela, em px CSS; null se a linha dela não está à vista. */
+function anchorOf(game: GameState, view: View, top: number, id: string): Anchor | null {
+  const { unit, bench, shelf } = view, scale = (x: number, y: number, w: number, h: number) => ({ x: x * unit, y: y * unit, w: w * unit, h: h * unit });
+  const placed = game.bench.find((b) => b.id === id);
+  if (placed) {
+    const { cells } = lay(position(game, placed)), z = cells.at(-1)!;
+    return scale(bench.x + placed.x * BLOCK, bench.y + placed.y * BLOCK, (z.x - placed.x + 1) * BLOCK, (z.y - placed.y + 1) * BLOCK);
+  }
+  const { slot } = game.stock.find((o) => o.peca.id === id)!, row = Math.floor(slot / SHELF_COLS) - top, at = slotCorner(view, top, slot);
+  return row >= 0 && row < shelf.rows ? scale(at.x, at.y, shelf.slot, shelf.slot) : null;
 }

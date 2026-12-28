@@ -21,6 +21,7 @@ function newBody({ parts, cells, joints }: Bench, who: readonly number[], attrs:
     forma_celulas: rectangle(w, h),
     sockets_locais: [socket('N', 0, 0, extra), socket('O', 0, 0, extra), socket('S', w - 1, h - 1, extra), socket('L', w - 1, h - 1, extra)],
     tags_material: [],
+    pecas_consumidas_resumo: from.slice(0, 6).map((p) => ({ nome: p.nome, origem_principal: p.linhagem.origens_dominantes[0].origem })),
     defeitos: [...from.flatMap((p) => p.defeitos), ...badJoints(joints.filter((l) => who.includes(l.i) && who.includes(l.j)))],
   };
 }
@@ -61,13 +62,15 @@ export function powerOn(m: Montagem, id: string): Resultado {
   if (wrong) throw new Error(wrong);
   const bench = prepare(m), s = simulate(bench), last = s.ticks.at(-1)!, vector = consolidate(last.states), melted = s.status === 'FALHA_FUSAO';
   const avaliacao = melted ? null : appraise(bench, s);
+  const reactions = (t: typeof last) => t.active.map((a) => ({ reacao_id: a.reaction.id, pecas_envolvidas_ids: a.group.map((i) => bench.parts[i].id) }));
   return {
     status_simulacao: s.status,
     ticks_ate_resolucao: s.ticks.length,
     instabilidade_final: s.instability,
     historico_instabilidade: [s.start, ...s.ticks.map((t) => t.instability)],
     vetor_resultante: vector,
-    reacoes_ativas: last.active.map((a) => ({ reacao_id: a.reaction.id, pecas_envolvidas_ids: a.group.map((i) => bench.parts[i].id) })),
+    reacoes_ativas: reactions(last),
+    historico_reacoes: s.ticks.map(reactions),
     falha: s.cause,
     avaliacao,
     peca: avaliacao ? bake(bench, s, vector, avaliacao, id) : fuse(bench, s, id),

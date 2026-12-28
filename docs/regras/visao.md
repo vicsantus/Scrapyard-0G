@@ -42,7 +42,7 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 27/12/2026 | Conflito entre dossiês: vale o especialista ([divergencias.md](divergencias.md)) |
 | 27/12/2026 | Etapa 1 fechada: valores do motor, das 24 peças e dos defeitos aprovados |
 | 27/12/2026 | Reação nova **R26, Fumaça em Órbita** |
-| 27/12/2026 | Bancada de **8×6 blocos** em todo aparelho; em pé, faixa da prateleira mais gaveta |
+| 27/12/2026 | Bancada de **8×6 blocos** em todo aparelho; em pé, faixa da prateleira mais gaveta (a gaveta saiu em 28/12) |
 | 27/12/2026 | Barra de 4 ferramentas: chave e polidor fixos, e um botão troca as outras duas |
 | 27/12/2026 | Peça fundida deixa instável a montagem que a usar |
 | 27/12/2026 | **Várias partidas**, cada uma com o nome da oficina; um save por partida, sem voltar a um ponto anterior |
@@ -50,6 +50,10 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 27/12/2026 | Instalado no Android, o jogo ocupa a **tela inteira** |
 | 27/12/2026 | Trocar de idioma **recarrega** a página |
 | 27/12/2026 | Testes em navegador com **Playwright** a cada push |
+| 28/12/2026 | Prateleira **sempre à vista**, 6 colunas em todo aparelho, sem gaveta (troca a faixa mais gaveta de 27/12) |
+| 28/12/2026 | Peça soldada se separa com **Arrancar**, que deixa marca dos dois lados |
+| 28/12/2026 | Criação estável mostra o laudo, e o jogador escolhe guardar ou desligar. Fusão não tem volta |
+| 28/12/2026 | Cordão de solda até 2 blocos, arame até 4 |
 
 ## Primeiro protótipo (só a bancada)
 

@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { en } from '../src/i18n/en.ts';
 import { pickLang } from '../src/i18n/index.ts';
+import { writeLevel } from '../src/i18n/names.ts';
 import { ptBR } from '../src/i18n/pt-BR.ts';
+import type { AtributoId } from '../src/engine/types/schema.ts';
 
 /** Todas as frases de um dicionário, com as funções chamadas com valores de exemplo. */
 function phrases(d: object, path = ''): [string, string][] {
@@ -31,6 +33,20 @@ describe('idiomas', () => {
     const reactions = rows.map((c) => [c[0], c[1]]), fused = rows.filter((c) => c[5].startsWith('ANOM_')).map((c) => [`fundida.${c[0]}`, c[3]]);
     expect([parts.length, reactions.length, fused.length]).toEqual([24, 26, 10]);
     for (const [id, name] of [...parts, ...reactions, ...fused]) expect(names[id], id).toBe(name);
+  });
+
+  it('os 6 objetos têm o nome do catálogo', () => {
+    const titles = readFileSync(join(import.meta.dirname, '../docs/regras/conteudo/catalogo-pecas.md'), 'utf8').matchAll(/^## (\d)\. (.+)$/gm);
+    expect(Object.fromEntries([...titles].map((m) => [m[1], m[2]]))).toEqual(ptBR.objects);
+  });
+
+  it('níveis dos atributos concordam com o nome, e o lado negativo tem nome próprio', () => {
+    const both = (a: AtributoId, v: number) => [writeLevel(a, v, 'pt-BR'), writeLevel(a, v, 'en')];
+    expect(both('temp', 75)).toEqual(['Temperatura alta', 'High temperature']);
+    expect(both('temp', -74)).toEqual(['Frio médio', 'Medium cold']);
+    expect([both('energia', -15), both('gravidade', -80)]).toEqual([['Dreno baixo', 'Low drain'], ['Empuxo alto', 'High lift']]);
+    expect([both('brilho', 40)[0], both('vibracao', 39)[0], both('vivo', 95)[0]]).toEqual(['Brilho médio', 'Vibração baixa', 'Vivo alto']);
+    expect(both('fedor', 14)).toEqual([null, null]);
   });
 
   it('começa pelo escolhido, depois pelo navegador, depois inglês', () => {
