@@ -1,14 +1,23 @@
+import { INSPECT, type Inspector } from '../../engine/types/schema.ts';
+
 /** Mouse, dedo e teclado viram a mesma lista de ações. Coordenadas em pixels lógicos. */
-export type Tool = 'hand' | 'torch' | 'patch';
+export type Tool = 'hand' | Inspector | 'wrench' | 'polish' | 'cutter' | 'pliers' | 'torch' | 'patch';
+/** Os dois lados da bancada: o objeto e a montagem. */
+export type Side = 'strip' | 'build';
+/** As teclas 1 a 9, que são também os lugares da barra. Só 8 e 9 mudam com o lado. */
+export const SLOTS: Record<Side, readonly Tool[]> = { strip: [...INSPECT, 'wrench', 'polish', 'cutter', 'pliers'], build: [...INSPECT, 'wrench', 'polish', 'torch', 'patch'] };
 interface At { x: number; y: number; touch: boolean; time: number }
 export type Action =
   /** `tap`: apertou e soltou sem sair do lugar. `hold`: apertou e esperou. `miss`: apertou onde não há nada. `point`: o mouse passou, sem apertar. */
   | ({ type: 'grab' | 'move' | 'drop' | 'tap' | 'hold' | 'miss' | 'point' } & At)
+  /** O instante em que apertou e o em que soltou, com ou sem arraste: é o que "Segurar" usa. */
+  | ({ type: 'press' | 'release' } & At)
   | { type: 'nudge'; x: number; y: number }
   | { type: 'wheel'; x: number; y: number; down: boolean }
-  | { type: 'tool'; tool: Tool }
-  /** `cancel`: o aparelho interrompeu o gesto. `escape`: foi a pessoa, com ou sem algo na mão. */
-  | { type: 'cancel' | 'escape' | 'rotate' };
+  /** De 1 a 9. */
+  | { type: 'slot'; slot: number }
+  /** `cancel`: o aparelho interrompeu o gesto. `escape`: foi a pessoa, com ou sem algo na mão. `power`: a alavanca. `flip`: vira a bancada. `tip`: troca a ponteira. */
+  | { type: 'cancel' | 'escape' | 'rotate' | 'power' | 'flip' | 'tip' };
 
 /** `slop`: quanto o ponteiro anda até o toque virar arraste. `time`: ms, no relógio de performance.now(). */
 export interface PointerInput extends At { pointerId: number; button: number; buttons: number; slop: number }
@@ -16,14 +25,13 @@ export interface KeyInput { key: string; repeat: boolean; typing: boolean; comma
 
 const LEFT = 1, RIGHT = 2;
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-const TOOLS: Record<string, Tool> = { 8: 'torch', 9: 'patch' };
 const WHEEL_REST_MS = 150, HOLD_MS = 350, SLOP = { touch: 8, mouse: 4 };
 
 /** O primeiro ponteiro que pega é o dono até soltar. `hits`: há algo para pegar neste ponto? */
 export function createController(emit: (a: Action) => void, hits: (x: number, y: number) => boolean) {
   let owner: number | null = null, buttons = 0, lastWheel = -Infinity, held = false, dragging = false, timer: ReturnType<typeof setTimeout> | undefined;
   let start: PointerInput;
-  const at = (type: 'grab' | 'move' | 'drop' | 'tap' | 'hold' | 'miss' | 'point', p: PointerInput) => emit({ type, x: p.x, y: p.y, touch: p.touch, time: p.time });
+  const at = (type: 'grab' | 'move' | 'drop' | 'tap' | 'hold' | 'miss' | 'point' | 'press' | 'release', p: PointerInput) => emit({ type, x: p.x, y: p.y, touch: p.touch, time: p.time });
   const free = () => (clearTimeout(timer), (owner = null));
   const drag = (time: number) => {
     if (dragging) return;
@@ -35,6 +43,7 @@ export function createController(emit: (a: Action) => void, hits: (x: number, y:
     free();
     if (dragging) at('drop', p);
     else if (!held) at('tap', start);
+    at('release', p);
   };
   return {
     down(p: PointerInput) {
@@ -42,6 +51,7 @@ export function createController(emit: (a: Action) => void, hits: (x: number, y:
       if (!hits(p.x, p.y)) return at('miss', p);
       [owner, buttons, start, dragging, held] = [p.pointerId, p.buttons, p, false, false];
       timer = setTimeout(() => ((held = true), at('hold', p)), HOLD_MS);
+      at('press', p);
     },
     /** Com um botão já apertado, os outros não geram pointerdown nem pointerup: chegam aqui, em `buttons`. */
     move(p: PointerInput) {
@@ -61,14 +71,14 @@ export function createController(emit: (a: Action) => void, hits: (x: number, y:
     cancel(pointerId: number) {
       if (pointerId !== owner) return;
       free();
-      if (dragging) emit({ type: 'cancel' });
+      emit({ type: 'cancel' });
     },
     /** O touchpad manda dezenas de eventos por gesto: só o primeiro de cada rajada conta. */
     wheel({ time, ...a }: { x: number; y: number; down: boolean; time: number }) {
       if (time - lastWheel >= WHEEL_REST_MS) emit({ type: 'wheel', ...a });
       lastWheel = time;
     },
-    /** Devolve se a tecla foi usada. `typing`: foco em campo de texto. `command`: Ctrl, Alt ou Cmd. */
+    /** Devolve se a tecla foi usada. `typing`: a tecla é do elemento com o foco. `command`: Ctrl, Alt ou Cmd. */
     key(e: KeyInput): boolean {
       if (e.typing || e.command) return false;
       const arrow = ARROWS[e.key];
@@ -76,7 +86,10 @@ export function createController(emit: (a: Action) => void, hits: (x: number, y:
         free();
         emit({ type: 'escape' });
       } else if (e.key.toLowerCase() === 'r' && !e.repeat) emit({ type: 'rotate' });
-      else if (TOOLS[e.key] && !e.repeat) emit({ type: 'tool', tool: TOOLS[e.key] });
+      else if (e.key === ' ' && !e.repeat) emit({ type: 'power' });
+      else if (e.key.toLowerCase() === 'm' && !e.repeat) emit({ type: 'flip' });
+      else if (e.key.toLowerCase() === 't' && !e.repeat) emit({ type: 'tip' });
+      else if (/^[1-9]$/.test(e.key) && !e.repeat) emit({ type: 'slot', slot: Number(e.key) });
       else if (arrow && owner === null) emit({ type: 'nudge', x: arrow[0], y: arrow[1] });
       else return false;
       return true;
@@ -105,7 +118,7 @@ export function bindController(canvas: HTMLCanvasElement, c: Controller, toLogic
   canvas.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   canvas.addEventListener('wheel', (e) => (e.preventDefault(), c.wheel({ ...toLogical(e.clientX, e.clientY), down: e.deltaY > 0, time: e.timeStamp })), { signal, passive: false });
   window.addEventListener('keydown', (e) => {
-    const typing = e.target instanceof HTMLElement && e.target.matches('input, textarea, select');
+    const typing = e.target instanceof HTMLElement && e.target.matches(e.key === ' ' ? 'input, textarea, select, button' : 'input, textarea, select');
     if (c.key({ key: e.key, repeat: e.repeat, typing, command: e.ctrlKey || e.metaKey || e.altKey })) e.preventDefault();
   }, { signal });
   return () => (stop.abort(), c.stop());

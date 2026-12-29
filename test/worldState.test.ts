@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PARTS } from '../src/engine/content/parts.ts';
 import { cyrb128, Sfc32Stream } from '../src/engine/rng/prng.ts';
 import { lay } from '../src/engine/sim/grid.ts';
-import { assembly, drop, group, join, keep, loose, newGame, pin, restock, shelve, snap, spin, switchOn, take, tear, untie } from '../src/engine/sim/worldState.ts';
+import { assembly, drop, group, join, keep, loose, newGame, pin, shelve, snap, spin, switchOn, take, tear, untie } from '../src/engine/sim/worldState.ts';
 import { seams, WELD } from '../src/engine/sim/weld.ts';
 import type { GameState, TipoAcabamento } from '../src/engine/types/schema.ts';
 import { isGameState } from '../src/persistence/migrations/validator.ts';
 import { stream } from '../tools/arrangements.ts';
+import { stocked } from './helpers.ts';
 
-const fresh = newGame('abc', 'Oficina 1', 12345);
+const fresh = stocked('abc', 'Oficina 1', 12345);
 const p = (n: number) => `p${n}`;
 /** Põe a peça de catálogo `n` na bancada, já girada. */
 function put(s: GameState, n: number, x: number, y: number, turns = 0): GameState {
@@ -34,15 +34,13 @@ function lantern(finish: TipoAcabamento = 'SOLDA_LIMPA') {
 
 describe('partida nova', () => {
   it('nasce no dia 1, com o sorteio do mundo pela chave v1|world|<semente>', () => {
+    const fresh = newGame('abc', 'Oficina 1', 12345);
     expect(fresh).toMatchObject({ id: 'abc', name: 'Oficina 1', worldSeed: 12345, day: 1, bench: [], joints: [] });
     expect(fresh.world).toEqual(Sfc32Stream.fromDomain('v1|world|12345').snapshot());
     expect(fresh.world).not.toEqual(cyrb128('v1|world|12345')); // já aquecido
   });
-  it('tem as 24 peças, uma por vaga', () => {
-    expect(fresh.stock.map((o) => o.peca.blueprint_id)).toEqual(PARTS);
-    expect(fresh.stock.map((o) => o.slot)).toEqual(PARTS.map((_, i) => i));
-    expect(fresh.nextId).toBe(25);
-  });
+  it('a prateleira começa vazia, e a Pistola espera na bancada', () =>
+    expect(newGame('abc', 'x', 1)).toMatchObject({ stock: [], nextId: 1, opened: 1, unlocked: 1, salvage: { object: 1, loose: [], out: [] } }));
 });
 
 describe('pôr, mover e girar', () => {
@@ -154,14 +152,6 @@ describe('prateleira', () => {
     const swapped = shelve(fresh, p(1), 4);
     expect([slot(swapped, 1), slot(swapped, 5)]).toEqual([4, 0]);
     expect(shelve(fresh, p(1), 0)).toBe(fresh);
-  });
-  it('repor devolve só o que falta do catálogo', () => {
-    expect(restock(fresh)).toBe(fresh);
-    const s = keep(lantern()), full = restock(s);
-    expect(full.stock).toHaveLength(25);
-    expect(new Set(full.stock.map((o) => o.peca.id)).size).toBe(25);
-    expect(new Set(full.stock.map((o) => o.slot)).size).toBe(25);
-    expect(full.stock.filter((o) => o.peca.blueprint_id === 'peca.11')).toHaveLength(1);
   });
 });
 

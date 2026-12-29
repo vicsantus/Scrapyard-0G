@@ -1,4 +1,4 @@
-import type { AtributoId, Avaliacao, ChavePeca, ConflitoId, DefectId, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, StatusSimulacao, TipoAcabamento } from '../engine/types/schema.ts';
+import type { AtributoId, Avaliacao, ChavePeca, ConflitoId, DefectId, FixadorKind, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, StatusSimulacao, TesouroId, Tip, TipoAcabamento, Why } from '../engine/types/schema.ts';
 
 /** O português é a referência: o tipo dele cobra no build a chave que faltar nos outros idiomas. */
 export const ptBR = {
@@ -31,8 +31,14 @@ export const ptBR = {
     up: 'Linhas de cima',
     down: 'Linhas de baixo',
     page: (page: number, pages: number) => `Prateleira ${page} de ${pages}`,
-    restock: 'Repor',
-    hint: 'Arraste uma peça da prateleira para a bancada.',
+    bolted: 'Junta: parafuso firme.',
+    boltHint: 'Gire o parafuso entre duas peças encostadas.',
+    wireNext: 'Agora toque no outro socket.',
+    power: 'Ligar',
+    looseParts: (names: string) => `Falta prender: ${names}.`,
+    /** Um tick com a alavanca puxada. */
+    running: (tick: number, instability: string, reactions: string) => `Tick ${tick} · instabilidade ${instability}${reactions && ` · ${reactions}`}`,
+    hint: 'Arraste peças da prateleira para a bancada.',
     torchHint: 'Siga a linha com a ponta, em ritmo firme.',
     patchHint: 'Toque na junta: fita. Puxe entre sockets: arame.',
     at: (name: string, col: number, row: number, turns: number) => `${name}: coluna ${col}, linha ${row}, ${['sem giro', 'girada 90°', 'girada 180°', 'girada 270°'][turns]}.`,
@@ -44,7 +50,6 @@ export const ptBR = {
     joined: (finish: string) => `Junta: ${finish}.`,
     untied: 'Fita ou arame fora, sem marca.',
     torn: (welds: number) => (welds ? `Arrancada: ${welds} ${welds === 1 ? 'solda desfeita deixou marca' : 'soldas desfeitas deixaram marca'}.` : 'Solta, sem marca.'),
-    restocked: 'As peças que faltavam voltaram à prateleira.',
   },
   tag: {
     from: (object: string, day: number) => `${object} · Dia ${day}`,
@@ -56,6 +61,64 @@ export const ptBR = {
     loosen: 'Soltar juntas',
     tear: (welds: number) => `Arrancar (${welds === 1 ? '1 solda deixa' : `${welds} soldas deixam`} marca)`,
   },
+  /** O lado Desmontar. */
+  strip: {
+    side: { strip: 'Desmontar', build: 'Montar' },
+    /** Em tela estreita. */
+    short: { strip: 'Desm.', build: 'Mont.' },
+    flip: (to: string) => `Virar a bancada: ${to}`,
+    inspect: 'Inspecionar',
+    tools: {
+      hand: 'Mão', thermo: 'Termômetro', geiger: 'Geiger', stetho: 'Estetoscópio', lens: 'Lupa', scale: 'Balança', wrench: 'Chave', polish: 'Polidor', cutter: 'Cortador', pliers: 'Pinça', torch: 'Maçarico', patch: 'Remendo',
+    },
+    tips: { hex: 'Ponteira sextavada', cross: 'Ponteira fenda-cruz', tri: 'Ponteira tri-lobada' } satisfies Record<Tip, string>,
+    hints: {
+      hand: 'Solte o que prende cada peça.',
+      thermo: 'Termômetro: passe sobre uma peça.', geiger: 'Geiger: passe sobre uma peça ou um fio.', stetho: 'Estetoscópio: passe sobre uma peça.', lens: 'Lupa: passe sobre uma peça.', scale: 'Balança: passe sobre uma peça.',
+      wrench: 'Chave: escolha a ponteira e gire.', polish: 'Polidor: esfregue até brilhar, e pare.', cutter: 'Cortador: siga a costura sem pressa.', pliers: 'Pinça: fios na ordem; núcleo só no frio.',
+    },
+    /** Tocou com a ferramenta errada. */
+    needs: {
+      screw: 'Parafuso: use a Chave.', valve: 'Válvula: use a Chave.', seam: 'Costura de solda: use o Cortador.', wire: 'Fio: use a Pinça.', pin: 'Pino: use a Pinça.', core: 'Núcleo: use a Pinça.', living: 'Peça viva: acalme com a mão.', crust: 'Crosta: use o Polidor.',
+    } satisfies Record<FixadorKind, string>,
+    stripped: 'Espanado: só sai com o Cortador.',
+    seamStart: 'Comece pela ponta da costura, ou de onde parou.',
+    wrongTip: 'Essa ponteira não encaixa. Insistir espana.',
+    valveMissed: 'Fora da faixa: a válvula voltou.',
+    toShelf: 'Leve para a prateleira.',
+    held: (name: string, what: string) => `${name} ainda está presa: ${what}.`,
+    count: {
+      screw: (n: number) => (n === 1 ? '1 parafuso' : `${n} parafusos`), valve: () => 'válvula', seam: () => 'costura', wire: (n: number) => (n === 1 ? '1 fio' : `${n} fios`), pin: (n: number) => (n === 1 ? '1 pino' : `${n} pinos`),
+      core: () => 'núcleo no encaixe', living: () => 'está agitada', crust: () => 'crosta',
+    } satisfies Record<FixadorKind, (n: number) => string>,
+    free: (name: string) => `${name} está solta.`,
+    done: { screw: 'Parafuso solto.', valve: 'Válvula aberta.', seam: 'Costura aberta.', wire: 'Fio solto.', pin: 'Pino solto.', core: 'Núcleo erguido.', living: 'Ela se acalmou.', crust: 'Crosta limpa.' } satisfies Record<FixadorKind, string>,
+    hurt: {
+      screw: 'Espanou! Agora só sai com o Cortador.', valve: 'A válvula empenou.', seam: 'O corte riscou a chapa.', core: 'O núcleo saiu quente e manchou.', living: 'Ela se feriu.', crust: 'Polido demais: riscou.',
+    } satisfies Record<Exclude<FixadorKind, 'wire' | 'pin'>, string>,
+    polished: 'A crosta saiu, e há algo embaixo.',
+    why: {
+      SCREW_FIRST: 'Ainda há um parafuso segurando.',
+      EARTH: 'Arco elétrico! Nos fios humanos, o terra sai por último.', AMBER: 'Arco elétrico! Nos fios alienígenas, o âmbar sai por último.', NERVE: 'Choque! O nervo que cintila sai por último.',
+      TRIGGER: 'O gatilho disparou! Ele sai primeiro: siga o fio, ou use o Geiger.', PINS: 'A placa escorregou! Solte os pinos em pares opostos.', HOT_BARREL: 'O cano ainda estava quente! Tire a célula antes.',
+      DRAIN: 'O pistão deu um coice! Corte o fio do dreno antes.', JET: 'Jato químico! Corte os fios antes da válvula.', AGITATED: 'Ela se feriu! Acalme antes.', PRESSURE: 'A pressão entortou o registro! Abra a válvula antes.', BARE_CORE: 'Sem o selo, o núcleo superaqueceu! Tire o núcleo antes.',
+    } satisfies Record<Why, string>,
+    finished: (object: string) => `${object}: desmontada por inteiro.`,
+    choose: 'O que desmontar agora?',
+    closed: 'Termine o anterior para liberar',
+    /** O que cada ferramenta lê quando não há nada para ler. */
+    nothing: 'nada',
+    live: 'este é o gatilho',
+    dead: 'sem corrente',
+  },
+  treasures: {
+    LIGA_RARA: 'Liga rara', IA_PRESA: 'IA presa', REPLICA: 'Réplica', CONTRABANDO: 'Contrabando', SIMBIONTE: 'Organismo simbiótico', BRASAO: 'Brasão dinástico',
+  } satisfies Record<TesouroId, string>,
+  /** O que a ferramenta achou, no instante em que confirma. */
+  found: {
+    LIGA_RARA: 'Há liga nobre sob a fuligem. Tire a crosta com o Polidor.', IA_PRESA: 'Alguém sussurra em código lá dentro. É uma IA.', REPLICA: 'Rebite torto, solda nova: é uma réplica.', CONTRABANDO: 'O peso não bate: há um fundo falso.',
+    SIMBIONTE: 'Um ponto quente se mexe lá dentro. Há outro organismo.', BRASAO: 'Há um relevo sob a crosta. Tire com o Polidor, sem riscar.',
+  } satisfies Record<TesouroId, string>,
   /** De onde vêm as peças: 1 a 4, 5 a 8 e assim por diante. */
   objects: { 1: 'Pistola de Plasma Velha "Faísca-7"', 2: 'Rádio Mudo de Socorro "Eco-9"', 3: 'Geladeira Orbital "Zero-K"', 4: 'Drone Agrícola "Semeador-B3"', 5: 'Motor Orgânico "Coração-de-Quilha"', 6: 'Cofre de Bordo Selado "Arca-IV"' } as Record<number, string>,
   materials: { BLINDADO: 'Blindada', ISOLANTE: 'Isolante' } satisfies Record<MaterialId, string>,
@@ -83,6 +146,9 @@ export const ptBR = {
   options: {
     title: 'Opções',
     language: 'Idioma',
+    controls: 'Controles',
+    hold: 'Segurar em vez de arrastar',
+    holdText: 'Segure no parafuso, na costura ou na junta, e o gesto anda sozinho: solte na hora certa. Para mover uma peça, toque nela e depois no lugar.',
     device: 'Este aparelho',
     installed: 'Instalado',
     persisted: 'Protegido da limpeza automática',
@@ -152,6 +218,11 @@ export const ptBR = {
     BAD_JOINT: 'Uma junta liga um socket que não existe ou já está em uso.',
   } satisfies Record<MontagemInvalida, string>,
   report: {
+    title: 'Laudo',
+    keep: 'Guardar como peça',
+    off: 'Desligar',
+    /** Quando uma linha do laudo não tem nada. */
+    none: 'nada',
     ticks: (n: number) => `${n} tick${n === 1 ? '' : 's'}`,
     instability: (n: string) => `instabilidade ${n}`,
     functions: 'Função',

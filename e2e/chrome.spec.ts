@@ -22,9 +22,7 @@ test('atualização: espera o clique, não troca se o save falhar, e recarrega u
   cpSync('dist', dist, { recursive: true });
   const server = await preview({ build: { outDir: dist }, preview: { port: 0 }, logLevel: 'silent' });
   try {
-    await page.goto(server.resolvedUrls!.local[0]);
-    await page.getByRole('button', { name: 'Novo jogo' }).click();
-    await page.getByRole('button', { name: 'Começar' }).click();
+    await startGame(page, undefined, server.resolvedUrls!.local[0]);
     await page.evaluate(() => navigator.serviceWorker.ready);
     const edit = (file: string, from: RegExp, to: string) => {
       const text = readFileSync(join(dist, file), 'utf8');
@@ -108,11 +106,27 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) {
     await touch('touchEnd');
     await expect(status(page)).toHaveText('Junta: solda limpa.');
 
-    for (const button of await page.locator('.hud button').all()) {
-      const r = (await button.boundingBox())!;
-      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(48);
-      expect(r.x >= 0 && r.y >= 0 && r.x + r.width <= width && r.y + r.height <= height, await button.innerText()).toBe(true);
-    }
+    // Nos dois lados, com o leque de inspeção e as ponteiras abertos: tudo com 48 px e dentro da tela, e nada por cima da bancada.
+    const check = async () => {
+      const bad = await page.evaluate(() => {
+        const bench = document.querySelector('.bench')!.getBoundingClientRect();
+        return [...document.querySelectorAll('.hud button')].map((e) => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => r.width).filter(({ e, r }) =>
+          Math.min(r.width, r.height) < 48 || r.x < 0 || r.y < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || (r.x < bench.right - 1 && r.right > bench.x + 1 && r.y < bench.bottom - 1 && r.bottom > bench.y + 1 && !e.closest('.chooser')),
+        ).map(({ e, r }) => `${e.getAttribute('aria-label') ?? e.textContent} ${[r.x, r.y, r.width, r.height].map(Math.round)}`);
+      });
+      expect(bad).toEqual([]);
+    };
+    await check();
+    await page.getByRole('button', { name: 'Inspecionar' }).tap();
+    await expect(page.getByRole('button', { name: 'Termômetro' })).toBeVisible();
+    await check();
+    await page.getByRole('button', { name: 'Termômetro' }).tap();
+    await expect(page.getByRole('button', { name: 'Termômetro' })).toBeHidden(); // escolheu, o leque fecha
+    await page.getByRole('button', { name: 'Virar a bancada: Desmontar' }).tap();
+    await page.getByRole('button', { name: /Pistola/ }).tap();
+    await page.getByRole('button', { name: 'Chave' }).tap();
+    await expect(page.getByRole('button', { name: 'Ponteira tri-lobada' })).toBeVisible();
+    await check();
     await context.close();
   });
 }

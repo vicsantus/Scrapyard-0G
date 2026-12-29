@@ -1,6 +1,6 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 (decisões e números), 2 (base do projeto) e 3 (motor) estão feitas; a próxima é a 4, a bancada.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 (decisões e números), 2 (base do projeto) e 3 (motor) estão feitas. A 4 (bancada) e a 5 (desmonte e arte) andam juntas: o código e a arte estão no jogo, e falta Victor jogar.
 
 ## Código
 
@@ -9,7 +9,9 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 - O motor entra por `powerOn` em `src/engine/sim/workbench.ts`. `test/oracle.test.ts` compara com `docs/etapas/etapa1/conferir.mjs`: mudou número, mude nos dois.
 - `src/` segue os módulos de `tecnico/arquitetura.md`. `test/purity.test.ts` reprova `engine/` impura e import proibido.
 - Mudou o formato do save: suba `SAVE_VERSION` e escreva o passo em `src/persistence/migrations/registry.ts`.
-- A bancada: ações da partida em `src/engine/sim/worldState.ts`, números da solda no topo de `weld.ts`, gestos em `src/ui/input/hands.ts`. O botão Repor é provisório e sai na etapa 5.
+- Lado Montar: ações da partida em `src/engine/sim/worldState.ts`, números da solda no topo de `weld.ts`, gestos em `src/ui/input/hands.ts`.
+- Lado Desmontar: os 6 objetos em `src/engine/content/objects.ts`, ações em `src/engine/sim/salvage.ts`, números dos gestos no topo de `work.ts`, gestos em `src/ui/input/strip.ts`.
+- Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
 
 ## Como ler (economize contexto)
 
@@ -30,6 +32,7 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Nomes das criações (português) | `motor/nomes.md` | 2.9k |
 | Tipos e campos: Peca, Montagem, Avaliacao | `motor/dados.md` | 3.1k |
 | Micro-interações, ferramentas, defeitos, gestos, acessibilidade | `bancada/oficio.md` | 3.8k |
+| Desmonte: números dos gestos, fixadores dos 6 objetos, tesouros do protótipo | `bancada/desmonte.md` | 2.3k |
 | Tesouros, dilemas éticos, prateleira | `bancada/tesouros-estoque.md` | 2.2k |
 | Grade, rotação, camadas, cicatrizes, paleta | `bancada/pixel-art.md` | 1.1k |
 | Como cada atributo aparece e soa; o que cada ferramenta mede | `bancada/sinais-atributos.md` | 2.4k |

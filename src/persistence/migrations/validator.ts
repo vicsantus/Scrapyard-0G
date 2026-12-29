@@ -1,6 +1,6 @@
 import {
-  ANOMALIES, BENCH, CHANNELS, type Conexao, DEFECTS, DIRECTIONS, FAILURE_IDS, FINISHES, type GameState, type LinhagemComprimida, MATERIALS, MODIFIERS, NAME_MAX, type NomeRef, NUCLEI, ORIGINS, type Owned,
-  PART_IDS, type PecaFundida, type Placed, PREFIXES, SCARS, SCHOOLS, SUFFIXES,
+  ANOMALIES, BENCH, CHANNELS, type Conexao, DEFECTS, DIRECTIONS, FAILURE_IDS, FINISHES, FIXADOR_IDS, type GameState, type LinhagemComprimida, MATERIALS, MODIFIERS, NAME_MAX, type NomeRef, NUCLEI, OBJECT_IDS, ORIGINS, type Owned,
+  PART_IDS, partsOf, type PecaFundida, type Placed, PREFIXES, type Salvage, SCARS, SCHOOLS, SUFFIXES, TREASURES,
 } from '../../engine/types/schema.ts';
 
 /** O que chega de fora: os campos existem para o editor, mas nenhum tipo está garantido. */
@@ -37,6 +37,7 @@ function isPart(x: Raw<PecaFundida>): boolean {
     list(x.sockets_locais, 1, 12, (s) => typeof s?.socket_id === 'string' && x.forma_celulas.some((c: any) => cell(c) === cell(s)) && one(DIRECTIONS, s.direcao) && list(s.canais_suportados, 0, 4, (c) => one(CHANNELS, c))) &&
     unique(x.sockets_locais.map((s: any) => s.socket_id)) &&
     list(x.tags_material, 0, 2, (t) => one(MATERIALS, t)) && list(x.defeitos, 0, 10_000, (d) => one(DEFECTS, d)) && isLineage(x.linhagem) &&
+    (x.tesouro === undefined || (one(TREASURES, x.tesouro?.id) && typeof x.tesouro.revelado === 'boolean')) &&
     (x.pecas_consumidas_resumo === undefined || list(x.pecas_consumidas_resumo, 1, 6, (r) => isName(r?.nome) && one(ORIGINS, r.origem_principal))) &&
     (!fused || (one(FAILURE_IDS, x.reacao_falha_origem) && one(ANOMALIES, x.tag_anomalia) && real(x.volatilidade, 0, 100) && one(SCARS, x.cicatriz_visual_tipo)))
   );
@@ -56,6 +57,18 @@ function isWorkshop(s: Raw<GameState>): boolean {
   );
 }
 
+/** Fixador e peça são do objeto aberto, e nada aparece duas vezes. Com as 4 peças fora, o objeto já não existe. */
+function isSalvage(x: Raw<Salvage>, unlocked: number): boolean {
+  if (x === null) return true;
+  if (!OBJECT_IDS.includes(x?.object) || x!.object > unlocked) return false;
+  const parts: readonly string[] = partsOf(x!.object), mine = (id: unknown) => one(FIXADOR_IDS, id) && parts.includes(`peca.${(id as string).slice(0, 2)}`);
+  return (
+    list(x!.loose, 0, FIXADOR_IDS.length, mine) && list(x!.stripped, 0, FIXADOR_IDS.length, mine) && unique([...x!.loose, ...x!.stripped]) &&
+    list(x!.out, 0, 3, (id) => parts.includes(id)) && unique(x!.out) &&
+    list(x!.marks, 0, FIXADOR_IDS.length + 1, (m) => parts.includes(m?.part) && one(DEFECTS, m.defect)) && typeof x!.found === 'boolean' && typeof x!.polished === 'boolean'
+  );
+}
+
 export function isGameState(x: unknown): x is GameState {
   if (typeof x !== 'object' || x === null) return false;
   const s = x as Record<keyof GameState, any>;
@@ -64,6 +77,6 @@ export function isGameState(x: unknown): x is GameState {
     typeof s.name === 'string' && s.name.trim() !== '' && s.name.length <= NAME_MAX &&
     int(s.worldSeed, 0, U32) &&
     list(s.world, 4, 4, (v) => int(v, 0, U32)) &&
-    int(s.day, 1) && isWorkshop(s)
+    int(s.day, 1) && isWorkshop(s) && int(s.opened, 0) && OBJECT_IDS.includes(s.unlocked) && isSalvage(s.salvage, s.unlocked)
   );
 }

@@ -1,6 +1,6 @@
 # Ofício manual na bancada
 
-As 8 micro-interações, as ferramentas e as regras de entrada. O sentimento buscado é dominar um ofício: quem é bom lê a peça antes de agir, não clica mais rápido.
+As 8 micro-interações, as ferramentas e as regras de entrada. Os números do desmonte, os fixadores de cada objeto e os tesouros estão em [desmonte.md](desmonte.md). O sentimento buscado é dominar um ofício: quem é bom lê a peça antes de agir, não clica mais rápido.
 
 ## Regras gerais
 
@@ -37,14 +37,16 @@ Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e
 | Tecla | Modo Desmontar | Modo Montar |
 |---|---|---|
 | `6` | Chave: parafusos e válvulas | Chave: une peças com parafuso |
-| `7` | Polidor | Polidor |
+| `7` | Polidor | apagado: não há crosta fora do objeto |
 | `8` | Cortador de solda | Maçarico |
 | `9` | Pinça: fios e núcleo | Remendo: fita ou arame, sempre `GAMBIARRA` |
 
-- `1` a `5` escolhem a ferramenta de inspeção.
+- `1` a `5` escolhem a ferramenta de inspeção. No celular, um leque com as 5, que fecha ao escolher. Pairar, tocar ou deslizar sobre a peça mostra o número exato, no objeto, na bancada e na prateleira.
+- `M` também vira a bancada: de um lado o objeto, do outro a montagem. Não vira durante um gesto, a alavanca ou o laudo.
+- `T` troca a ponteira da Chave. `Espaço` puxa a alavanca, só em Montar e sem o foco num botão.
 - **Sem ferramenta, a mão** pega, move, gira, encaixa, solta e acalma peça viva. `Esc` ou tocar na ferramenta ativa volta à mão.
 - `Esc`, nesta ordem: devolve a peça, encerra a solda ou o arame, fecha o laudo, volta à mão, fecha a etiqueta, abre o menu.
-- Na junta, maçarico e chave bem usados dão `SOLDA_LIMPA`; mal usados, `SOLDA_TORTA` e `PARAFUSO_ESPANADO`.
+- Na junta, maçarico e chave bem usados dão `SOLDA_LIMPA`; mal usados, `SOLDA_TORTA` e `PARAFUSO_ESPANADO`. A chave só une sockets encostados, com qualquer ponteira, no gesto do parafuso.
 
 ## Juntas
 

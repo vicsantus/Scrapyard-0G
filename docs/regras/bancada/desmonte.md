@@ -1,0 +1,66 @@
+# Desmonte: gestos, objetos e tesouros
+
+Como as 24 peças saem dos 6 objetos. Aprovado na etapa 5. Os números dos gestos não existem em nenhuma fonte: são palpite até serem jogados, e ficam no topo de `src/engine/sim/work.ts`. O sentimento buscado e os upgrades estão em [oficio.md](oficio.md).
+
+## Como funciona
+
+- O objeto ocupa o lado **Desmontar** da bancada, nos 8×6 blocos. `M` vira para o lado **Montar**. Cada lado fica como estava.
+- As 4 peças ficam no chassi, presas por **fixadores**. Peça com todos soltos sai para a prateleira.
+- Depois das quatro, a bancada mostra os 6 objetos para escolher. A partida começa na Pistola; terminar um libera o próximo; o liberado volta sem limite.
+- A peça nasce ao sair, já com os defeitos que ganhou.
+
+## Gestos
+
+Todo gesto tem **avanço** e **tensão**, de 0 a 100. A agulha fica vermelha em 60; em 100 o erro acontece e fica na peça. No máximo 1 erro por fixador.
+
+| Gesto | Como | O que sobe a tensão | Erro | Com "Segurar" |
+|---|---|---|---|---|
+| Parafuso (`6`) | 2 voltas, em círculo ou na vertical (1 volta = 64 px) | acima de 2 voltas/s; sentido errado; ponteira errada | `PARAFUSO_ESPANADO`; a cabeça só sai com um corte de 0.5 bloco | gira sozinho; soltar ao terminar |
+| Corte (`8`) | seguir a costura | acima de 2 blocos/s; sair mais de 0.2 bloco da linha (0.12 com cano atrás) | `RISCO_CORTE` | anda a 1 bloco/s; soltar no fim |
+| Fios e pinos (`9`) | tocar em cada um, na ordem | não há: a ordem errada já é o erro | `PONTA_CHAMUSCADA`; nos pinos, `RISCO_CORTE` | igual |
+| Válvula (`6`) | girar até a faixa certa (10% do curso; 6% no Cofre) e manter 0.8 s | forçar o batente | `VALVULA_EMPENADA` | a agulha sobe; soltar na faixa |
+| Núcleo (`9`) | erguer 1.5 bloco só no frio. Ciclo de 4 s: 2.2 frio, 0.4 aviso, 1.4 quente. Parado no quente não queima | mover quente; sair do trilho de 1 bloco | `MANCHA_TEMPERA` | sobe a 0.9 bloco/s; soltar no aviso |
+| Peça viva (mão) | afagar 2.5 blocos, de 0.5 a 1.5 bloco/s | esfregar depressa; puxar agitada | `CICATRIZ_NECROSADA` | segurar até acalmar |
+| Polir (`7`) | 2 passadas limpam; pronto com 90% limpo | 6 passadas no mesmo ponto, em mais de 20% da área | `RISCO_LIXA` | soltar quando brilhar |
+
+- **Ponteiras:** sextavada, fenda-cruz e tri-lobada, em 3 botões com a Chave na mão, ou tecla `T`. A tri-lobada solta no sentido do relógio; as outras, ao contrário.
+- **Fios:** humano, terra (preto tracejado) por último. Alienígena, âmbar por último. Orgânico, nervo cintilante por último. Pirata, a cor mente: o fio-gatilho sai primeiro, e quem o acha é o trajeto ou o Geiger. Todo fio tem listra e símbolo além da cor.
+- **Pinos da Placa:** em pares opostos na diagonal.
+- **Polir:** duas passadas no mesmo ponto só contam separadas com 0.25 s entre elas. Sem isso, o vai e vem natural da mão riscaria sempre.
+- **Girar:** pegando na cabeça, deslizar na vertical (subir é contra o relógio); pegando em volta dela, em círculo.
+- **Interrupção** do aparelho não causa erro: o fixador volta ao começo.
+- A linha de leitura explica cada erro. É assim que se aprende a regra.
+- **"Segurar em vez de arrastar"** é uma opção do aparelho (`localStorage`, `scrapyard-0g:hold`). Vale também para a solda (soltar antes de 95% sai torta) e para mover peças: toca nela, toca no destino.
+
+## Os 6 objetos
+
+`→` trava: antes da hora nada acontece, e a tela diz o que falta. `⚠` deixa fazer antes, e causa o erro. Sai da coluna "Risco no desmonte" do [catálogo](../conteudo/catalogo-pecas.md).
+
+| Objeto | Fixadores por peça |
+|---|---|
+| 1 Pistola | **2 Célula:** tri-lobado → núcleo · **1 Cano:** costura, depois de tirar a Célula, que o aquece (⚠ `RISCO_CORTE`) · **3 Empunhadura:** sextavado e fenda-cruz, este meio espanado (começa com tensão 40) · **4 Bobina:** 3 fios humanos |
+| 2 Rádio | **5 Antena:** sextavado e fenda-cruz · **6 Válvula de Áudio:** válvula · **7 Caixa-Preta:** 3 fios alienígenas · **8 Carcaça:** costura torta |
+| 3 Geladeira | **9 Serpentina:** costura com cano atrás · **10 Compressor:** fio do dreno, depois 2 sextavados (⚠ `RISCO_LIXA`) · **11 Estabilizador:** tri-lobado · **12 Bandeja:** viva |
+| 4 Drone | **13 Rotor:** 2 sextavados · **14 Lâmpada:** tri-lobado · **15 Bulbo:** viva · **16 Tanque:** 3 fios piratas, depois válvula (⚠ `RISCO_CORTE`) |
+| 5 Motor | **17 Ventrículo:** viva, depois núcleo (⚠ `CICATRIZ_NECROSADA`) · **18 Glândula:** viva, depois 3 nervos (⚠ `CICATRIZ_NECROSADA`) · **19 Brânquia:** crosta para polir · **20 Válvula de Alívio:** válvula, depois costura (⚠ `VALVULA_EMPENADA`) |
+| 6 Cofre | **23 Núcleo:** núcleo · **24 Selo:** tri-lobado, depois de tirar o Núcleo (⚠ `MANCHA_TEMPERA` no Núcleo) · **22 Fechadura:** válvula fina · **21 Placa:** 4 pinos |
+
+O efeito de cada defeito está em [oficio.md](oficio.md). Dois casos do catálogo: a Lâmpada com o parafuso espanado perde 30% do Brilho (95 vira 67), e a Placa com um pino fora de ordem ganha 10 de Radiação (65 vira 75, já faixa alta).
+
+## Tesouros do protótipo
+
+Um por objeto, na regra 2+1 de [tesouros-estoque.md](tesouros-estoque.md). Só conta se for confirmado **antes de tirar a peça** e se ela sair **sem defeito novo**. No Cano e na Placa também é preciso polir a crosta, antes ou depois de confirmar; ela não prende a peça.
+
+| Objeto | Peça | `TesouroId` | Pistas na tela | Confirma | Valor-base |
+|---|---|---|---|---|---|
+| 1 | Cano | `LIGA_RARA` | pixel dourado na quina; pintura fosca | Lupa ou Balança | 60 → 90 |
+| 2 | Caixa-Preta | `IA_PRESA` | LED em código; calor leve com tudo desligado | Estetoscópio ou Geiger | 120 → 180 |
+| 3 | Compressor | `REPLICA` (pegadinha) | brilho novo demais; névoa de solvente | Lupa ou Balança | 50 → 25 |
+| 4 | Tanque | `CONTRABANDO` | parafuso de outra escola; base torta | Balança ou Estetoscópio | 35 → 53 |
+| 5 | Glândula | `SIMBIONTE` | gotas; tremor irregular | Estetoscópio ou Termômetro | 120 → 180 |
+| 6 | Placa | `BRASAO` | relevo sob a crosta; quina turquesa | Lupa ou Balança | 130 → 195 |
+
+- Tesouro vale 1.5 × o valor-base, arredondado: o save só aceita valor inteiro.
+- **A réplica vale metade sempre.** A ferramenta só revela, senão compensaria não olhar. Quem não olhou descobre no laudo.
+- **A confirmação é um aviso, não um número.** A agulha treme e a linha de leitura diz o que foi achado. O número mostrado é o verdadeiro, e em 6 das 12 combinações ele é zero.
+- Os outros 18 tesouros do catálogo ficam para depois do protótipo.

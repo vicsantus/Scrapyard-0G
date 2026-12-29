@@ -14,7 +14,19 @@ Especificação visual das peças. O dossiê 2 escreve para Godot/Unity; aqui es
 - Peças giram em passos de **90°**. Nada de rotação livre em tempo real.
 - Só peças alongadas (canos, antenas, hastes) têm versão de **45° pré-desenhada** no build (cleanEdge + retoque à mão).
 - A liberdade vem das **conexões procedurais** entre sockets, mesmo desalinhados: cabos Verlet de 8 a 16 segmentos desenhados com Bresenham/DDA, braçadeiras, fita e cordão de solda, tudo na grade.
-- **Contorno externo único de 1 px** em volta da engenhoca inteira, sem contornos internos duplicados.
+- **Contorno:** cada desenho traz o seu, de 1 px, com 2 px de margem. Entre peças encostadas a margem é vencida pelas tomadas, que vão do corpo até a borda do bloco, e pela solda, que cobre a junta. Peça escolhida, acesa ou solta ganha um contorno de 2 px na silhueta.
+
+## Ângulo e formato (etapa 5)
+
+- **Visto reto, de cima.** A [referência](../../pesquisa/figuras/doc2-cinco-escolas.png) é inclinada, e uma peça inclinada girada 90° fica de cabeça para baixo. Valem dela as cores, o sombreado e o desgaste.
+- Um PNG por peça (32×32 por bloco) e um por chassi (até 256×192), em `src/ui/canvas/art/`. O objeto é o chassi com os sprites das peças por cima, então tirar uma peça mostra o interior.
+- Na carga, o PNG vira uma matriz de índices da paleta. Dela saem a troca de cor, o contorno único e a miniatura da prateleira.
+- **Criação guardada:** chapa na cor da escola com as peças usadas em miniatura; criação dentro de criação vira um ícone padrão. **Peça fundida:** o mesmo, com a cicatriz por cima: uma rachadura, com uma cor para cada um dos 5 tipos.
+- **Tomadas:** energia são dois pinos dourados; fluido, um cano azul largo; comum, um engate de aço. Aparecem na prateleira e no lado Montar; no chassi, não.
+- **Prateleira:** a peça de 1 bloco aparece no tamanho natural; as outras encolhem até 32 px. Criação vira sempre uma chapa de 32 px.
+- **O jogo soma ao desenho**, sem gravar nada: geada nas bordas (Temperatura de -15 para baixo, mais forte em -40 e em -75), uma marca por defeito e a cor que pulsa a partir de 40 (brasa, ciano ou carne), 2 vezes por segundo.
+- **Fogo** sai de onde o desenho está em brasa (`#ff6a3a`); sem brasa, da borda de cima.
+- Com "reduzir movimento" ligado no aparelho, o tremor vira ícone e a fumaça fica parada.
 
 ## As 6 camadas de cada peça
 
@@ -29,6 +41,8 @@ Imagem de referência: [doc2-seis-camadas-da-peca.png](../../pesquisa/figuras/do
 
 ## Cicatrizes: o que se salva
 
+**No protótipo, nada:** a peça guarda só a lista de defeitos, e o lugar de cada marca é calculado, sempre o mesmo. O que segue é da pesquisa, para se um dia a marca precisar ficar onde a mão errou.
+
 - Até **12 marcas × 12 bytes** por peça: tipo, x, y, rotação, escala, semente, intensidade. 200 peças = 28.1 KB (contra 3.12 MB como texturas 64×64).
 - A textura é montada sob demanda só para as ~30 peças visíveis (120 KB em 32×32, 270 KB em 48×48) e refeita só quando surge uma marca nova.
 - Máscaras de polimento de 200 peças em 48×48: até 450 KB.
@@ -37,7 +51,8 @@ Imagem de referência: [doc2-seis-camadas-da-peca.png](../../pesquisa/figuras/do
 
 - Brilho, calor e radiação em **bandas duras** (85%, 60%, 35% em direção à cor emissora) ou dithering ordenado. Nunca halo suave.
 - Acima de Temperatura +65: heat haze deslocando o fundo em múltiplos de 1 px. Abaixo de -40: cristais azulados na borda.
-- Color cycling: anéis de 4 a 6 cores.
+- Color cycling: anéis de 6 passos, 12 por segundo. Nunca mais de 2 clarões por segundo: o limite de segurança para epilepsia é 3.
+- **Fogo, fumaça, vapor, névoa fria e nuvem de fedor são simulados** ("Stable Fluids", Jos Stam, 1999): grade de 64×48 casas sobre a bancada, 22 passos por segundo, as peças como obstáculo, cortada em faixas duras de cor. O valor do atributo decide quanto a peça solta. Só enfeite: não muda número nem save. No código: `src/ui/canvas/fluid.ts`.
 - Partículas: gotas e poça (Umidade), vapor em espiral (Calor + Umidade), faísca angular de 2–3 px (Energia), poeira de 1 px orbitando ou caindo em arco (Gravidade), névoa verde com moscas de 1 px (Fedor), contração de 1 px (Vivo).
 
 ## Paleta
@@ -47,6 +62,19 @@ Imagem de referência: [doc2-seis-camadas-da-peca.png](../../pesquisa/figuras/do
 - 6 a 10 cores por peça; teto 15 + transparência.
 - Bancada 60-30-10: 60% neutro, 30% peças e ferramentas, 10% acento saturado só para propriedade ativa, faísca e pista.
 - Todo sprite é revisado em escala de cinza e em miniatura (~230 px de largura de tela).
+
+As 32 cores (etapa 5; a pesquisa não trazia nenhuma em número). No código: `src/ui/canvas/palette.ts`.
+
+| Rampa | Do escuro ao claro |
+|---|---|
+| Tinta e aço | `#0d1117` `#1b2430` `#2e3c4e` `#4a5d73` `#7890a8` `#aebfce` `#eef5fa` |
+| Ferrugem | `#3a1f1a` `#7a3b24` `#c0623a` `#eb9a5a` |
+| Bronze e ouro | `#6e4a1a` `#b3802b` `#ffc93d` `#fff0b0` |
+| Brasa | `#6e1a2a` `#c6322f` `#ff6a3a` |
+| Musgo | `#1f3a2b` `#3f6b38` `#6fa84a` `#c3e46a` |
+| Ciano | `#173a5c` `#2577b5` `#4cc3f0` `#bdf3ff` |
+| Violeta | `#3a2a5e` `#7c52c8` `#cfa6ff` |
+| Turquesa e carne | `#1c665f` `#4fc3a4` · `#c9577f` |
 
 ## O que não usar
 

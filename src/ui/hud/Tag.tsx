@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { extract, free, inside } from '../../engine/sim/salvage.ts';
 import { pin, shelve, tear } from '../../engine/sim/worldState.ts';
-import { ATTRS, type GameState } from '../../engine/types/schema.ts';
+import { ATTRS, type GameState, type PartId } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { writeLevel, writeName } from '../../i18n/names.ts';
+import { heldBy } from '../input/strip.ts';
 
 /** Onde a peça está na tela, em px CSS. */
 export interface Anchor { x: number; y: number; w: number; h: number }
@@ -16,13 +18,13 @@ interface Props {
   onAct: (change: (g: GameState) => GameState, text: string) => void;
 }
 
-/** A etiqueta de barbante. Por enquanto é a única leitura dos atributos: as ferramentas são da etapa 5, e a arte, da 6. */
+/** A etiqueta de barbante. Peça ainda no objeto não está em `stock`: lê a que nasceria agora. */
 export function Tag({ game, id, anchor: a, preview, onAct }: Props) {
   const box = useRef<HTMLElement>(null), [at, setAt] = useState({ left: 0, top: 0 });
-  const { peca, day, pinned } = game.stock.find((o) => o.peca.id === id)!, name = writeName(peca.nome, lang), parts = peca.pecas_consumidas_resumo;
+  const owned = game.stock.find((o) => o.peca.id === id), part = id as PartId, peca = owned?.peca ?? inside(game, part), day = owned?.day ?? game.day, pinned = owned?.pinned ?? false, name = writeName(peca.nome, lang), parts = peca.pecas_consumidas_resumo;
   const joints = game.joints.filter((c) => c.peca_a_id === id || c.peca_b_id === id), welds = joints.filter((c) => c.tipo_acabamento !== 'GAMBIARRA').length, onBench = game.bench.some((b) => b.id === id);
   const levels = ATTRS.flatMap((attr, i) => writeLevel(attr, peca.atributos_base[i], lang) ?? []);
-  const notes = [...peca.tags_material.map((m) => t.materials[m]), ...(peca.eh_fundida ? [t.tag.unstable] : []), ...[...new Set(peca.defeitos)].map((d) => { const n = peca.defeitos.filter((x) => x === d).length; return t.defects[d] + (n > 1 ? ` ×${n}` : ''); })];
+  const notes = [...(peca.tesouro?.revelado ? [t.treasures[peca.tesouro.id]] : []), ...peca.tags_material.map((m) => t.materials[m]), ...(peca.eh_fundida ? [t.tag.unstable] : []), ...[...new Set(peca.defeitos)].map((d) => { const n = peca.defeitos.filter((x) => x === d).length; return t.defects[d] + (n > 1 ? ` ×${n}` : ''); })];
 
   // Do lado que couber, sem tapar a peça; se nenhum couber, encosta na borda.
   useLayoutEffect(() => {
@@ -38,7 +40,9 @@ export function Tag({ game, id, anchor: a, preview, onAct }: Props) {
       <span className="muted">{parts ? t.tag.madeOf(parts.map((p) => writeName(p.nome, lang)).join(', '), day) : t.tag.from(t.objects[Math.ceil(Number(peca.blueprint_id.slice(5)) / 4)], day)}</span>
       <span>{levels.join(', ')}</span>
       {notes.length > 0 && <span className="muted">{notes.join(', ')}</span>}
-      {preview ? null : !onBench ? (
+      {preview ? null : !owned ? (
+        free(game, part) ? <button onClick={() => onAct((g) => extract(g, part), game.salvage!.out.length === 3 ? t.strip.finished(t.objects[game.salvage!.object]) : t.game.shelved(name))}>{t.tag.shelve}</button> : <span className="muted">{heldBy(game, part)}</span>
+      ) : !onBench ? (
         <button onClick={() => onAct((g) => pin(g, id), pinned ? t.game.unpinned(name) : t.game.pinned(name))}>{pinned ? t.tag.unpin : t.tag.pin}</button>
       ) : joints.length ? (
         <button className={welds ? 'danger' : undefined} onClick={() => onAct((g) => tear(g, id), t.game.torn(welds))}>{welds ? t.tag.tear(welds) : t.tag.loosen}</button>

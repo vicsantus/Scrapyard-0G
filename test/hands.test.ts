@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { drop, join, newGame, take } from '../src/engine/sim/worldState.ts';
+import { drop, join, take } from '../src/engine/sim/worldState.ts';
 import type { GameState, TipoAcabamento } from '../src/engine/types/schema.ts';
 import { t } from '../src/i18n/index.ts';
 import { slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
 import { createHands, type Host } from '../src/ui/input/hands.ts';
-import type { Action, Tool } from '../src/ui/input/pointerController.ts';
+import type { Action, Side, Tool } from '../src/ui/input/pointerController.ts';
+import { stocked } from './helpers.ts';
 
 const view: View = { w: 600, h: 270, unit: 4 / 3, bench: { x: 100, y: 40 }, shelf: { x: 370, y: 40, slot: 36, rows: 4 } };
-let game: GameState, tool: Tool, selected: string | null, said: string, menus: number, scrolled: number, panned: number, holding: boolean, now: number;
+let side: Side, steady: boolean, game: GameState, tool: Tool, selected: string | null, said: string, menus: number, scrolled: number, panned: number, holding: boolean, now: number;
 let hands: ReturnType<typeof createHands>;
 beforeEach(() => {
-  [game, tool, selected, said, menus, scrolled, panned, holding, now] = [newGame('g', 'x', 1), 'hand', null, '', 0, 0, 0, false, 0];
+  [game, tool, selected, said, menus, scrolled, panned, holding, now] = [stocked('g', 'x', 1), 'hand', null, '', 0, 0, 0, false, 0];
+  [side, steady] = ['build', false];
   const host: Host = {
+    side: () => side, tip: () => 'hex', steady: () => steady,
     game: () => game, view: () => view, tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id), setTool: (x) => void (tool = x),
     scroll: (down) => void (scrolled += down ? 1 : -1), pan: (by) => void (panned += by), menu: () => void menus++, say: (text) => void (said = text), holding: (on) => void (holding = on),
   };
@@ -23,7 +26,7 @@ const cell = (x: number, y: number) => ({ x: 100 + x * 32 + 16, y: 40 + y * 32 +
 const slot = (n: number) => { const c = slotCorner(view, 0, n); return { x: c.x + 18, y: c.y + 18 }; };
 const spot = (x: number, y: number) => ({ x: 100 + x * 32, y: 40 + y * 32 });
 type P = { x: number; y: number };
-const send = (type: 'grab' | 'move' | 'drop' | 'tap' | 'hold' | 'miss', p: P, touch = false) => hands.act({ type, ...p, touch, time: now });
+const send = (type: 'grab' | 'move' | 'drop' | 'tap' | 'hold' | 'miss' | 'press' | 'release', p: P, touch = false) => hands.act({ type, ...p, touch, time: now });
 const drag = (from: P, to: P, touch = false) => (send('grab', from, touch), send('move', to, touch), send('drop', to, touch));
 /** No dedo, o ponto que está embaixo da ponta. */
 const under = (p: P) => ({ x: p.x, y: p.y + 39 });
@@ -242,11 +245,71 @@ it('Esc: devolve a peça, volta à mão, fecha a etiqueta e só então abre o me
   expect(esc()).toEqual(['hand', null, 1]);
 });
 
-it('8 e 9 pegam e devolvem a ferramenta', () => {
-  hands.act({ type: 'tool', tool: 'torch' });
-  expect(tool).toBe('torch');
-  hands.act({ type: 'tool', tool: 'patch' });
-  expect(tool).toBe('patch');
-  hands.act({ type: 'tool', tool: 'patch' });
-  expect(tool).toBe('hand');
+describe('chave na montagem', () => {
+  beforeEach(() => { place(2, 0, 0); place(4, 1, 0); tool = 'wrench'; });
+  /** Gira em volta do parafuso da junta, `turns` voltas no sentido do relógio. */
+  function bolt(turns: number, seconds: number) {
+    const c = spot(1, 0.5), at = (k: number) => ({ x: c.x + 18 * Math.cos(2 * Math.PI * turns * k), y: c.y + 18 * Math.sin(2 * Math.PI * turns * k) });
+    send('grab', at(0));
+    for (let ms = 10; ms <= seconds * 1000; ms += 10) { now += 10; send('move', at(ms / (seconds * 1000))); hands.tick(now); }
+    send('drop', at(1));
+  }
+  it('2 voltas no sentido do relógio prendem firme', () => { bolt(2.1, 2.5); expect([finishes(), said]).toEqual([['SOLDA_LIMPA'], t.game.bolted]); });
+  it('ao contrário, espana; soltar antes não prende nada', () => {
+    bolt(1, 1);
+    expect([finishes(), said]).toEqual([[], t.game.boltHint]);
+    bolt(-1, 1);
+    expect(finishes()).toEqual(['PARAFUSO_ESPANADO']);
+  });
+  it('só entre peças encostadas', () => {
+    send('grab', spot(4, 3));
+    expect(said).toBe(t.game.boltHint);
+  });
+});
+
+describe('segurar em vez de arrastar', () => {
+  const holdOn = (p: P, ms: number) => { send('press', p); for (let k = 0; k < ms; k += 20) { now += 20; hands.tick(now); } send('release', p); };
+  beforeEach(() => { steady = true; });
+  it('a solda anda sozinha: até o fim sai limpa, solta antes sai torta', () => {
+    place(2, 0, 0); place(4, 1, 0);
+    tool = 'torch';
+    holdOn(spot(1, 0.5), 1100);
+    expect(finishes()).toEqual(['SOLDA_LIMPA']);
+    game = { ...game, joints: [] };
+    holdOn(spot(1, 0.5), 600);
+    expect(finishes()).toEqual(['SOLDA_TORTA']);
+  });
+  it('a chave também', () => {
+    place(2, 0, 0); place(4, 1, 0);
+    tool = 'wrench';
+    holdOn(spot(1, 0.5), 2200);
+    expect(finishes()).toEqual(['SOLDA_LIMPA']);
+  });
+  it('tocar na peça e depois no lugar leva para lá, na bancada e na prateleira', () => {
+    send('tap', slot(1));
+    expect([selected, hands.hits(cell(3, 2).x, cell(3, 2).y)]).toEqual(['p2', true]);
+    send('tap', cell(3, 2));
+    expect([where(2), selected]).toEqual([[3, 2, 0], null]);
+    send('tap', cell(3, 2));
+    send('tap', slot(1));
+    expect(where(2)).toBeUndefined();
+  });
+  it('arame: um toque em cada socket', () => {
+    place(2, 0, 0); place(4, 4, 0);
+    tool = 'patch';
+    send('tap', spot(1, 0.5));
+    expect(said).toBe(t.game.wireNext);
+    send('tap', spot(4, 0.5));
+    expect(finishes()).toEqual(['GAMBIARRA']);
+  });
+});
+
+it('no lado Desmontar a mão só mexe na prateleira', () => {
+  place(2, 0, 0);
+  side = 'strip';
+  expect(hands.pieceAt(cell(0, 0))).toBeUndefined();
+  drag(slot(3), cell(4, 4));
+  expect([where(4), said]).toEqual([undefined, t.game.noRoom]);
+  drag(slot(3), slot(23));
+  expect(game.stock.find((o) => o.peca.id === 'p4')!.slot).toBe(23);
 });

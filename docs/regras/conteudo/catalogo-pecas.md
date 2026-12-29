@@ -2,6 +2,8 @@
 
 O primeiro protótipo traz os 6 objetos completos (decisão de 27/12/2026). Cada objeto tem 4 peças; cada peça, 2 a 3 atributos com valor absoluto ≥ 30.
 
+As colunas "Risco" e "Tesouro" são a ideia de cada peça. O que o protótipo faz com elas, fixador por fixador, está em [desmonte.md](../bancada/desmonte.md).
+
 ## 1. Pistola de Plasma Velha "Faísca-7"
 
 Arma industrial de escolta remendada por piratas, com núcleo alienígena enxertado.

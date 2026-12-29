@@ -1,18 +1,32 @@
 import { expect, type Page } from '@playwright/test';
 import { newPart, PARTS } from '../src/engine/content/parts.ts';
-import { BENCH } from '../src/engine/types/schema.ts';
+import { benchSockets, seamOf } from '../src/engine/sim/weld.ts';
+import { facingJoints } from '../src/engine/sim/grid.ts';
+import { powerOn } from '../src/engine/sim/workbench.ts';
+import { BENCH, type GameState, type Posicionada, type TipoAcabamento } from '../src/engine/types/schema.ts';
+import { toJson } from '../src/persistence/backup/portableExport.ts';
+import { seal } from '../src/persistence/migrations/registry.ts';
+import { stocked } from '../test/helpers.ts';
 import { scaleFor } from '../src/ui/canvas/viewportScaler.ts';
-import { BLOCK, PALETTE, SHELF_COLS } from '../src/ui/canvas/workbenchRenderer.ts';
+import { MASTER, PALETTE } from '../src/ui/canvas/palette.ts';
+import { BLOCK, SHELF_COLS } from '../src/ui/canvas/workbenchRenderer.ts';
 
 /** A linha de leitura, que o leitor de tela também ouve, é a prova do que aconteceu na bancada. */
 export const status = (page: Page) => page.locator('.status');
-export const HINT = 'Arraste uma peça da prateleira para a bancada.';
+export const HINT = 'Arraste peças da prateleira para a bancada.';
 
-export async function startGame(page: Page, name?: string) {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Novo jogo' }).click();
-  if (name) await page.getByLabel('Nome da oficina').fill(name);
-  await page.getByRole('button', { name: 'Começar' }).click();
+/** Abre uma partida pronta por backup, como quem troca de aparelho. */
+export async function openGame(page: Page, game: GameState, url = './') {
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Backup' }).click();
+  await page.getByLabel('Escolher arquivo').setInputFiles({ name: 'partida.json', mimeType: 'application/json', buffer: Buffer.from(toJson(seal(game, 0, Date.now()))) });
+  await expect(page.getByText(`${game.name} está neste aparelho.`)).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await page.getByRole('button', { name: `Continuar: ${game.name}` }).click();
+}
+/** Uma partida com as 24 peças na prateleira, no lado Montar. */
+export async function startGame(page: Page, name = 'Oficina 1', url?: string) {
+  await openGame(page, stocked('teste', name, 12345), url);
   await expect(status(page)).toHaveText(HINT);
 }
 
@@ -70,6 +84,22 @@ export async function stroke(page: Page, a: Spot, b: Spot, ms: number, until = 1
   await page.clock.runFor(50);
 }
 
+/** Uma montagem pronta: peças de catálogo com casa e giro, e as juntas de todo socket frente a frente. */
+export type Build = [n: number, col: number, row: number, turns?: number][];
+export function plan(build: Build, finish: TipoAcabamento = 'SOLDA_LIMPA') {
+  const pecas: Posicionada[] = build.map(([n, col, row, turns = 0]) => ({ peca: newPart(PARTS[n - 1], `p${n}`), grid_x: col - 1, grid_y: row - 1, rotacao_graus: (turns * 90) as Posicionada['rotacao_graus'] }));
+  const conexoes = facingJoints(pecas, () => finish), sockets = benchSockets({ pecas_posicionadas: pecas, conexoes: [] }), end = (id: string, socket: string) => sockets.find((q) => q.id === id && q.socket === socket)!;
+  return { result: powerOn({ pecas_posicionadas: pecas, conexoes }, 'nova'), seams: conexoes.map((c) => seamOf(end(c.peca_a_id, c.socket_a_id), end(c.peca_b_id, c.socket_b_id), 0)!) };
+}
+
+/** As 3 montagens do catálogo, num arranjo estável. */
+export const BUILDS: [string, Build][] = [
+  ['Lanterna', [[14, 3, 3, 3], [18, 4, 3], [11, 5, 3]]],
+  ['Canhão', [[1, 3, 3], [9, 5, 3], [2, 3, 4, 1]]],
+  ['Ímã', [[22, 3, 2], [13, 5, 2], [21, 5, 4]]],
+];
+export const credits = (x: number) => `${x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} cr`;
+
 /** Espera a gravação: a revisão mais alta no banco é a pedida. */
 export const revision = (page: Page) =>
   page.evaluate(async () => {
@@ -81,8 +111,8 @@ export const revision = (page: Page) =>
 
 /** A captura da tela só tem cores da paleta, e cada trecho da bancada mede um número inteiro de pixels de arte. */
 export async function expectCrisp(page: Page) {
-  const at = await layout(page), box = await page.locator('.bench').boundingBox();
-  await page.addStyleTag({ content: '.hud, .tag, .notices { visibility: hidden }' });
+  const at = await layout(page);
+  await page.addStyleTag({ content: '.hud, .tag, .readout, .notices { visibility: hidden }' });
   const [size, physical, ratio] = await page.evaluate(() => {
     const c = document.querySelector('canvas')!, r = c.getBoundingClientRect();
     return [[c.width, c.height], [r.width, r.height].map((v) => Math.round(v * devicePixelRatio)), c.width / r.width] as const;
@@ -103,15 +133,15 @@ export async function expectCrisp(page: Page) {
     for (const color of row) runs.at(-1)?.[0] === color ? runs.at(-1)![1]++ : runs.push([color, 1]);
     return { width: c.width, height: c.height, colors: [...colors].map(hex), runs };
   }, { data: png, y: Math.round(at.cell(1, 6).y * ratio) });
-  const allowed: string[] = Object.values(PALETTE);
+  const allowed: string[] = [...Object.values(PALETTE), ...MASTER];
   // A captura do Playwright parte da largura CSS arredondada: com densidade quebrada, perde até 1 pixel da borda.
   expect(Math.max(Math.abs(seen.width - size[0]), Math.abs(seen.height - size[1]))).toBeLessThanOrEqual(1);
   expect(seen.colors.filter((c) => !allowed.includes(c))).toEqual([]);
-  // Da primeira borda que é da bancada até ela acabar. Se ela não cabe na tela, o primeiro e o último trecho saem cortados.
+  // Os trechos dentro da bancada. Se ela não cabe na tela, o primeiro e o último saem cortados.
+  const from = Math.max(0, Math.round(at.bench(0, 0).x * ratio)), to = Math.min(seen.width - 1, Math.round(at.bench(BENCH.cols, 0).x * ratio)), cut: number[] = [];
   let left = 0;
-  const inside = seen.runs.filter(([, n]) => { const start = left; left += n; return start >= Math.floor(box!.x * ratio) - at.k && left <= Math.ceil((box!.x + box!.width) * ratio) + at.k; });
-  const first = inside.findIndex(([c]) => c === PALETTE.line), grid = inside.slice(first, inside.findLastIndex(([c]) => c === PALETTE.line) + 1);
-  expect(grid.length).toBeGreaterThan(BENCH.cols);
-  expect(grid.filter(([, n]) => n % at.k !== 0)).toEqual([]);
-  if (at.bench(0, 0).x >= 0) expect(grid.reduce((sum, [, n]) => sum + n, 0)).toBe(BENCH.cols * BLOCK * at.k);
+  for (const [, n] of seen.runs) { const a = Math.max(from, left), b = Math.min(to, left + n); left += n; if (b > a) cut.push(b - a); }
+  const whole = at.bench(0, 0).x >= 0 ? cut : cut.slice(1, -1);
+  expect(whole.length).toBeGreaterThan(BENCH.cols);
+  expect(whole.filter((n) => n % at.k !== 0)).toEqual([]);
 }

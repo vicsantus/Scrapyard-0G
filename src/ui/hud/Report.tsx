@@ -1,0 +1,47 @@
+import { useEffect, useRef } from 'react';
+import { ATTRS, type Peca, type VetorAtributos12D } from '../../engine/types/schema.ts';
+import { lang, t } from '../../i18n/index.ts';
+import { writeName } from '../../i18n/names.ts';
+import type { Run } from './run.ts';
+
+const number = (x: number, digits = 2) => x.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const list = (l: readonly string[]) => l.join(', ') || t.report.none;
+const attributes = (v: VetorAtributos12D) => list(ATTRS.flatMap((a, i) => (Math.abs(v[i]) >= 15 ? `${t.attributes[a]} ${number(v[i], 0)}` : [])));
+const names = (l: readonly Peca[]) => list(l.map((p) => writeName(p.nome, lang)));
+
+/** O que saiu da alavanca. `onKeep` só existe no que ficou estável: a fusão já é peça. */
+export function Report({ run, onKeep, onClose }: { run: Run; onKeep: () => void; onClose: () => void }) {
+  const box = useRef<HTMLElement>(null), { result: r, before } = run, a = r.avaliacao, w = t.report, name = writeName(r.peca.nome, lang);
+  // No título, e não num botão: quem pulou os ticks com Espaço apertaria Guardar sem querer.
+  useEffect(() => box.current!.focus(), []);
+  const defects = a && [...new Set(a.defeitos)].map((d) => { const n = a.defeitos.filter((x) => x === d).length; return t.defects[d] + (n > 1 ? ` ×${n}` : ''); });
+  const idle = a ? before.stock.map((o) => o.peca).filter((p) => a.pecas_ociosas_ids.includes(p.id)) : [];
+  const rows: [string, string][] = a
+    ? [
+        [w.functions, list([a.funcao_primaria, ...a.funcoes_secundarias].map((f) => t.functions[f]))],
+        [w.vector, attributes(r.vetor_resultante)],
+        [w.reactions, list(a.bonus_reacoes.map((b) => `${t.reactions[b.reacao_id]} +${number(b.bonus)}`))],
+        [w.conflicts, list(a.conflitos.map((c) => `${t.conflicts[c.conflito_id]} -${number(c.desconto)}`))],
+        [w.defects, list(defects!)],
+        [w.idle, names(idle)],
+      ]
+    : [[w.newPart, attributes(r.peca.atributos_base)], [w.baseValue, w.credits(number(r.peca.valor_base, 0))], [w.loose, names(r.soltas)]];
+  return (
+    <section ref={box} className="report" role="dialog" aria-label={w.title} tabIndex={-1}>
+      <h2>{name}</h2>
+      <p className="muted">{r.falha ? w.fusedBy(t.reactions[r.falha]) : t.status[r.status_simulacao]} · {w.ticks(r.ticks_ate_resolucao)} · {w.instability(number(r.instabilidade_final, 0))}</p>
+      {a && <p className="total">{w.price}: <strong>{w.credits(number(a.preco_final_creditos))}</strong></p>}
+      <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      {a && (
+        <dl>
+          <div><dt>{w.baseValue}</dt><dd>{w.credits(number(a.valor_base_bruto, 0))}{a.valor_base_efetivo < a.valor_base_bruto && ` → ${w.credits(number(a.valor_base_efetivo, 0))}`}</dd></div>
+          {(Object.keys(w.factors) as (keyof typeof w.factors)[]).map((k) => <div key={k}><dt>{w.factors[k]}</dt><dd>× {number(a.multiplicadores[k])}</dd></div>)}
+        </dl>
+      )}
+      <div className="row actions">
+        {a && <button className="primary" onClick={onKeep}>{w.keep}</button>}
+        <button onClick={onClose}>{a ? w.off : t.common.close}</button>
+      </div>
+    </section>
+  );
+}

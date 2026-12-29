@@ -2,7 +2,7 @@ import type { GameState } from '../../engine/types/schema.ts';
 import { crc32 } from '../../sharing/binary/crc32.ts';
 import { isGameState } from './validator.ts';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** O envelope não muda de forma entre versões: é por ele que uma versão velha reconhece um save mais novo. */
 export interface SaveEnvelope<T = unknown> { saveVersion: number; revision: number; savedAtUtcMs: number; crc32: number; payload: T }
@@ -20,8 +20,10 @@ export class SaveFailure extends Error {
 type Payload = Record<string, unknown>;
 /** Da versão N para a N+1. Função pura: recebe um clone e devolve o payload novo. */
 export const MIGRATIONS: Record<number, (payload: Payload) => Payload> = {
-  // Sai o bloco de teste da etapa 2, entra a bancada. A prateleira abre vazia: o catálogo é do motor, e "Repor peças" traz as 24.
+  // Sai o bloco de teste da etapa 2, entra a bancada. A prateleira abre vazia.
   1: ({ testBlock, ...rest }) => ({ ...rest, nextId: 1, stock: [], bench: [], joints: [] }),
+  // Entra o lado Desmontar, com a Pistola. O que estava na prateleira e na bancada continua.
+  2: (rest) => ({ ...rest, salvage: { object: 1, loose: [], stripped: [], out: [], marks: [], found: false, polished: false }, opened: 1, unlocked: 1 }),
 };
 
 const sum = (version: number, revision: number, savedAt: number, payload: unknown) =>

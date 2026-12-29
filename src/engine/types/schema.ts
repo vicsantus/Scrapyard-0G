@@ -32,6 +32,12 @@ export interface GameState {
   stock: Owned[];
   bench: Placed[];
   joints: Conexao[];
+  /** O objeto no lado Desmontar; null entre um e outro. */
+  salvage: Salvage | null;
+  /** Quantos objetos já abriu, contando o de agora: semente dos fios piratas e das válvulas. */
+  opened: number;
+  /** O mais alto que já pode trazer. */
+  unlocked: ObjectId;
 }
 
 // ───────── Motor. Regras em docs/regras/motor/; os nomes dos campos são os de dados.md. ─────────
@@ -50,6 +56,47 @@ export const PART_IDS = [
   'peca.13', 'peca.14', 'peca.15', 'peca.16', 'peca.17', 'peca.18', 'peca.19', 'peca.20', 'peca.21', 'peca.22', 'peca.23', 'peca.24',
 ] as const;
 export type PartId = (typeof PART_IDS)[number];
+
+// ───────── Desmonte. Regras em docs/regras/bancada/desmonte.md. Os ids ficam aqui porque o validador do save não lê o catálogo. ─────────
+export const OBJECT_IDS = [1, 2, 3, 4, 5, 6] as const;
+export type ObjectId = (typeof OBJECT_IDS)[number];
+/** O que prende cada peça no objeto: número da peça e do fixador. */
+export const FIXADOR_IDS = [
+  '01.1', '02.1', '02.2', '03.1', '03.2', '04.1', '04.2', '04.3',
+  '05.1', '05.2', '06.1', '07.1', '07.2', '07.3', '08.1',
+  '09.1', '10.1', '10.2', '10.3', '11.1', '12.1',
+  '13.1', '13.2', '14.1', '15.1', '16.1', '16.2', '16.3', '16.4',
+  '17.1', '17.2', '18.1', '18.2', '18.3', '18.4', '19.1', '20.1', '20.2',
+  '21.1', '21.2', '21.3', '21.4', '22.1', '23.1', '24.1',
+] as const;
+export type FixadorId = (typeof FIXADOR_IDS)[number];
+export type FixadorKind = 'screw' | 'seam' | 'wire' | 'pin' | 'valve' | 'core' | 'living' | 'crust';
+/** Ponteira da Chave. A tri-lobada solta no sentido do relógio; as outras, ao contrário. */
+export const TIPS = ['hex', 'cross', 'tri'] as const;
+export type Tip = (typeof TIPS)[number];
+/** As ferramentas de inspeção, na ordem das teclas 1 a 5. */
+export const INSPECT = ['thermo', 'geiger', 'stetho', 'lens', 'scale'] as const;
+export type Inspector = (typeof INSPECT)[number];
+/** Por que a ordem estava errada; `SCREW_FIRST` só trava. */
+export type Why = 'SCREW_FIRST' | 'EARTH' | 'AMBER' | 'NERVE' | 'TRIGGER' | 'PINS' | 'HOT_BARREL' | 'DRAIN' | 'JET' | 'AGITATED' | 'PRESSURE' | 'BARE_CORE';
+export const TREASURES = ['LIGA_RARA', 'IA_PRESA', 'REPLICA', 'CONTRABANDO', 'SIMBIONTE', 'BRASAO'] as const;
+export type TesouroId = (typeof TREASURES)[number];
+/** As peças do objeto `n`: 4 por objeto, na ordem do catálogo. */
+export const partsOf = (object: ObjectId): readonly PartId[] => PART_IDS.slice((object - 1) * 4, object * 4);
+/** O objeto aberto. A peça lá dentro ainda não existe em `stock`: nasce ao sair, com as marcas que ganhou. */
+export interface Salvage {
+  object: ObjectId;
+  /** Na ordem em que saíram. */
+  loose: FixadorId[];
+  /** Parafusos espanados, que agora só saem com o cortador. */
+  stripped: FixadorId[];
+  out: PartId[];
+  marks: { part: PartId; defect: DefectId }[];
+  /** Uma ferramenta já confirmou o tesouro, e a crosta dele já foi polida. */
+  found: boolean;
+  polished: boolean;
+}
+
 /** Na ordem de prioridade do sufixo do nome, que desempata a origem dominante. */
 export const ORIGINS = ['ORIG_COLONIA', 'ORIG_PIRATA', 'ORIG_SONDA', 'ORIG_ORBITAL', 'ORIG_CARGUEIRO', 'ORIG_CORP'] as const;
 export type TipoOrigem = (typeof ORIGINS)[number];
@@ -136,6 +183,8 @@ interface PecaBase {
   linhagem: LinhagemComprimida;
   /** De que peças foi feita, só na última montagem e até 6. Peça de catálogo não tem. */
   pecas_consumidas_resumo?: ResumoConsumida[];
+  /** Não revelado: só a réplica que ninguém desmascarou. O laudo revela. */
+  tesouro?: { id: TesouroId; revelado: boolean };
 }
 export interface PecaFundida extends PecaBase {
   blueprint_id: 'FUSED';

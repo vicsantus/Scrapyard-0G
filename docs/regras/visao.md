@@ -54,6 +54,14 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 28/12/2026 | Peça soldada se separa com **Arrancar**, que deixa marca dos dois lados |
 | 28/12/2026 | Criação estável mostra o laudo, e o jogador escolhe guardar ou desligar. Fusão não tem volta |
 | 28/12/2026 | Cordão de solda até 2 blocos, arame até 4 |
+| 29/12/2026 | A bancada tem **dois lados**, Desmontar e Montar |
+| 29/12/2026 | Objetos em ordem, da Pistola ao Cofre; o liberado volta sem limite. A prateleira começa vazia |
+| 29/12/2026 | Tesouro: marca na peça e valor-base × 1.5. Réplica vale metade |
+| 29/12/2026 | O jogador escolhe entre 3 ponteiras |
+| 29/12/2026 | Uma opção, "Segurar em vez de arrastar", cobre todos os gestos |
+| 29/12/2026 | A arte entra na etapa 5, vista reta de cima. Som continua na 6 |
+| 29/12/2026 | A arte é desenhada com a skill [pixels-for-ai](https://github.com/vicsantus/pixels-for-ai), sem assinar o PixelLab. As 4 peças da Pistola, do teste grátis, ficam |
+| 29/12/2026 | Criação guardada aparece feita das peças dela, em miniatura |
 
 ## Primeiro protótipo (só a bancada)
 

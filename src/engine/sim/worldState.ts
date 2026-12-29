@@ -1,5 +1,5 @@
 // A partida e tudo o que a mão faz nela. Cada ação devolve outro estado, ou o próprio quando não vale: quem chama sabe que nada mudou.
-import { newPart, PARTS } from '../content/parts.ts';
+import { whole } from '../content/objects.ts';
 import { compare } from '../math.ts';
 import { Sfc32Stream } from '../rng/prng.ts';
 import { BENCH, type Canal, type Conexao, type DefectId, type GameState, type Montagem, type Owned, type Peca, type Placed, type Posicionada, type Resultado, type TipoAcabamento, type Turns } from '../types/schema.ts';
@@ -15,15 +15,13 @@ const freeSlot = (stock: readonly Owned[]) => {
   while (taken.has(slot)) slot++;
   return slot;
 };
-const receive = (s: GameState, peca: Peca): GameState =>
-  ({ ...s, nextId: s.nextId + 1, stock: [...s.stock, { peca, slot: freeSlot(s.stock), day: s.day, pinned: false }] });
+/** Põe na prateleira a peça `p<nextId>`, na vaga pedida ou, se ela tem dono, na primeira livre. */
+export const receive = (s: GameState, peca: Peca, slot?: number): GameState =>
+  ({ ...s, nextId: s.nextId + 1, stock: [...s.stock, { peca, slot: slot === undefined || s.stock.some((o) => o.slot === slot) ? freeSlot(s.stock) : slot, day: s.day, pinned: false }] });
 
-/** Provisório até a etapa 5: devolve uma de cada peça do catálogo que o jogador não tem inteira. */
-export const restock = (s: GameState): GameState =>
-  PARTS.filter((id) => !s.stock.some((o) => o.peca.blueprint_id === id)).reduce((now, id) => receive(now, newPart(id, `p${now.nextId}`)), s);
-
+/** A prateleira começa vazia, e a Pistola espera na bancada. */
 export function newGame(id: string, name: string, worldSeed: number): GameState {
-  return restock({ id, name, worldSeed, world: Sfc32Stream.fromDomain(`v1|world|${worldSeed}`).snapshot(), day: 1, nextId: 1, stock: [], bench: [], joints: [] });
+  return { id, name, worldSeed, world: Sfc32Stream.fromDomain(`v1|world|${worldSeed}`).snapshot(), day: 1, nextId: 1, stock: [], bench: [], joints: [], salvage: whole(1), opened: 1, unlocked: 1 };
 }
 
 const partOf = (s: GameState, id: string) => s.stock.find((o) => o.peca.id === id)!.peca;
@@ -146,9 +144,16 @@ export function loose(s: GameState): string[] {
 
 const ignite = (s: GameState): Resultado => powerOn(assembly(s), `p${s.nextId}`);
 
+/** O laudo desmascara as réplicas da bancada. Sem nenhuma escondida, devolve o próprio estado. */
+function unmask(s: GameState): GameState {
+  const hidden = (o: Owned) => o.peca.tesouro?.revelado === false && onBench(s, o.peca.id);
+  return s.stock.some(hidden) ? { ...s, stock: s.stock.map((o) => (hidden(o) ? { ...o, peca: { ...o.peca, tesouro: { ...o.peca.tesouro!, revelado: true } } } : o)) } : s;
+}
+
 /** Puxa a alavanca; null se falta prender alguma peça. A fusão já muda o estado. O que fica estável só vira peça em `keep`. */
 export function switchOn(s: GameState): { state: GameState; result: Resultado } | null {
   if (!s.bench.length || loose(s).length) return null;
+  s = unmask(s);
   const result = ignite(s);
   if (!result.falha) return { state: s, result };
   const safe = s.bench.filter((b) => result.soltas.some((p) => p.id === b.id)), gone = (id: string) => onBench(s, id) && !safe.some((b) => b.id === id);

@@ -45,6 +45,7 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 35 | Desempate das reações | Etapa 1: menor id da peça | Ordem das peças: molde, linhagem, posição | Na bancada o id é sorteado, e a mesma montagem mudava de resultado |
 | 36 | Prateleira no celular | Etapa 1: faixa mais gaveta · conta da etapa 4: cabem 2 linhas ou mais em qualquer tela | Sempre à vista, 6 colunas | Decisão de Victor |
 | 37 | Validador do save | Proposta: conferir sobreposição e alcance | Só a forma e as referências | A geometria do motor não se copia em `persistence/`; a alavanca recusa |
+| 38 | Ângulo do desenho | Figura do D2: inclinado, em 3/4 · regra de giro: 90° e encaixe nos 4 lados | Reto, de cima | Decisão de Victor: inclinada, a peça girada fica de cabeça para baixo |
 
 ## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
 
@@ -104,6 +105,19 @@ Plano: [plano.md](../etapas/etapa4/plano.md). Prova: `npm test` e `npm run e2e`.
 | Fora da lista | Etiqueta em três níveis, vagas, Repor | [tesouros-estoque.md](bancada/tesouros-estoque.md) |
 
 **Para vigiar:** o ritmo da solda saiu de simulação, não de jogo. Cabos não mudam o equilíbrio: em 120 trios sorteados, o melhor preço de cada um tem mediana de 2.29 × o valor-base com peças encostadas, 2.32 com solda de até 2 blocos e 1.67 com arame de até 4.
+
+## Fechado na etapa 5 (29/12/2026, aprovado por Victor)
+
+Plano: [plano.md](../etapas/etapa5/plano.md). Prova: `npm test` e `npm run e2e`.
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| Fora da lista | Números dos 7 gestos do desmonte, fixadores e ordem de cada objeto | [desmonte.md](bancada/desmonte.md) |
+| Fora da lista | Um tesouro por objeto e quanto vale; réplica vale metade sempre | [desmonte.md](bancada/desmonte.md) |
+| Fora da lista | Desenho reto de cima, chassi com peças, criação feita das peças dela | [pixel-art.md](bancada/pixel-art.md) |
+| Fora da lista | Fogo e fumaça por simulação | [pixel-art.md](bancada/pixel-art.md) |
+
+**Para vigiar:** os números dos gestos são palpite, não saíram de jogo.
 
 ## Lacunas (não existem em nenhuma fonte)
 

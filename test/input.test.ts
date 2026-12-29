@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Action, createController } from '../src/ui/input/pointerController.ts';
+import { type Action, createController, SLOTS } from '../src/ui/input/pointerController.ts';
 
 let log: string[], c: ReturnType<typeof createController>;
-const say = (a: Action) => log.push(a.type === 'tool' ? `tool ${a.tool}` : a.type === 'wheel' ? `wheel ${a.down ? 'down' : 'up'} ${a.x},${a.y}` : 'x' in a ? `${a.type} ${a.x},${a.y}` : a.type);
+/** Apertar e soltar acompanham todo gesto; só o teste deles os escuta. */
+let raw = false;
+const say = (a: Action) => (a.type === 'press' || a.type === 'release') && !raw ? 0 : log.push(a.type === 'slot' ? `slot ${a.slot}` : a.type === 'wheel' ? `wheel ${a.down ? 'down' : 'up'} ${a.x},${a.y}` : 'x' in a ? `${a.type} ${a.x},${a.y}` : a.type);
 beforeEach(() => {
   vi.useFakeTimers();
   log = [];
@@ -13,6 +15,20 @@ const p = (pointerId: number, x: number, y: number, buttons = 1, button = 0, tou
 const key = (k: string, more = {}) => c.key({ key: k, repeat: false, typing: false, command: false, ...more });
 
 describe('ponteiro', () => {
+  it('apertar e soltar chegam sempre, parado ou arrastando, e a interrupção também', () => {
+    raw = true;
+    c.down(p(1, 5, 5));
+    vi.advanceTimersByTime(400);
+    c.up(p(1, 5, 5, 0));
+    c.down(p(1, 5, 5));
+    c.move(p(1, 20, 5));
+    c.up(p(1, 20, 5, 0));
+    c.down(p(1, 5, 5));
+    c.cancel(1);
+    raw = false;
+    expect(log).toEqual(['press 5,5', 'hold 5,5', 'release 5,5', 'press 5,5', 'grab 5,5', 'move 20,5', 'drop 20,5', 'release 20,5', 'press 5,5', 'cancel']);
+  });
+
   it('pega, move e solta; fora da peça só avisa que não há nada', () => {
     c.down(p(1, 50, 50));
     c.down(p(1, 5, 5));
@@ -94,15 +110,15 @@ describe('ponteiro', () => {
     c.up(p(1, 5, 5, 0));
     c.cancel(1);
     c.down(p(1, 5, 5));
-    c.cancel(1); // ainda não tinha pegado
-    expect(log).toEqual(['grab 5,5', 'move 20,5', 'cancel', 'tap 5,5']);
+    c.cancel(1); // ainda não tinha pegado, mas quem estava segurando precisa saber
+    expect(log).toEqual(['grab 5,5', 'move 20,5', 'cancel', 'tap 5,5', 'cancel']);
   });
 });
 
 describe('teclado e roda', () => {
   it('R gira, setas movem, 8 e 9 trocam a ferramenta, Esc avisa', () => {
-    for (const k of ['r', 'R', 'ArrowLeft', 'ArrowDown', '8', '9', 'Escape', 'x']) key(k);
-    expect(log).toEqual(['rotate', 'rotate', 'nudge -1,0', 'nudge 0,1', 'tool torch', 'tool patch', 'escape']);
+    for (const k of ['r', 'R', 'ArrowLeft', 'ArrowDown', '1', '9', '0', ' ', 'm', 'T', 'Escape', 'x']) key(k);
+    expect(log).toEqual(['rotate', 'rotate', 'nudge -1,0', 'nudge 0,1', 'slot 1', 'slot 9', 'power', 'flip', 'tip', 'escape']);
   });
 
   it('com a peça na mão, Esc solta o ponteiro, e as setas esperam', () => {
@@ -118,6 +134,8 @@ describe('teclado e roda', () => {
     key('r', { typing: true });
     key('r', { command: true });
     key('r', { repeat: true });
+    key(' ', { typing: true }); // também quando o foco está num botão: Espaço é dele
+    key(' ', { repeat: true });
     expect(log).toEqual([]);
   });
 
@@ -125,4 +143,9 @@ describe('teclado e roda', () => {
     for (const time of [1000, 1016, 1032, 1100, 1400]) c.wheel({ x: 3, y: 4, down: time < 1200, time });
     expect(log).toEqual(['wheel down 3,4', 'wheel up 3,4']);
   });
+});
+
+it('de 1 a 7 a barra é igual nos dois lados; só 8 e 9 mudam', () => {
+  expect(SLOTS.strip.slice(0, 7)).toEqual(SLOTS.build.slice(0, 7));
+  expect([SLOTS.strip.slice(7), SLOTS.build.slice(7)]).toEqual([['cutter', 'pliers'], ['torch', 'patch']]);
 });

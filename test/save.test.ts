@@ -1,10 +1,12 @@
 import { crc32 as nodeCrc32 } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { newGame, restock, shelve } from '../src/engine/sim/worldState.ts';
+import { whole } from '../src/engine/content/objects.ts';
+import { newGame, shelve } from '../src/engine/sim/worldState.ts';
 import { deleteGame, listGames, loadGame, saveGame } from '../src/persistence/idb/atomicStore.ts';
 import { MIGRATIONS, SAVE_VERSION, seal, type SaveEnvelope } from '../src/persistence/migrations/registry.ts';
 import { crc32 } from '../src/sharing/binary/crc32.ts';
 import { fakeIdb } from './fakeIdb.ts';
+import { stocked } from './helpers.ts';
 
 let box: ReturnType<typeof fakeIdb>['box'];
 beforeEach(() => {
@@ -14,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const game = newGame('g1', 'Oficina São João', 42);
+const game = { ...stocked('g1', 'Oficina São João', 42), salvage: whole(1) };
 const copy = (key: string) => box.stored.get(key) as SaveEnvelope<typeof game>;
 /** A partida com a primeira peça na vaga `30 + x`: um estado diferente para cada número. */
 const at = (x: number) => shelve(game, 'p1', 30 + x);
@@ -72,12 +74,17 @@ describe('migração', () => {
   afterEach(() => void Object.assign(MIGRATIONS, real));
 
   it('save da versão 1, com o bloco de teste, abre com a bancada e a prateleira vazias', async () => {
-    const { nextId, stock, bench, joints, ...rest } = game;
+    const { nextId, stock, bench, joints, salvage, opened: _, unlocked, ...rest } = game;
     box.stored.set('g1:A', seal({ ...rest, testBlock: { x: 3, y: 2, turns: 0 } }, 1, 1, 1));
     const opened = (await loadGame('g1')).game;
-    expect(opened).toEqual({ ...rest, nextId: 1, stock: [], bench: [], joints: [] });
-    expect(restock(opened).stock).toEqual(stock);
+    expect(opened).toEqual({ ...rest, nextId: 1, stock: [], bench: [], joints: [], salvage, opened: 1, unlocked: 1 });
     expect(await listGames()).toMatchObject([{ id: 'g1', name: game.name, day: 1 }]);
+  });
+
+  it('save da versão 2 guarda peças, bancada e juntas, e ganha a Pistola para desmontar', async () => {
+    const { salvage, opened, unlocked, ...rest } = at(3);
+    box.stored.set('g1:A', seal(rest, 1, 1, 2));
+    expect((await loadGame('g1')).game).toEqual({ ...rest, salvage: { object: 1, loose: [], stripped: [], out: [], marks: [], found: false, polished: false }, opened: 1, unlocked: 1 });
   });
 
   it('abre o save antigo, guarda a cópia pre-v antes de gravar e só uma vez', async () => {

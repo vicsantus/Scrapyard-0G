@@ -105,7 +105,7 @@ dd { text-align: right; }
   inset: 0;
   display: grid;
   justify-content: center;
-  grid-template: 'bar bar' auto 'bench side' auto 'status side' auto 'tools side' 1fr / min(100vw, calc(var(--unit) * 256)) auto;
+  grid-template: 'bar bar' auto 'bench side' auto 'status side' auto 'tools side' auto 'tips side' 1fr / min(100vw, calc(var(--unit) * 256)) auto;
   column-gap: calc(var(--unit) * 4);
   padding: 0 env(safe-area-inset-right) max(4px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
   pointer-events: none; /* o canvas embaixo é que recebe a mão */
@@ -130,25 +130,110 @@ dd { text-align: right; }
 .shelf { flex: 1; min-height: 0; width: calc(max(var(--unit) * 36, 44px + var(--unit)) * 6); }
 /* Largura zero, esticada até a coluna: frase comprida não pode empurrar a bancada. */
 .status { grid-area: status; width: 0; min-width: 100%; min-height: 1.25rem; padding: 0 4px; line-height: 1.25rem; font-size: 0.875rem; color: var(--muted); }
-.tools, .pages { display: flex; align-items: center; gap: 4px; padding: 4px; }
-.tools { grid-area: tools; align-self: start; }
+/* 5 de inspeção à esquerda, 4 do lado à direita. */
+.slots, .inspectors, .tips, .pages { display: flex; align-items: center; gap: 4px; padding: 4px 0; }
+.slots { grid-area: tools; justify-self: end; }
+.inspectors { grid-area: tools; justify-self: start; }
+.tips { grid-area: tips; align-self: start; justify-self: end; }
+.slots button, .inspectors button, .tips button { display: grid; place-items: center; padding: 0; width: max(48px, 3rem); }
+.icon { width: max(24px, calc(var(--unit) * 12)); height: max(24px, calc(var(--unit) * 12)); }
+.slots .inspect, .count, .brief { display: none; }
+.chooser {
+  grid-area: bench;
+  z-index: 1;
+  display: grid;
+  grid-template: auto / 1fr 1fr;
+  align-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  pointer-events: auto;
+}
+.chooser h2 { grid-column: 1 / -1; text-align: center; }
 .pages { justify-content: flex-end; }
 .pages span { min-width: 2rem; text-align: center; }
+/* O laudo cobre a prateleira; em pé, tudo o que fica embaixo da bancada. */
+.report {
+  grid-area: side;
+  z-index: 1;
+  width: 0; /* não alarga a coluna: empurraria a bancada */
+  min-width: 100%;
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  font-size: 0.875rem;
+}
+.report:focus { outline: none; }
+.report dl { gap: 0.2rem; }
+.report dt { white-space: nowrap; }
+.report .total { font-size: 1rem; }
+.report .total strong { color: var(--accent); }
+.report .actions { position: sticky; bottom: -0.75rem; margin: 0 -0.75rem -0.75rem; padding: 0.5rem 0.75rem; background: var(--panel); }
+.flip { margin-left: auto; }
 .rotate { touch-action: none; font-size: 1.5rem; line-height: 1; }
 
-/* Celular deitado: embaixo não sobra altura para as ferramentas. */
+/* Celular: a inspeção vira um botão, que abre o leque por cima da última linha da prateleira. As ponteiras abrem no mesmo lugar. */
+@media (orientation: portrait), (max-height: 500px) {
+  .slots .inspect { display: grid; }
+  /* A dica cabe em uma linha; o que acabou de acontecer aparece inteiro, por cima do que estiver embaixo. */
+  .status { height: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status.said { z-index: 1; height: auto; overflow: visible; white-space: normal; align-self: start; background: var(--bg); color: var(--text); }
+  .slots { gap: 2px; padding: 0; }
+  .inspectors, .tips { grid-area: side; z-index: 1; align-self: end; justify-self: center; margin-bottom: 56px; padding: 2px; gap: 2px; pointer-events: auto; background: var(--panel); border: 2px solid var(--accent); }
+  .inspectors { display: none; }
+  .inspectors.open { display: flex; }
+}
+/* Deitado: embaixo não sobra altura para as ferramentas. Duas colunas de 48 px cabem nos 100 px que sobram em 740 × 360. */
 @media (orientation: landscape) and (max-height: 500px) {
   .hud { grid-template: 'bar bar bar' auto 'tools bench side' auto 'status status side' 1fr / auto calc(var(--unit) * 256) auto; }
-  .tools { flex-direction: column; align-items: stretch; }
-  .status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slots { display: grid; grid-template-columns: auto auto; align-content: start; }
+  .slots .inspect { grid-area: 1 / 1; }
+  .slots .rotate { grid-area: 1 / 2; }
+  .slots .inspect:not(:has(+ .rotate)) { grid-column: 1 / -1; }
 }
 @media (orientation: portrait) {
-  .hud { grid-template: 'bar bar' auto 'bench bench' auto 'status status' auto 'shelf shelf' minmax(0, 1fr) 'tools pages' auto / 1fr auto; justify-content: stretch; column-gap: 0; }
-  .bench { width: min(100%, calc(var(--unit) * 256)); justify-self: center; }
+  .hud { grid-template: 'bar bar' auto 'bench bench' auto 'status status' 1.25rem 'shelf shelf' minmax(0, 1fr) 'tools pages' auto / auto auto; justify-content: stretch; column-gap: 0; }
+  .bench, .chooser { width: min(100%, calc(var(--unit) * 256)); justify-self: center; }
   .side { display: contents; }
   .shelf { grid-area: shelf; width: 100%; }
-  .status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slots { justify-content: flex-start; padding-left: 2px; }
+  .slots:has(.rotate) .inspect { display: none; }
+  .pages { gap: 2px; padding: 0 2px 0 0; }
+  .pages span { display: none; }
+  .count { display: block; grid-area: status; justify-self: end; padding: 0 4px; line-height: 1.25rem; font-size: 0.875rem; color: var(--muted); background: var(--bg); }
+  .inspectors, .tips { grid-area: shelf; margin-bottom: 2px; }
+  .report { grid-area: status / 1 / -1 / -1; }
 }
+/* Em 360 px, o topo só cabe em versão curta. */
+@media (max-width: 480px) {
+  .bar { gap: 4px; }
+  .bar strong { flex: 1; min-width: 0; }
+  .bar .long { display: none; }
+  .bar .brief { display: inline; }
+}
+
+/* O mostrador da ferramenta de inspeção, ao lado da ponta. */
+.readout {
+  position: fixed;
+  z-index: 1;
+  display: grid;
+  max-width: 11rem;
+  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+.readout.found { border-color: var(--accent); animation: needle 0.24s steps(2) infinite; }
+.readout em { font-style: normal; color: var(--accent); }
+@keyframes needle { to { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { .readout.found { animation: none; } }
 
 .tag {
   position: fixed;
@@ -163,7 +248,9 @@ dd { text-align: right; }
   font-size: 0.875rem;
 }
 .tag strong { font-size: 1rem; }
-.tag.preview { pointer-events: none; }
+/* O toque atravessa o texto: em "Segurar", o lugar para onde a peça vai pode estar embaixo da etiqueta. */
+.tag { pointer-events: none; }
+.tag button { pointer-events: auto; }
 
 .notices {
   position: fixed;

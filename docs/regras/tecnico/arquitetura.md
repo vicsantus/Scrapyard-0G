@@ -42,10 +42,30 @@ Mudanças da etapa 4, a bancada:
 | `engine/sim/weld.ts` | números da solda, onde dá para soldar, julgamento do ritmo |
 | `ui/input/pointerController.ts` | mouse, dedo e teclado viram ações: toque, segurar, arraste |
 | `ui/input/hands.ts` | o que mão, maçarico e remendo fazem com cada ação. Sem DOM, testado em Node |
-| `ui/canvas/workbenchRenderer.ts` | desenho provisório, só com `fillRect` em pixel inteiro |
+| `ui/canvas/workbenchRenderer.ts` | desenho da bancada, do lado Montar e da prateleira, em pixel inteiro |
 | `ui/hud/Bench.tsx`, `Tag.tsx` | mede o que o CSS arrumou, liga tudo; a etiqueta |
 
 O validador do save confere que tudo o que a bancada cita existe. Sobreposição e alcance são do motor, e a alavanca recusa com o motivo.
+
+Mudanças da etapa 5, desmonte e arte:
+
+| Arquivo | O que faz |
+|---|---|
+| `engine/content/objects.ts` | os 6 objetos: peças no chassi, fixadores, ordem, tesouro |
+| `engine/sim/work.ts` | números e julgamento dos gestos do desmonte |
+| `engine/sim/salvage.ts` | soltar fixador, marcar erro, inspecionar, tirar peça, trazer objeto |
+| `ui/input/strip.ts` | gestos do lado Desmontar. Sem DOM, testado em Node |
+| `ui/canvas/palette.ts`, `sprites.ts` | paleta mestra; imagem em índices da paleta: giro, miniatura, contorno |
+| `ui/canvas/loadArt.ts`, `looks.ts` | lê os PNGs antes de o jogo aparecer; a cara de cada peça: desenho ou chapa, geada, cicatrizes, tomadas, o que pulsa |
+| `ui/canvas/fixings.ts` | parafusos, pino e volante, feitos por conta porque giram |
+| `ui/canvas/fluid.ts`, `effects.ts`, `air.ts` | fogo e fumaça simulados; partículas e o que cada peça solta; a imagem da fumaça, no passo dela |
+| `ui/canvas/stripRenderer.ts` | desenho do lado Desmontar |
+| `ui/input/aim.ts` | ponta acima do dedo, distâncias e giro; serve aos dois lados |
+| `ui/hud/run.ts`, `Report.tsx` | os ticks na tela; o laudo |
+| `ui/hud/Icon.tsx`, `steady.ts` | ícones da barra em 12×12; a opção Segurar |
+| `tools/paleta.ts` | acerta uma imagem na paleta e confere o PNG |
+
+Os ids de objeto, fixador e tesouro ficam em `engine/types/schema.ts`, porque o validador do save não pode importar `engine/content/`.
 
 ## GitHub Pages em subpasta
 

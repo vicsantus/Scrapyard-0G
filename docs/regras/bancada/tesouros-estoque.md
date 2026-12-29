@@ -4,7 +4,7 @@ Como esconder valor sem virar loteria, o que acontece ao contar ou calar, e como
 
 ## Regra 2+1
 
-Todo objeto com tesouro ou pegadinha mostra, ainda no balcão, **2 pistas de superfície** (dá para ver ou ouvir) e **1 confirmação por ferramenta**, sempre determinística. Perder um tesouro é consequência de pressa ou desatenção, nunca de sorteio. A pressa vem da fila e da impaciência do cliente.
+Todo objeto com tesouro ou pegadinha mostra, ainda no balcão, **2 pistas de superfície** (dá para ver ou ouvir) e **1 confirmação por ferramenta**, sempre determinística. Perder um tesouro é consequência de pressa ou desatenção, nunca de sorteio. A pressa vem da fila e da impaciência do cliente. Os 6 tesouros do protótipo, um por objeto, estão em [desmonte.md](desmonte.md).
 
 ## Os 10 arquétipos
 
@@ -35,7 +35,7 @@ Exemplos do GDD para inspirar: rádio mudo com a última gravação de uma nave 
 - Passar o mouse ou segurar por **0.35 s** mostra uma etiqueta de barbante com 3 glifos: objeto de origem · cliente · dia (ex.: Rádio · Eco-9 · D3). Até existir o balcão (etapa 4), a etiqueta traz por escrito o nome, o objeto e o dia, ou "Feita de: ..." numa criação, e os atributos em três níveis: baixo, médio e alto. O lado negativo tem nome próprio: Frio, Dreno, Empuxo. O número exato é das ferramentas de inspeção. Depois, um segundo toque abre uma linha: "Retirada do Rádio Eco-9 do velho Kael — Dia 3".
 - O estoque é um painel magnético livre: o jogador agrupa como quiser, sem pastas. São vagas em 6 colunas; soltar em vaga ocupada troca as duas. A vaga continua da peça enquanto ela está na bancada.
 - **Pino de trava** evita vender ou usar por engano. Fica no botão da etiqueta: peça travada não sai da prateleira.
-- **Repor** (provisório, sai na etapa 5) devolve uma de cada peça do catálogo que faltar.
+- A prateleira começa vazia. As peças vêm do [desmonte](desmonte.md).
 - Ao vender uma criação, clientes comentam se reconhecem a origem de uma peça.
 
 ## Pátio vivo (regras do GDD, ainda sem números)

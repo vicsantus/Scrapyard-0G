@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { drag, expectCrisp, freeze, HINT, layout, place, revision, startGame, status, stroke } from './helpers.ts';
+import { type Build, BUILDS, credits, drag, expectCrisp, freeze, HINT, layout, place, plan, revision, startGame, status, stroke } from './helpers.ts';
+import { writeName } from '../src/i18n/names.ts';
 
 const CANO = 'Cano Colimador Rachado', CELULA = 'Célula de Plasma Vazando';
 const tag = (page: Page, name: string) => page.getByRole('region', { name });
 /** Toca na casa e confere, pela etiqueta, que peça está lá. */
-async function expectPart(page: Page, name: string, col: number, row: number) {
-  const { x, y } = (await layout(page)).cell(col, row);
+async function expectPart(page: Page, name: string, col: number, row: number, spot?: { x: number; y: number }) {
+  const { x, y } = spot ?? (await layout(page)).cell(col, row);
   await page.mouse.click(x, y);
   await expect(tag(page, name)).toBeVisible();
   await page.keyboard.press('Escape');
@@ -85,6 +86,90 @@ test('soldar em bom ritmo, soldar mal, passar fita e arrancar', async ({ page })
   await expect(status(page)).toHaveText('Fita ou arame fora, sem marca.');
 });
 
+/** Põe as peças e solda tudo em bom ritmo, com o relógio parado. */
+async function assemble(page: Page, build: Build) {
+  const { result, seams } = plan(build);
+  for (const [n, col, row, turns] of build) await place(page, n, col, row, turns);
+  const at = await layout(page);
+  await page.keyboard.press('8');
+  for (const s of seams) {
+    await stroke(page, at.bench(s.from.x, s.from.y), at.bench(s.to.x, s.to.y), 1000);
+    await expect(status(page)).toHaveText('Junta: solda limpa.');
+  }
+  return result;
+}
+for (const [name, build] of BUILDS) {
+  test(`${name}: da prateleira ao laudo, com o nome e o preço do motor`, async ({ page }) => {
+    await startGame(page);
+    await freeze(page);
+    const result = await assemble(page, build), title = writeName(result.peca.nome, 'pt-BR'), report = page.getByRole('dialog', { name: 'Laudo' }), at = await layout(page), before = at.bench(0, 0);
+    await page.keyboard.press(' ');
+    await page.clock.runFor(50); // o relógio está parado: sem isto não há quadro
+    await expect(status(page)).toContainText('Tick 0');
+    await page.clock.runFor(550);
+    await expect(status(page)).toContainText('Tick 2');
+    await expect(report).toBeHidden();
+    await page.clock.runFor(5000);
+    await expect(report.getByRole('heading')).toHaveText(title);
+    await expect(report.locator('.total strong')).toHaveText(credits(result.avaliacao!.preco_final_creditos));
+    expect((await layout(page)).bench(0, 0)).toEqual(before); // o laudo não empurra a bancada
+    await report.getByRole('button', { name: 'Desligar' }).click();
+    await expect(report).toBeHidden();
+    await page.getByRole('button', { name: 'Ligar' }).click();
+    await page.keyboard.press(' '); // pula os ticks
+    await report.getByRole('button', { name: 'Guardar como peça' }).click();
+    await expect(status(page)).toHaveText(`${title} está na prateleira.`);
+    await expectPart(page, title, 0, 0, at.slot(Math.min(...build.map(([n]) => n)))); // na primeira vaga que as três deixaram
+  });
+}
+
+test('ligar com peça solta diz qual falta, e com a bancada vazia também avisa', async ({ page }) => {
+  await startGame(page);
+  await page.keyboard.press(' ');
+  await expect(status(page)).toHaveText('A bancada está vazia.');
+  await place(page, 2, 3, 3);
+  await page.getByRole('button', { name: 'Ligar' }).click();
+  await expect(status(page)).toHaveText(`Falta prender: ${CELULA}.`);
+});
+
+test('solda ruim de propósito baixa o preço', async ({ page }) => {
+  await startGame(page);
+  await freeze(page);
+  const build: Build = [[14, 3, 3, 3], [18, 4, 3], [11, 5, 3]], { seams } = plan(build), crooked = plan(build, 'SOLDA_TORTA').result.avaliacao!, clean = plan(build).result.avaliacao!;
+  for (const [n, col, row, turns] of build) await place(page, n, col, row, turns);
+  const at = await layout(page);
+  await page.keyboard.press('8');
+  for (const s of seams) await stroke(page, at.bench(s.from.x, s.from.y), at.bench(s.to.x, s.to.y), 200);
+  await page.keyboard.press(' ');
+  await page.keyboard.press(' ');
+  const report = page.getByRole('dialog', { name: 'Laudo' });
+  expect(crooked.preco_final_creditos).toBeLessThan(clean.preco_final_creditos);
+  await expect(report.locator('.total strong')).toHaveText(credits(crooked.preco_final_creditos));
+  await expect(report).toContainText('Solda torta ×2');
+  await page.keyboard.press('Escape');
+  await expect(report).toBeHidden();
+});
+
+test('fusão: já está gravada quando a animação começa, e a peça nova serve em outra montagem', async ({ page }) => {
+  await startGame(page);
+  await freeze(page);
+  const build: Build = [[9, 3, 3], [2, 5, 3]], result = await assemble(page, build), title = writeName(result.peca.nome, 'pt-BR');
+  expect(result.status_simulacao).toBe('FALHA_FUSAO');
+  const saved = await revision(page);
+  await page.keyboard.press(' ');
+  await page.clock.runFor(50);
+  await expect(status(page)).toContainText('Tick 0');
+  await expect.poll(() => revision(page)).toBe(saved + 1);
+  await page.reload();
+  await page.getByRole('button', { name: /^Continuar/ }).click();
+  const at = await layout(page), { x, y } = at.slot(2); // a primeira vaga que as duas deixaram
+  await page.mouse.click(x, y);
+  await expect(tag(page, title)).toContainText('Feita no Dia 1');
+  await page.keyboard.press('Escape');
+  await drag(page, at.slot(2), at.cell(3, 3));
+  await expect(status(page)).toContainText(`${title}: coluna`);
+});
+
 test('fechar no meio de uma solda: a solda não acontece e nenhuma peça some', async ({ page }) => {
   await startGame(page);
   await place(page, 2, 3, 3);
@@ -153,7 +238,7 @@ test('peça travada não sai da prateleira, e a etiqueta conta o que ela é', as
   await expect(status(page)).toHaveText(`${name}: coluna 3, linha 3, sem giro.`);
 });
 
-test('save da etapa 2 abre com a prateleira vazia, e Repor traz as 24', async ({ page }) => {
+test('save da etapa 2 abre com a prateleira vazia e a Pistola para desmontar', async ({ page }) => {
   await startGame(page);
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((r) => { const q = indexedDB.open('scrapyard-0g:v1', 1); q.onsuccess = () => r(q.result); });
@@ -171,11 +256,10 @@ test('save da etapa 2 abre com a prateleira vazia, e Repor traz as 24', async ({
   });
   await page.reload();
   await page.getByRole('button', { name: /^Continuar/ }).click();
-  await page.getByRole('button', { name: 'Repor' }).click();
-  await expect(status(page)).toHaveText('As peças que faltavam voltaram à prateleira.');
-  await expect(page.getByRole('button', { name: 'Repor' })).toBeHidden();
-  await place(page, 24, 3, 3);
-  await expect(status(page)).toHaveText('Selo Criostático de Contenção: coluna 3, linha 3, sem giro.');
+  await expect(status(page)).toHaveText('Solte o que prende cada peça.');
+  const { x, y } = (await layout(page)).bench(6, 1.5);
+  await page.mouse.click(x, y);
+  await expect(tag(page, CANO)).toContainText('ainda está presa: costura');
 });
 
 test('a cópia mais nova estragada: abre a outra e avisa', async ({ page }) => {
@@ -266,7 +350,7 @@ test('trocar o idioma no meio da partida muda tudo e não perde nada', async ({ 
   await page.getByRole('button', { name: 'Opções' }).click();
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Continue: Oficina 1' }).click();
-  await expect(status(page)).toHaveText('Drag a part from the shelf to the bench.');
+  await expect(status(page)).toHaveText('Drag parts from the shelf to the bench.');
   await expectPart(page, 'Leaking Plasma Cell', 4, 3);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.keyboard.press('Escape');
@@ -286,7 +370,7 @@ test('digitar R no nome não gira nada, e o nome sugerido não repete', async ({
   await expect(page.getByRole('button', { name: 'Começar' })).toBeDisabled();
   await page.getByLabel('Nome da oficina').pressSequentially('rR');
   await page.getByRole('button', { name: 'Começar' }).click();
-  await expect(status(page)).toHaveText(HINT);
+  await expect(status(page)).toHaveText('Solte o que prende cada peça.');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Carregar' }).click();
   await expect(page.getByRole('listitem')).toHaveCount(2);
@@ -325,3 +409,17 @@ for (const [name, width, height, deviceScaleFactor] of SCREENS) {
     await context.close();
   });
 }
+
+test('Segurar em vez de arrastar: liga em Opções, fica no aparelho e muda a bancada', async ({ page }) => {
+  await startGame(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Opções' }).click();
+  await page.getByRole('switch').click();
+  await expect(page.getByRole('switch')).toBeChecked();
+  await page.reload();
+  await page.getByRole('button', { name: /^Continuar/ }).click();
+  const at = await layout(page), from = at.slot(2), to = at.cell(3, 5);
+  await page.mouse.click(from.x, from.y);
+  await page.mouse.click(to.x, to.y);
+  await expect(status(page)).toHaveText(`${CELULA}: coluna 3, linha 5, sem giro.`);
+});

@@ -11,7 +11,7 @@ Computador e celular têm a mesma importância (decisão de 27/12/2026). No celu
 | Bancada | 8×6 blocos, à esquerda da prateleira | 8×6 blocos |
 | Balcão / cliente | canto superior esquerdo, ou pelo sino | tela ou gaveta própria |
 | Prateleira | lateral direita, com filtro por escola | deitado, lateral direita; em pé, embaixo da bancada. Sempre à vista |
-| Ferramentas | embaixo da bancada: 5 de inspeção à esquerda, 4 do modo à direita | deitado, coluna à esquerda; em pé, borda de baixo |
+| Ferramentas | embaixo da bancada: 5 de inspeção à esquerda, 4 do modo à direita | deitado, 2 colunas à esquerda; em pé, borda de baixo |
 
 **A bancada tem 8×6 blocos (256×192 px lógicos) em qualquer aparelho** (decisão de 27/12/2026). Assim, girar o celular ou abrir o save em outro aparelho nunca tira peça da tela. A maior montagem do catálogo ocupa 6×6. O espaço que sobra vai para a prateleira.
 
@@ -25,14 +25,14 @@ Medidas em px lógicos.
 
 ```
 ┌───────────────────────────────────────────────┐
-│ ≡  Dia 1   créditos                  ⚡ LIGAR │ 24
+│ ≡  Dia 1   créditos            [M]   ⚡ LIGAR │ 24
 ├──────────────────────────┬────────────────────┤
 │                          │ PRATELEIRA         │
 │      BANCADA 8 × 6       │ [filtro de escola] │
 │        256 × 192         │ ▣  ▣  ▣  ▣  ▣  ▣   │ 192
 │                          │ ▣  ▣  ▣  ▣  ▣  ▣   │
 ├──────────────────────────┴────────────────────┤
-│ 1 2 3 4 5  inspeção          [M]  6  7  8  9  │ 54
+│ 1 2 3 4 5  inspeção               6  7  8  9  │ 54
 └───────────────────────────────────────────────┘
 ```
 
@@ -40,13 +40,13 @@ Medidas em px lógicos.
 
 ```
 ┌───────────────────────────────────────────────┐
-│ ≡  Dia 1                             ⚡ LIGAR │
+│ ≡  Dia 1                       [M]   ⚡ LIGAR │
 ├─────────┬──────────────────────────┬──────────┤
-│[INSPEC.]│                          │▣ ▣ ▣ ▣ ▣ ▣│
-│ [M]     │                          │▣ ▣ ▣ ▣ ▣ ▣│
-│ 6 7     │      BANCADA 8 × 6       │▣ ▣ ▣ ▣ ▣ ▣│ 3 linhas ou mais
-│ 8 9     │        256 × 192         │▣ ▣ ▣ ▣ ▣ ▣│
-│ (⟳)     │                          │          │
+│ INS (⟳) │                          │▣ ▣ ▣ ▣ ▣ ▣│
+│ 6    7  │                          │▣ ▣ ▣ ▣ ▣ ▣│
+│ 8    9  │      BANCADA 8 × 6       │▣ ▣ ▣ ▣ ▣ ▣│ 3 linhas ou mais
+│         │        256 × 192         │▣ ▣ ▣ ▣ ▣ ▣│
+│         │                          │          │
 ├─────────┴──────────────────────────┤          │
 │ leitura                            │ ▲ 1/2 ▼  │
 └────────────────────────────────────┴──────────┘
@@ -56,24 +56,26 @@ Medidas em px lógicos.
 
 ```
 ┌──────────────────────┐
-│ ≡   Dia 1    ⚡LIGAR │ 48 CSS, mais a área segura
+│ ≡  D1   [M]  ⚡LIGAR │ 48 CSS, mais a área segura
 ├──────────────────────┤
 │                      │
 │    BANCADA 8 × 6     │ 192
 │                      │
 ├──────────────────────┤
-│ leitura              │ 20 CSS
+│ leitura          1/3 │ 20 CSS
 ├──────────────────────┤
 │ ▣  ▣  ▣  ▣  ▣  ▣     │ o que sobrar:
 │ ▣  ▣  ▣  ▣  ▣  ▣     │ 2 linhas ou mais
 ├──────────────────────┤
-│ 6 7 8 9 (⟳)  ▲ 1/3 ▼ │ 48 CSS
+│INS/⟳ 6 7 8 9   ▲  ▼  │ 48 CSS
 └──────────────────────┘
 ```
 
 - Em 360 px de largura a 2× (240 lógicos) a bancada não cabe inteira: começa no meio e rola 16 px ao arrastar o fundo vazio.
 - O laudo abre por cima da prateleira; no celular em pé, em painel próprio.
-- `INSPECIONAR` abre as 5 ferramentas em leque. `(⟳)` só aparece com peça na mão ou selecionada.
+- `INS` abre as 5 ferramentas de inspeção em leque, que fecha ao escolher. `(⟳)` só aparece com peça na mão ou selecionada; em pé, no lugar do `INS`.
+- Em pé, 7 botões de 48 px com folga de 2 somam 352 dos 360 px. Deitado, as 2 colunas somam 98; em 740×360 sobram 100.
+- O leque e as 3 ponteiras abrem por cima da última linha da prateleira, nunca da bancada.
 
 ## Escala nítida
 

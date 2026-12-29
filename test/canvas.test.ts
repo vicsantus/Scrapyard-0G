@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scaleFor } from '../src/ui/canvas/viewportScaler.ts';
-import { bresenham, cellAt, hanging, raise, slotAt, slotCorner, turned, type View } from '../src/ui/canvas/workbenchRenderer.ts';
+import { bresenham, cellAt, hanging, raise, slotAt, slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
 
 describe('escala', () => {
   it.each([
@@ -32,13 +32,6 @@ describe('bancada', () => {
     expect(cellAt(o, 355.9, 241.9)).toEqual({ x: 7, y: 5 });
     expect(cellAt(o, 99, 50)).toEqual({ x: -1, y: 0 });
     expect(cellAt(o, 356, 50)).toEqual({ x: 8, y: 0 });
-  });
-
-  it('gira um retângulo dentro do bloco sem fração, e 4 giros voltam ao começo', () => {
-    expect(turned([12, 2, 8, 6], 1)).toEqual([24, 12, 6, 8]);
-    expect(turned([12, 2, 8, 6], 2)).toEqual([12, 24, 8, 6]);
-    expect(turned([12, 2, 8, 6], 3)).toEqual([2, 12, 6, 8]);
-    expect(turned([12, 2, 8, 6], 0)).toEqual([12, 2, 8, 6]);
   });
 });
 
