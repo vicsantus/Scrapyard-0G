@@ -229,7 +229,7 @@ describe('peça viva e crosta', () => {
 describe('mão', () => {
   it('peça presa diz pelo quê; solta, vai para a vaga', () => {
     sweep(line({ x: 1.5, y: 1.5 }, { x: 3, y: 4 }), 0.5);
-    expect(said).toBe(t.strip.held(t.parts['peca.04'], '3 fios'));
+    expect(said).toBe(t.strip.held(t.parts['peca.04'], t.strip.count.wire(3)));
     game = (['04.1', '04.2', '04.3'] as FixadorId[]).reduce((s, id) => loosen(s, id), game);
     expect(free(game, 'peca.04')).toBe(true);
     const from = spot(1.5, 1.5);
