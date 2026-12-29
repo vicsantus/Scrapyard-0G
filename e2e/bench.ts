@@ -10,8 +10,12 @@ export interface Pointer { touch: boolean; down(p: Spot): Promise<void>; move(p:
 export const mouse = (page: Page): Pointer => ({ touch: false, down: async (p) => { await page.mouse.move(p.x, p.y); await page.mouse.down(); }, move: (p) => page.mouse.move(p.x, p.y), up: () => page.mouse.up() });
 export async function finger(page: Page): Promise<Pointer> {
   const cdp: CDPSession = await page.context().newCDPSession(page), send = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...p: Spot[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p.map(({ x, y }) => ({ x, y, id: 0 })) }).then(() => {});
-  await page.evaluate(() => { let n = 0; addEventListener('pointermove', () => Object.assign(window, { moves: ++n }), true); Object.assign(window, { moves: 0 }); });
-  const count = () => page.evaluate(() => (window as unknown as { moves: number }).moves);
+  /** Quantos movimentos a página já recebeu. Instala na hora de contar: quem abre a partida depois de criar o dedo troca de página, e o contador iria junto. */
+  const count = () => page.evaluate(() => {
+    const w = window as unknown as { moves?: number };
+    if (w.moves === undefined) { w.moves = 0; addEventListener('pointermove', () => w.moves!++, true); }
+    return w.moves;
+  });
   let last: Spot | null = null;
   return {
     touch: true, down: (p) => ((last = p), send('touchStart', p)), up: () => send('touchEnd'),
@@ -20,7 +24,9 @@ export async function finger(page: Page): Promise<Pointer> {
       const before = await count();
       last = p;
       await send('touchMove', p);
-      for (let i = 0; i < 12 && (await count()) === before; i++); // entregue só no quadro seguinte
+      // Entregue só no quadro seguinte, que numa máquina lenta demora. Sem esperar, dois movimentos viram um, e o gesto encolhe.
+      const limit = Date.now() + 2000;
+      while ((await count()) === before) if (Date.now() > limit) throw new Error('o Chrome não entregou o movimento do dedo');
     },
   };
 }
