@@ -1,6 +1,7 @@
 // A bancada, o lado Montar e a prateleira. As peças vêm prontas de looks.ts; o resto é fillRect.
 // Tudo em pixel inteiro: stroke() e fillText() borram a borda mesmo com a suavização desligada.
 import { facingJoints, lay } from '../../engine/sim/grid.ts';
+import { inside, spotOf } from '../../engine/sim/salvage.ts';
 import { benchSockets, type Seam, seamOf } from '../../engine/sim/weld.ts';
 import { assembly, position } from '../../engine/sim/worldState.ts';
 import { WORK } from '../../engine/sim/work.ts';
@@ -233,6 +234,9 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scale, view: View, s
     if (o.peca.id === scene.selected) frame(PALETTE.select, x, y, shelf.slot, shelf.slot, 2);
   }
 
+  // O que está na mão passa por cima de tudo, prateleira inclusive.
+  const { carried } = scene.strip;
+  if (carried) { const b = spotOf(game, carried.part); part(inside(game, carried.part), 0, Math.round(carried.at.x - b.w * 16), Math.round(carried.at.y - b.h * 16)); }
   if (hand) {
     const x = Math.min(...hand.parts.map((b) => b.x)), y = Math.min(...hand.parts.map((b) => b.y));
     for (const b of hand.parts) part(find(b.id), b.turns, Math.round(hand.at.x) + (b.x - x) * BLOCK, Math.round(hand.at.y) + (b.y - y) * BLOCK);

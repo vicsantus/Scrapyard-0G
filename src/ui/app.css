@@ -210,6 +210,11 @@ dd { text-align: right; }
   .inspectors, .tips { grid-area: shelf; margin-bottom: 2px; }
   .report { grid-area: status / 1 / -1 / -1; }
 }
+/* O corte ampliado: só Voltar, a linha de leitura e a costura, no resto da tela. */
+.hud.near { grid-template: 'bar status' auto 'bench bench' minmax(0, 1fr) / auto minmax(0, 1fr); justify-content: stretch; }
+.near > :not(.bar, .bench, .status), .near .bar > :not(.back) { display: none; }
+.near .bench { width: 100%; height: auto; }
+.near .status { width: auto; min-width: 0; height: auto; align-self: end; min-height: max(48px, 3rem); display: flex; align-items: center; white-space: normal; color: var(--text); }
 /* Em 360 px, o topo só cabe em versão curta. */
 @media (max-width: 480px) {
   .bar { gap: 4px; }

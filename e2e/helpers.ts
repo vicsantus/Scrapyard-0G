@@ -8,6 +8,7 @@ import { toJson } from '../src/persistence/backup/portableExport.ts';
 import { seal } from '../src/persistence/migrations/registry.ts';
 import { stocked } from '../test/helpers.ts';
 import { scaleFor } from '../src/ui/canvas/viewportScaler.ts';
+import { zoomOn } from '../src/ui/canvas/zoom.ts';
 import { MASTER, PALETTE } from '../src/ui/canvas/palette.ts';
 import { BLOCK, SHELF_COLS } from '../src/ui/canvas/workbenchRenderer.ts';
 
@@ -52,6 +53,14 @@ export async function layout(page: Page) {
     /** Onde o dedo fica para a ponta cair em `p`: 52 px CSS abaixo, ou menos perto da borda. */
     under: (p: Spot): Spot => ({ x: p.x, y: p.y + 52 <= m.height - 52 ? p.y + 52 : (p.y + m.height) / 2 }),
   };
+}
+
+/** O mesmo com uma linha de corte ampliada na tela. */
+export async function nearLayout(page: Page, path: readonly Spot[]) {
+  await expect(page.locator('.near')).toBeVisible();
+  const m = await page.evaluate(() => { const c = document.querySelector('canvas')!, { x, y, width, height } = document.querySelector('.bench')!.getBoundingClientRect(); return { w: c.width, h: c.height, css: c.getBoundingClientRect().width, area: { x, y, w: width, h: height } }; });
+  const base = scaleFor(m.w, m.h), { scale, view } = zoomOn(path, base, (base.k * m.css) / m.w, m.area);
+  return { k: scale.k, unit: view.unit, area: m.area, bench: (x: number, y: number): Spot => ({ x: (view.bench.x + x * BLOCK) * view.unit, y: (view.bench.y + y * BLOCK) * view.unit }) };
 }
 
 export async function drag(page: Page, from: Spot, to: Spot, turns = 0) {
@@ -109,9 +118,9 @@ export const revision = (page: Page) =>
     return Math.max(0, ...all.map((e) => e.revision));
   });
 
-/** A captura da tela só tem cores da paleta, e cada trecho da bancada mede um número inteiro de pixels de arte. */
-export async function expectCrisp(page: Page) {
-  const at = await layout(page);
+/** A captura da tela só tem cores da paleta, e cada trecho da bancada mede um número inteiro de pixels de arte. `line`: a linha de blocos que se mede. */
+export async function expectCrisp(page: Page, near?: { k: number; bench: (x: number, y: number) => Spot }, line = 5.5) {
+  const at = near ?? (await layout(page));
   await page.addStyleTag({ content: '.hud, .tag, .readout, .notices { visibility: hidden }' });
   const [size, physical, ratio] = await page.evaluate(() => {
     const c = document.querySelector('canvas')!, r = c.getBoundingClientRect();
@@ -132,7 +141,7 @@ export async function expectCrisp(page: Page) {
     const row = [...px.slice(c.width * y, c.width * (y + 1))].map(hex), runs: [string, number][] = [];
     for (const color of row) runs.at(-1)?.[0] === color ? runs.at(-1)![1]++ : runs.push([color, 1]);
     return { width: c.width, height: c.height, colors: [...colors].map(hex), runs };
-  }, { data: png, y: Math.round(at.cell(1, 6).y * ratio) });
+  }, { data: png, y: Math.round(at.bench(0, line).y * ratio) });
   const allowed: string[] = [...Object.values(PALETTE), ...MASTER];
   // A captura do Playwright parte da largura CSS arredondada: com densidade quebrada, perde até 1 pixel da borda.
   expect(Math.max(Math.abs(seen.width - size[0]), Math.abs(seen.height - size[1]))).toBeLessThanOrEqual(1);
@@ -142,6 +151,6 @@ export async function expectCrisp(page: Page) {
   let left = 0;
   for (const [, n] of seen.runs) { const a = Math.max(from, left), b = Math.min(to, left + n); left += n; if (b > a) cut.push(b - a); }
   const whole = at.bench(0, 0).x >= 0 ? cut : cut.slice(1, -1);
-  expect(whole.length).toBeGreaterThan(BENCH.cols);
+  expect(whole.length).toBeGreaterThan(near ? 3 : BENCH.cols);
   expect(whole.filter((n) => n % at.k !== 0)).toEqual([]);
 }

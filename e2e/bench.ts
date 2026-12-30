@@ -4,7 +4,8 @@ import { type Fixador, fixadoresOf } from '../src/engine/content/objects.ts';
 import { bring, spotOf, trigger, valveCenter } from '../src/engine/sim/salvage.ts';
 import type { FixadorId, GameState, ObjectId, PartId } from '../src/engine/types/schema.ts';
 import { stocked } from '../test/helpers.ts';
-import { freeze, layout, openGame, type Spot, status } from './helpers.ts';
+import { ptBR as t } from '../src/i18n/pt-BR.ts';
+import { freeze, layout, nearLayout, openGame, type Spot, status } from './helpers.ts';
 
 export interface Pointer { touch: boolean; down(p: Spot): Promise<void>; move(p: Spot): Promise<void>; up(p: Spot): Promise<void> }
 export const mouse = (page: Page): Pointer => ({ touch: false, down: async (p) => { await page.mouse.move(p.x, p.y); await page.mouse.down(); }, move: (p) => page.mouse.move(p.x, p.y), up: () => page.mouse.up() });
@@ -49,6 +50,24 @@ export async function begin(page: Page, game: GameState) {
   await freeze(page);
 }
 
+/** No dedo: toca na costura, a tela amplia, e o corte é feito com o dedo longe da linha. `until`: solta antes do fim. */
+export async function cutNear(page: Page, path: readonly Spot[], p: Pointer, until = 1, from = 0) {
+  if (!(await page.locator('.near').count())) {
+    const q = (await layout(page)).bench(pointAt(path, 0.5).x, pointAt(path, 0.5).y);
+    await p.down(q);
+    await p.up(q);
+    await expect(status(page)).toHaveText(t.strip.zoomed);
+  }
+  const { unit, area } = await nearLayout(page, path), start = pointAt(path, from), at = (k: number) => { const q = pointAt(path, from + k * (1 - from)); return { x: area.x + 20 + (q.x - start.x) * 32 * unit, y: area.y + area.h - 40 + (q.y - start.y) * 32 * unit }; };
+  await p.down({ x: at(0).x - 10, y: at(0).y }); // a folga do toque
+  const ms = lengthOf(path) * (1 - from) * 900;
+  for (let time = 0; time <= ms * until; time += 80) { await p.move(at(time / ms)); await page.clock.runFor(80); }
+  if (until === 1) await p.move({ x: at(1).x + 4, y: at(1).y });
+  await page.clock.runFor(20);
+  await p.up(at(until));
+  await page.clock.runFor(50);
+}
+
 /** Solta um fixador. `hold`: segura parado, na opção de acessibilidade. */
 export async function undo(page: Page, game: GameState, f: Fixador, p: Pointer, hold = false) {
   const at = await layout(page), b = spotOf(game, `peca.${f.id.slice(0, 2)}` as PartId), current = await page.evaluate(() => document.querySelector('.slots button[aria-pressed="true"]')?.getAttribute('aria-keyshortcuts') ?? null);
@@ -79,6 +98,7 @@ export async function undo(page: Page, game: GameState, f: Fixador, p: Pointer, 
   const rub = (speed: number, seconds: number, rows: number) => (k: number) => { const x0 = b.x + 0.12, w = b.w - 0.24, d = (k * seconds * speed) % (2 * w); return place(x0 + Math.min(d, 2 * w - d), b.y + 0.12 + ((k * rows) % 1) * (b.h - 0.24)); };
   if (f.kind === 'screw') return sweep(circle(f.tip === 'tri' ? 2.2 : -2.2), 2000);
   if (f.kind === 'valve') return sweep(circle(valveCenter(game, f.id) * 2), 1600, 900);
+  if (f.kind === 'seam' && p.touch) return cutNear(page, f.path, p);
   if (f.kind === 'seam') return sweep((k) => { const q = pointAt(f.path, k); return place(q.x, q.y); }, lengthOf(f.path) * 900);
   if (f.kind === 'core') { await run(4000 - (await page.evaluate(() => performance.now() % 4000))); return sweep((k) => place(f.at.x, f.at.y - 1.6 * k), 1600); }
   if (f.kind === 'living') return sweep(rub(1.1, 3, 1), 3000);

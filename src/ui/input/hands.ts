@@ -2,7 +2,7 @@
 import { advance, type Bead, benchSockets, type BenchSocket, finishOf, type Seam, seamOf, seams, startBead, WELD } from '../../engine/sim/weld.ts';
 import { startWork, turn, type Work, WORK } from '../../engine/sim/work.ts';
 import { assembly, box, drop, join, shelve, snap, spin, take, untie } from '../../engine/sim/worldState.ts';
-import { BENCH, type GameState, type Placed, type Tip } from '../../engine/types/schema.ts';
+import { BENCH, type FixadorId, type GameState, type Placed, type Tip } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { writeName } from '../../i18n/names.ts';
 import { BENCH_W, BLOCK, partAt, type Point, type Scene, slotAt, type View } from '../canvas/workbenchRenderer.ts';
@@ -33,6 +33,9 @@ export interface Host {
   say(text: string): void;
   /** Tem peça na mão? */
   holding(on: boolean): void;
+  /** A linha de corte ampliada na tela, no dedo. */
+  zoom(): FixadorId | null;
+  setZoom(id: FixadorId | null): void;
 }
 
 /** `since`: quando pegou; no maçarico, a hora do último aviso do ponteiro. */

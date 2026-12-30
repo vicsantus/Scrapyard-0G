@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sons do Scrapyard 0G</title>
+    <style>
+      :root { color-scheme: dark; font: 100%/1.4 system-ui, sans-serif; }
+      body { margin: 0 auto; max-width: 60rem; padding: 1rem; background: #0d1117; color: #e6edf3; }
+      h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin: 2rem 0 0.5rem; } p { margin: 0.4rem 0; color: #a3b1c2; }
+      button, select { font: inherit; color: inherit; min-height: 48px; padding: 0.25rem 0.75rem; border: 2px solid #3a4a5e; background: #1b2430; cursor: pointer; }
+      button[aria-pressed='true'] { border-color: #ffc46b; color: #ffc46b; }
+      button.bad { min-width: 48px; } button.bad[aria-pressed='true'] { border-color: #ff9a8a; color: #ff9a8a; }
+      button:disabled { opacity: 0.4; }
+      .grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid #1b2430; }
+      .row > span { flex: 1 1 11rem; } .row > label { flex: 1 1 14rem; }
+      input[type='range'] { width: 100%; height: 48px; accent-color: #ffc46b; }
+      textarea { width: 100%; box-sizing: border-box; min-height: 8rem; font: inherit; background: #0d1117; color: inherit; border: 2px solid #3a4a5e; }
+      output { color: #ffc46b; }
+      @media (max-width: 480px) { .row > span { flex-basis: 100%; } }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="/tools/sons.ts"></script>
+  </body>
+</html>

@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { OBJECT_IDS } from '../src/engine/types/schema.ts';
 import { ART } from '../tools/paleta.ts';
 import { readPng } from '../tools/png.ts';
 import { begin, dismantle, fresh, mouse, ORDER, partId, sequence, undo } from './bench.ts';
-import { layout, revision, status } from './helpers.ts';
+import { layout, revision, type Spot, status } from './helpers.ts';
 
 test.setTimeout(60_000);
 test.use({ trace: 'off' });
@@ -85,13 +85,11 @@ test('partida nova: abre na Pistola, com a prateleira vazia e os outros objetos 
   await expect(page.getByRole('button', { name: 'Ligar' })).toBeHidden();
 });
 
-/** Cada casa de 32×32 na captura, comparada com o PNG: diz que o desenho carregou, no lugar e nas cores certas. */
-test('a arte aparece: o chassi e a peça na tela são os PNGs', async ({ page }) => {
-  await begin(page, fresh(2));
-  const at = await layout(page), art = (name: string) => readPng(readFileSync(join(ART, `${name}.png`))), chassis = art('objects/2'), radio = art('parts/08');
-  await page.addStyleTag({ content: '.hud { visibility: hidden }' });
-  const data = (await page.screenshot()).toString('base64');
-  const look = (points: { x: number; y: number }[]) => page.evaluate(async ({ data, points }) => {
+/** Quanto de cada PNG de art/ está nesta captura, com o canto dele em `corner`: de 0 a 1 dos pixels opacos, nas cores certas. */
+async function shown(page: Page, corner: (dx: number, dy: number) => Spot, name: string) {
+  const { w, h, data: px } = readPng(readFileSync(join(ART, `${name}.png`))), data = (await page.screenshot()).toString('base64');
+  const spots = Array.from({ length: 600 }, (_, i) => ({ x: (i * 37) % w, y: (i * 53 + Math.floor(i / 7)) % h })).filter(({ x, y }) => px[(y * w + x) * 4 + 3]);
+  const seen = await page.evaluate(async ({ data, points }) => {
     const img = new Image();
     img.src = `data:image/png;base64,${data}`;
     await img.decode();
@@ -99,13 +97,27 @@ test('a arte aparece: o chassi e a peça na tela são os PNGs', async ({ page })
     ctx.drawImage(img, 0, 0);
     const k = img.width / innerWidth;
     return points.map(({ x, y }) => [...ctx.getImageData(Math.floor(x * k), Math.floor(y * k), 1, 1).data.slice(0, 3)].join());
-  }, { data, points });
-  /** Que parte dos pixels opacos do desenho está na tela. O resto são fios, solda, limo e gotas por cima. */
-  const match = async ({ w, h, data: px }: typeof chassis, bx: number, by: number) => {
-    const spots = Array.from({ length: 600 }, (_, i) => ({ x: (i * 37) % w, y: (i * 53 + Math.floor(i / 7)) % h })).filter(({ x, y }) => px[(y * w + x) * 4 + 3]);
-    const seen = await look(spots.map(({ x, y }) => at.bench(bx + (x + 0.5) / 32, by + (y + 0.5) / 32)));
-    return seen.filter((c, i) => c === [...px.slice((spots[i].y * w + spots[i].x) * 4, (spots[i].y * w + spots[i].x) * 4 + 3)].join()).length / seen.length;
-  };
-  expect(await match(radio, 5, 2)).toBeGreaterThan(0.9);
-  expect(await match(chassis, 0, 0)).toBeGreaterThan(0.6); // as 4 peças cobrem os vãos
+  }, { data, points: spots.map(({ x, y }) => corner(x + 0.5, y + 0.5)) });
+  return seen.filter((c, i) => c === [...px.slice((spots[i].y * w + spots[i].x) * 4, (spots[i].y * w + spots[i].x) * 4 + 3)].join()).length / seen.length;
+}
+
+test('a arte aparece: o chassi e a peça na tela são os PNGs', async ({ page }) => {
+  await begin(page, fresh(2));
+  const at = await layout(page), from = (bx: number, by: number) => (dx: number, dy: number) => at.bench(bx + dx / 32, by + dy / 32);
+  await page.addStyleTag({ content: '.hud { visibility: hidden }' });
+  // O resto são fios, solda, limo e gotas por cima; no chassi, as 4 peças cobrem os vãos.
+  expect(await shown(page, from(5, 2), 'parts/08')).toBeGreaterThan(0.9);
+  expect(await shown(page, from(0, 0), 'objects/2')).toBeGreaterThan(0.6);
+});
+
+test('a peça solta passa por cima da prateleira enquanto é arrastada', async ({ page }) => {
+  const game = fresh(2);
+  await begin(page, { ...game, salvage: { ...game.salvage!, loose: ['08.1'] } });
+  const at = await layout(page), p = mouse(page), to = at.slot(8);
+  await p.down(at.bench(6, 3));
+  await p.move(at.bench(6.5, 3));
+  await p.move(to);
+  await page.clock.runFor(200);
+  await page.addStyleTag({ content: '.hud { visibility: hidden }' });
+  expect(await shown(page, (dx, dy) => ({ x: to.x + (dx - 32) * at.unit, y: to.y + (dy - 32) * at.unit }), 'parts/08')).toBeGreaterThan(0.9);
 });

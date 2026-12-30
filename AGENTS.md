@@ -1,6 +1,6 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 (decisões e números), 2 (base do projeto) e 3 (motor) estão feitas. A 4 (bancada) e a 5 (desmonte e arte) andam juntas: o código e a arte estão no jogo, e falta Victor jogar.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 a 5 estão feitas. A 6 (som e acabamento) está em andamento, com plano em `docs/etapas/etapa6/plano.md`: os consertos do que incomodou Victor estão prontos, e os sons esperam ele ouvir e aprovar.
 
 ## Código
 
@@ -12,6 +12,8 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 - Lado Montar: ações da partida em `src/engine/sim/worldState.ts`, números da solda no topo de `weld.ts`, gestos em `src/ui/input/hands.ts`.
 - Lado Desmontar: os 6 objetos em `src/engine/content/objects.ts`, ações em `src/engine/sim/salvage.ts`, números dos gestos no topo de `work.ts`, gestos em `src/ui/input/strip.ts`.
 - Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
+- Corte no celular: toque na costura amplia a tela. A conta em `src/ui/canvas/zoom.ts`, o gesto em `strip.ts` (`cutNear`).
+- Som: receitas em `src/ui/audio/voices.ts`, sem arquivo de áudio; quem toca em `synthEngine.ts`, música em `music.ts`. `npm run dev` e `/Scrapyard-0G/sons.html` tocam tudo; a página não vai para o site. Ainda não está ligado ao jogo.
 
 ## Como ler (economize contexto)
 

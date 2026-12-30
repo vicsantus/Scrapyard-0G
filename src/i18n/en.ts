@@ -79,6 +79,7 @@ export const en: Dict = {
     },
     stripped: 'Stripped: only the Cutter gets it out.',
     seamStart: 'Start at the end of the seam, or where you stopped.',
+    zoomed: 'Drag from anywhere: the tip moves with your finger.',
     wrongTip: 'That bit does not fit. Forcing it strips the head.',
     valveMissed: 'Out of range: the valve sprang back.',
     toShelf: 'Take it to the shelf.',

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { newPart, PARTS } from '../src/engine/content/parts.ts';
 import { powerOn } from '../src/engine/sim/workbench.ts';
 import { facingJoints, lay } from '../src/engine/sim/grid.ts';
-import { DEFECTS, OBJECT_IDS, type Peca, SCARS, type Turns } from '../src/engine/types/schema.ts';
+import { AT, DEFECTS, OBJECT_IDS, type Peca, SCARS, type Turns } from '../src/engine/types/schema.ts';
 import { chewedOf, headOf, pinOf, STEPS, wheelOf } from '../src/ui/canvas/fixings.ts';
 import { ART, iconOf, lookOf, swapAt, ventsOf } from '../src/ui/canvas/looks.ts';
 import { ink } from '../src/ui/canvas/palette.ts';
@@ -72,12 +72,24 @@ describe('o que pulsa e o que solta fogo', () => {
     expect(changes).toBeGreaterThan(4);
     expect(changes).toBeLessThanOrEqual(24); // 12 trocas por segundo
   });
-  it('o fogo do Cano sai da rachadura, em todo giro; peça sem brasa solta pela borda', () => {
+  it('o fogo do Cano sai da rachadura, em todo giro; peça fria sem brasa não abre caminho', () => {
     const cano = newPart('peca.01', 'x'), xs = TURNS.map((t) => ventsOf(cano, t));
     expect(xs[0].every((v) => v.x >= 13)).toBe(true);
     expect(xs[2].every((v) => v.x <= 2)).toBe(true);
     expect(xs.every((v) => v.length > 0 && v.length <= 3)).toBe(true);
     expect(ventsOf(newPart('peca.12', 'x'), 0)).toEqual([]);
+  });
+  it('toda peça quente e seca solta fogo de dentro do desenho, em todo giro, mesmo sem brasa', () => {
+    const hot = [...PARTS.map((id) => newPart(id, 'x')).filter((p) => p.atributos_base[AT.temp] >= 40), { ...newPart('peca.12', 'x'), atributos_base: vector({ temp: 60 }) }];
+    expect(hot.map((p) => p.blueprint_id)).toContain('peca.02'); // a Célula não tem brasa no desenho
+    for (const p of hot) for (const t of TURNS) {
+      const s = lookOf(p, t, false), vents = ventsOf(p, t);
+      expect(vents.length, `${p.blueprint_id} ${t}`).toBeGreaterThan(0);
+      for (const { x, y } of vents) expect(Array.from({ length: 16 }, (_, i) => s.px[(y * 4 + (i >> 2)) * s.w + x * 4 + (i % 4)]).some(Boolean), `${p.blueprint_id} ${t}`).toBe(true);
+    }
+    const cell = ventsOf(newPart('peca.02', 'x'), 0);
+    expect(cell.every((v) => v.y >= 2 && v.y <= 5)).toBe(true);
+    expect(ventsOf({ ...newPart('peca.12', 'x'), atributos_base: vector({ temp: 60, umidade: 60 }) }, 0)).toEqual([]); // molhada solta vapor, pela borda
   });
 });
 

@@ -10,15 +10,18 @@ import type { Tool } from '../src/ui/input/pointerController.ts';
 import { createStrip } from '../src/ui/input/strip.ts';
 
 const view: View = { w: 600, h: 270, unit: 4 / 3, bench: { x: 100, y: 40 }, shelf: { x: 370, y: 40, slot: 36, rows: 4 } };
+/** A costura ampliada num celular em pé: 3 vezes. */
+const near: View = { w: 90, h: 185, unit: 4, bench: { x: -20, y: 60 }, shelf: { x: 91, y: 0, slot: 36, rows: 0 } };
 let game: GameState, tool: Tool, tip: Tip, steady: boolean, selected: string | null, said: string, now: number, touch: boolean;
-let strip: ReturnType<typeof createStrip>;
+let strip: ReturnType<typeof createStrip>, zoom: FixadorId | null;
 const open = (n: ObjectId) => { game = bring({ ...newGame('g', 'x', 1), salvage: null, unlocked: 6 }, n); };
 beforeEach(() => {
   open(1);
-  [tool, tip, steady, selected, said, now, touch] = ['hand', 'hex', false, null, '', 0, false];
+  [tool, tip, steady, selected, said, now, touch, zoom] = ['hand', 'hex', false, null, '', 0, false, null];
   const host: Host = {
-    side: () => 'strip', tip: () => tip, steady: () => steady, game: () => game, view: () => view, tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id),
+    side: () => 'strip', tip: () => tip, steady: () => steady, game: () => game, view: () => (zoom ? near : view), tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id),
     setTool: (x) => void (tool = x), scroll: () => {}, pan: () => {}, menu: () => {}, say: (text) => void (said = text), holding: () => {},
+    zoom: () => zoom, setZoom: (id) => void (zoom = id),
   };
   strip = createStrip(host, createHands(host));
 });
@@ -114,15 +117,13 @@ describe('cortador', () => {
   beforeEach(() => { tool = 'cutter'; });
   const seam = (id: FixadorId) => { const f = OBJECTS[game.salvage!.object].fixadores.find((x) => x.id === id)!; return f.kind === 'seam' ? f.path : []; };
   const follow = (path: readonly P[]) => (k: number) => { const n = path.length - 1, i = Math.min(n - 1, Math.floor(k * n)), s = k * n - i; return spot(path[i].x + (path[i + 1].x - path[i].x) * s, path[i].y + (path[i + 1].y - path[i].y) * s); };
-  it('segue a costura, reta ou torta, no mouse e no dedo', () => {
-    for (touch of [false, true]) {
-      open(3);
-      sweep(follow(seam('09.1')), 2);
-      expect([loose(), marks()]).toEqual([['09.1'], []]);
-      open(2);
-      sweep(follow(seam('08.1')), 2.2);
-      expect([loose(), marks()]).toEqual([['08.1'], []]);
-    }
+  it('segue a costura, reta ou torta', () => {
+    open(3);
+    sweep(follow(seam('09.1')), 2);
+    expect([loose(), marks()]).toEqual([['09.1'], []]);
+    open(2);
+    sweep(follow(seam('08.1')), 2.2);
+    expect([loose(), marks(), zoom]).toEqual([['08.1'], [], null]);
   });
   it('depressa ou desviando, risca', () => {
     open(3);
@@ -143,6 +144,85 @@ describe('cortador', () => {
   it('o Cano antes da Célula queima, e a linha explica', () => {
     sweep(follow(seam('01.1')), 2);
     expect([loose(), marks(), said]).toEqual([['01.1'], ['RISCO_CORTE'], t.strip.why.HOT_BARREL]);
+  });
+});
+
+describe('cortador no dedo: primeiro amplia', () => {
+  beforeEach(() => { tool = 'cutter'; touch = true; open(3); });
+  const seam = (id: FixadorId) => { const f = OBJECTS[game.salvage!.object].fixadores.find((x) => x.id === id)!; return f.kind === 'seam' ? f.path : []; };
+  /** O dedo pousa em `from`, em pixels de arte da tela ampliada, e anda `path` a partir do segundo ponto dela, em blocos. */
+  function cut(from: P, path: readonly P[], seconds: number, until = 1) {
+    const n = path.length - 1, q = (k: number) => { const i = Math.min(n - 1, Math.floor(k * n)), s = k * n - i; return { x: from.x + 6 + (path[i].x + (path[i + 1].x - path[i].x) * s - path[0].x) * 32, y: from.y + (path[i].y + (path[i + 1].y - path[i].y) * s - path[0].y) * 32 }; };
+    send('press', from);
+    send('grab', from); // a folga do toque: o primeiro aviso já vem longe de onde o dedo pousou
+    for (let ms = 0; ms <= seconds * 1000 * until; ms += 10) { now += 10; send('move', q(ms / (seconds * 1000))); strip.tick(now); }
+    send('drop', q(until));
+    send('release', q(until));
+  }
+  const tap = (id: FixadorId, dy = 0) => { const p = spot(at(id).x + 0.5, at(id).y + dy); send('press', p); send('tap', p); send('release', p); };
+
+  it('tocar ou arrastar na linha amplia e não corta nada, nem com o mesmo dedo ainda na tela', () => {
+    tap('09.1');
+    expect([zoom, loose(), marks(), said]).toEqual(['09.1', [], [], t.strip.zoomed]);
+    zoom = null;
+    const p = spot(1.5, 0.6);
+    send('press', p);
+    send('grab', p);
+    expect(zoom).toBe('09.1');
+    for (let i = 0; i < 40; i++) { now += 10; send('move', { x: p.x + i * 3, y: p.y + i }); strip.tick(now); }
+    expect(strip.scene(now).active).toMatchObject({ progress: 0, strain: 0 });
+    send('drop', p); send('release', p);
+    expect([loose(), marks(), zoom]).toEqual([[], [], '09.1']);
+  });
+  it('ampliada, corta igual com o dedo em qualquer lugar, até na borda de baixo', () => {
+    for (const from of [{ x: 5, y: 80 }, { x: 5, y: 170 }, { x: 15, y: 30 }]) for (const [n, id] of [[3, '09.1'], [2, '08.1'], [5, '20.2'], [1, '01.1']] as [ObjectId, FixadorId][]) {
+      open(n);
+      if (id === '20.2') game = loosen(game, '20.1');
+      if (id === '01.1') game = extract(loosen(loosen(game, '02.1'), '02.2'), 'peca.02');
+      zoom = id;
+      cut(from, seam(id), 2.2);
+      expect([loose().includes(id), marks()], `${id} ${JSON.stringify(from)}`).toEqual([true, []]);
+    }
+  });
+  it('soltar no meio não fecha nem marca; o dedo volta em outro lugar e segue de onde parou', () => {
+    zoom = '09.1';
+    cut({ x: 5, y: 80 }, seam('09.1'), 2, 0.5);
+    expect([loose(), marks(), zoom]).toEqual([[], [], '09.1']);
+    expect(strip.scene(now).active!.progress).toBeCloseTo(0.5, 1);
+    cut({ x: 30, y: 150 }, [{ x: 2, y: 0.6 }, { x: 3.2, y: 0.6 }], 1.2);
+    expect([loose(), marks()]).toEqual([['09.1'], []]);
+  });
+  it('depressa ou desviando, risca como antes', () => {
+    zoom = '09.1';
+    cut({ x: 5, y: 80 }, seam('09.1'), 0.3);
+    expect([loose(), marks()]).toEqual([['09.1'], ['RISCO_CORTE']]);
+    open(3);
+    cut({ x: 5, y: 80 }, [{ x: 1, y: 0.6 }, { x: 3, y: 0.95 }], 2);
+    expect(marks()).toEqual(['RISCO_CORTE']);
+  });
+  it('Esc fecha sem marcar e com o Cortador na mão', () => {
+    zoom = '09.1';
+    strip.act({ type: 'escape' });
+    expect([zoom, tool, marks()]).toEqual([null, 'cutter', []]);
+  });
+  it('a cabeça espanada também amplia; longe da linha, não', () => {
+    open(1);
+    game = { ...game, salvage: { ...game.salvage!, stripped: ['03.1'], marks: [{ part: 'peca.03', defect: 'PARAFUSO_ESPANADO' }] } };
+    send('tap', spot(at('03.1').x, at('03.1').y));
+    expect(zoom).toBe('03.1');
+    cut({ x: 20, y: 80 }, [{ x: 0, y: 0 }, { x: 0.6, y: 0 }], 0.6);
+    expect(loose()).toEqual(['03.1']);
+    zoom = null;
+    send('tap', spot(3, 5));
+    expect(zoom).toBeNull();
+  });
+  it('com o mouse, ou em Segurar, não amplia', () => {
+    touch = false;
+    tap('09.1');
+    expect(zoom).toBeNull();
+    [touch, steady] = [true, true];
+    tap('09.1');
+    expect(zoom).toBeNull();
   });
 });
 

@@ -119,7 +119,7 @@ export function drawStrip(pen: Pen, game: GameState, scene: Scene) {
     if (f.kind !== 'crust' && blink(400)) for (const [dx, dy] of [[-10, -10], [8, -10], [-10, 8], [8, 8]]) fill(PALETTE.target, c.x + dx, c.y + dy, 2, 2);
   }
 
-  const { active, carried } = strip;
+  const { active } = strip;
   if (active) {
     const cut = fixadores.find((f) => f.id === active.id);
     if (cut?.kind === 'seam') { const path = trace(cut.path); dots(path.slice(0, Math.round(path.length * active.progress)), PALETTE.ink, 5); }
@@ -134,7 +134,6 @@ export function drawStrip(pen: Pen, game: GameState, scene: Scene) {
       fill(PALETTE.white, x + Math.max(0, Math.min(1, at)) * 62, y - 1, 2, 9);
     }
   }
-  if (carried) { const b = spotOf(game, carried.part); part(inside(game, carried.part), 0, Math.round(carried.at.x - b.w * 16), Math.round(carried.at.y - b.h * 16)); }
 
   function trace(path: readonly Spot[]): Point[] {
     return path.slice(1).flatMap((p, i) => bresenham(px(path[i]), px(p)).slice(i ? 1 : 0));

@@ -9,13 +9,13 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 | 1 | Fechar o que falta (**feita em 27/12/2026**) | — | calcular qualquer montagem no papel |
 | 2 | Base do projeto (**feita em 27/12/2026**) | — | abrir o jogo vazio pelo link, no computador e no celular |
 | 3 | Motor, sem tela (**feita em 28/12/2026**) | 1, 2 | montar por texto no terminal e receber nome, reações e preço |
-| 4 | Bancada | 3 | montar, soldar e ligar com mouse ou dedo |
-| 5 | Desmonte e arte | 4 | tirar as 24 peças dos 6 objetos à mão, com o desenho definitivo |
+| 4 | Bancada (**feita em 30/12/2026**) | 3 | montar, soldar e ligar com mouse ou dedo |
+| 5 | Desmonte e arte (**feita em 30/12/2026**) | 4 | tirar as 24 peças dos 6 objetos à mão, com o desenho definitivo |
 | 6 | Som e acabamento | 5 | mostrar para alguém jogar sem explicação |
 
 As etapas 1 e 2 não dependem uma da outra e podem andar juntas.
 
-**Parada para decidir, no fim da etapa 4:** montar e ligar é divertido? Se não for, conserta-se ali, antes de investir em desmonte e arte. (Em 29/12/2026 Victor juntou o fim da etapa 4 à 5, e a decisão ficou para o fim dela.)
+**Parada para decidir, no fim da etapa 4:** montar e ligar é divertido? Se não for, conserta-se ali, antes de investir em desmonte e arte. (Em 29/12/2026 Victor juntou o fim da etapa 4 à 5, e a decisão ficou para o fim dela. Em 30/12/2026 ele jogou no computador e no Android, achou legal e decidiu seguir.)
 
 ## Vale para todas as etapas
 
@@ -130,7 +130,7 @@ O coração do jogo, com arte provisória: formas simples, uma cor por escola.
 - Os três arranjos de tela: computador, celular em pé e celular deitado. Deitado no navegador, a escala é 3× e o bloco mede cerca de 6 mm: a área de toque precisa ser maior que o desenho ([mobile.md](regras/tecnico/mobile.md)).
 - Tirar o bloco de teste da etapa 2, com a primeira migração de save.
 
-**Código pronto em 29/12/2026.** Planos aprovados: [etapa 4](etapas/etapa4/plano.md) e, para a alavanca, o laudo e a fusão, [etapa 5](etapas/etapa5/plano.md). Falta Victor jogar e decidir.
+**Feita em 30/12/2026.** Planos aprovados: [etapa 4](etapas/etapa4/plano.md) e, para a alavanca, o laudo e a fusão, [etapa 5](etapas/etapa5/plano.md).
 
 **Pronto quando:**
 - As 3 montagens do catálogo podem ser feitas do começo ao fim só com mouse e teclado, e só com o dedo.
@@ -145,7 +145,7 @@ O coração do jogo, com arte provisória: formas simples, uma cor por escola.
 
 De onde as peças vêm. A prateleira passa a começar vazia.
 
-**Em andamento.** Plano aprovado: [plano.md](etapas/etapa5/plano.md). Mudou em relação ao texto abaixo: a arte da etapa 6 entrou aqui, menos o som; a bancada tem dois lados, Desmontar e Montar. O desmonte está pronto e a arte está no jogo; falta Victor jogar no computador e no Android.
+**Feita em 30/12/2026.** Plano aprovado: [plano.md](etapas/etapa5/plano.md). Mudou em relação ao texto abaixo: a arte da etapa 6 entrou aqui, menos o som; a bancada tem dois lados, Desmontar e Montar. O que incomodou Victor ao jogar é consertado na etapa 6.
 
 **Ler:** [desmonte.md](regras/bancada/desmonte.md), [oficio.md](regras/bancada/oficio.md), [escolas.md](regras/conteudo/escolas.md), [catálogo](regras/conteudo/catalogo-pecas.md), [tesouros-estoque.md](regras/bancada/tesouros-estoque.md), [sinais-atributos.md](regras/bancada/sinais-atributos.md).
 
@@ -166,7 +166,9 @@ De onde as peças vêm. A prateleira passa a começar vazia.
 
 ## Etapa 6: som e acabamento
 
-Põe o som e testa em aparelho real. A arte passou para a etapa 5.
+Põe o som, ensina quem nunca jogou e testa em aparelho real. A arte passou para a etapa 5.
+
+**Em andamento.** Plano aprovado: [plano.md](etapas/etapa6/plano.md). Mudou em relação ao texto abaixo: começa pelo que incomodou Victor ao jogar; os primeiros minutos viram um guia passo a passo; iPhone, Safari e Edge reais ficam como pendência, porque não há aparelho.
 
 **Ler:** [pixel-art.md](regras/bancada/pixel-art.md), [sinais-atributos.md](regras/bancada/sinais-atributos.md), [mobile.md](regras/tecnico/mobile.md). Referência visual: [5 escolas](pesquisa/figuras/doc2-cinco-escolas.png) e [6 camadas](pesquisa/figuras/doc2-seis-camadas-da-peca.png).
 
@@ -196,4 +198,6 @@ Cada linha vira teste na etapa indicada.
 
 ## Depois do protótipo
 
-Sem plano ainda, nesta ordem provável: balcão, clientes e "Fechar oficina" → crises, megaprojetos, relíquias, Manual e Vitrine → eventos diários, cartão e desafios → prestígio → [ideias futuras](ideias/ideias-futuras.md).
+Mais objetos para desmontar: Victor quer uns 30, que podem repetir peças (30/12/2026). Sem lugar na ordem ainda.
+
+O resto, sem plano e nesta ordem provável: balcão, clientes e "Fechar oficina" → crises, megaprojetos, relíquias, Manual e Vitrine → eventos diários, cartão e desafios → prestígio → [ideias futuras](ideias/ideias-futuras.md).

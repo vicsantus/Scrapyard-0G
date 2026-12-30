@@ -17,6 +17,7 @@ beforeEach(() => {
     side: () => side, tip: () => 'hex', steady: () => steady,
     game: () => game, view: () => view, tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id), setTool: (x) => void (tool = x),
     scroll: (down) => void (scrolled += down ? 1 : -1), pan: (by) => void (panned += by), menu: () => void menus++, say: (text) => void (said = text), holding: (on) => void (holding = on),
+    zoom: () => null, setZoom: () => {},
   };
   hands = createHands(host);
 });

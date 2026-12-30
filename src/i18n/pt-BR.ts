@@ -83,6 +83,7 @@ export const ptBR = {
     } satisfies Record<FixadorKind, string>,
     stripped: 'Espanado: só sai com o Cortador.',
     seamStart: 'Comece pela ponta da costura, ou de onde parou.',
+    zoomed: 'Arraste de qualquer lugar: a ponta anda com o dedo.',
     wrongTip: 'Essa ponteira não encaixa. Insistir espana.',
     valveMissed: 'Fora da faixa: a válvula voltou.',
     toShelf: 'Leve para a prateleira.',

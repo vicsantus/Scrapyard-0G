@@ -32,6 +32,8 @@ type Grip = {
   auto: boolean;
   /** Peça solta, a caminho da prateleira. */
   part?: PartId;
+  /** Corte ampliado: a ponta espera em `from` e anda o mesmo que o dedo, que pode estar em qualquer lugar. `shift`, em blocos: da ponta ao dedo, medido só no primeiro movimento, para a folga do toque não virar corte. */
+  near?: { from: Point; shift: Point | null };
 };
 export interface StripScene {
   active: (Dial & { id: string; tip: Point; valve?: { at: number; center: number; band: number }; lift?: number }) | null;
@@ -48,18 +50,25 @@ export const partName = (part: PartId) => writeName({ tipo: 'chave', chave: part
 
 export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
   let grip: Grip | null = null;
+  /** O dedo já pousou depois de a tela ampliar? O que abriu o zoom não corta. */
+  let landed = false;
   /** O que já se avançou em cada fixador. Mora só aqui: fechar a aba no meio volta ao começo, sem erro. */
   let works = new Map<string, Work>(), masks = new Map<string, Scrub>(), owner: unknown = null;
   const g = () => host.game()!, set = (next: Grip | null) => ((grip = next), host.holding(!!next?.part));
   const inBlocks = (p: Point) => toBlocks(host.view(), p);
   /** Afagar e polir são com o dedo em cima; o resto, com a ponta acima dele. */
   const direct = (kind: Target['kind']) => kind === 'living' || kind === 'crust' || kind === 'treasure';
-  const tipOf = (h: Pick<Grip, 'p' | 'touch' | 'target'>) => inBlocks(direct(h.target.kind) ? h.p : tipPoint(h.p, h.touch, host.view()));
+  const tipOf = (h: Pick<Grip, 'p' | 'touch' | 'target' | 'near'>) => {
+    if (!h.near) return inBlocks(direct(h.target.kind) ? h.p : tipPoint(h.p, h.touch, host.view()));
+    const { from, shift } = h.near, q = inBlocks(h.p);
+    return shift ? { x: q.x + shift.x, y: q.y + shift.y } : from;
+  };
 
   /** Objeto novo: o que estava pela metade era do outro. */
   function sync() {
     const s = host.game(), key = s?.salvage ? `${s.id} ${s.opened}` : null;
     if (key !== owner) [owner, works, masks, grip] = [key, new Map(), new Map(), null];
+    if (grip?.near && host.zoom() !== grip.target.id) grip = null; // fechou no meio do gesto
   }
   const left = (s: GameState) => (s.salvage ? OBJECTS[s.salvage.object].fixadores.filter((f) => !s.salvage!.loose.includes(f.id) && !s.salvage!.out.includes(partOf(f.id))) : []);
   const isStripped = (s: GameState, f: Fixador) => s.salvage!.stripped.includes(f.id);
@@ -70,6 +79,8 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
     if (!s.salvage) return;
     return (Object.keys(OBJECTS[s.salvage.object].spots) as PartId[]).find((id) => { const b = spotOf(s, id); return !s.salvage!.out.includes(id) && q.x >= b.x && q.y >= b.y && q.x < b.x + b.w && q.y < b.y + b.h; });
   }
+  /** O fixador ampliado, enquanto ainda prende algo. */
+  const zoomed = (s: GameState) => left(s).find((f) => f.id === host.zoom());
   /** Distância até o fixador: a linha inteira, a área da peça, ou o ponto. */
   function farFrom(s: GameState, f: Fixador, q: Point): number {
     const path = pathOf(s, f);
@@ -208,18 +219,48 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
     set(h);
   }
 
+  /** No dedo, o Cortador primeiro amplia a linha: a que está embaixo do dedo ou, no arraste, a que está na ponta. */
+  function magnify(s: GameState, a: Point & { type: string; touch: boolean }): boolean {
+    if (!a.touch || !s.salvage || host.tool() !== 'cutter' || host.steady()) return false;
+    const tip = tipPoint(a, true, host.view()), target = (inBench(a) && targetAt(s, inBlocks(a), true)) || (a.type === 'grab' && inBench(tip) && targetAt(s, inBlocks(tip), true));
+    if (!target || target.kind === 'treasure') return false;
+    if (locked(s, target.id)) return host.say(t.strip.why.SCREW_FIRST), true;
+    landed = false;
+    host.setZoom(target.id);
+    host.say(t.strip.zoomed);
+    return true;
+  }
+  /** Com a linha ampliada, a tela inteira é dela. */
+  function cutNear(s: GameState, target: Fixador, a: Action) {
+    const path = pathOf(s, target)!;
+    if (a.type === 'press') landed = true;
+    else if (a.type === 'escape') { if (grip) letGo(grip); host.setZoom(null); }
+    else if (a.type === 'grab' && landed) {
+      const w = workOf(target, a.time), from = pointOn(path, w.at);
+      grip = { target, touch: a.touch, p: { x: a.x, y: a.y }, start: from, since: a.time, at: 0, inside: new Set(), last: new Map(), auto: false, near: { from, shift: null } };
+    } else if (!grip) return;
+    else if (a.type === 'move') {
+      grip.p = { x: a.x, y: a.y };
+      if (!grip.near!.shift) { const q = inBlocks(a), { from } = grip.near!; grip.near!.shift = { x: from.x - q.x, y: from.y - q.y }; }
+      drive(grip, (grip.since = a.time), true);
+    } else if (a.type === 'drop') letGo(grip);
+    else if (a.type === 'cancel') { works.delete(target.id); grip = null; }
+  }
+
   const inBench = (p: Point) => { const q = inBlocks(p); return q.x >= 0 && q.y >= 0 && q.x < 8 && q.y < 6; };
   /** O que está neste ponto do objeto: a peça, que a etiqueta e as ferramentas de inspeção leem. */
   const insideAt = (p: Point) => (host.game() ? partHere(g(), inBlocks(p)) : undefined);
 
   return {
-    busy: () => grip !== null || hands.busy(),
+    busy: () => grip !== null || hands.busy() || host.zoom() !== null,
     pieceAt: (p: Point): string | undefined => (inBench(p) ? insideAt(p) : hands.pieceAt(p)),
     hits: (x: number, y: number) => host.tool() !== 'hand' || (inBench({ x, y }) ? insideAt({ x, y }) !== undefined || hands.hits(x, y) : hands.hits(x, y) || (host.steady() && !!host.selected()?.startsWith('peca.') && slotAt(host.view(), host.top(), { x, y }) !== null)),
     act(a: Action) {
       sync();
       const s = host.game();
       if (!s) return;
+      const near = zoomed(s);
+      if (near) return cutNear(s, near, a);
       if (grip) {
         if (a.type === 'move') { grip.p = { x: a.x, y: a.y }; if (!grip.auto) drive(grip, (grip.since = a.time), true); return; }
         // Em "Segurar", um toque curto na peça viva é para ver a etiqueta.
@@ -239,6 +280,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
         if (target && target.kind !== 'wire' && target.kind !== 'pin') begin(target, a, true);
         return;
       }
+      if ((a.type === 'grab' || a.type === 'tap' || a.type === 'hold') && magnify(s, a)) return;
       // Na última linha, a ponta está na bancada, e o dedo, embaixo dela.
       if (a.type === 'grab' && s.salvage && (inBench(a) || (host.tool() !== 'hand' && host.tool() !== 'polish' && inBench(tipPoint(a, a.touch, host.view()))))) {
         const tool = host.tool(), raw = inBlocks(a), tip = inBlocks(tipPoint(a, a.touch, host.view())), part = tool === 'hand' ? partHere(s, raw) : undefined;
@@ -272,12 +314,20 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
     },
     /** Põe na prateleira a peça solta. */
     take,
+    /** Por onde passa o corte ampliado; null sem ampliação. */
+    near(): readonly Point[] | null { const s = host.game(), f = s && zoomed(s); return f ? pathOf(s, f) : null; },
     scene(now: number): StripScene {
       sync();
       const s = host.game(), empty: StripScene = { active: null, masks: new Map(), turned: new Map(), open: [], carried: null };
       if (!s?.salvage) return empty;
       const tool = host.tool(), open = tool === 'hand' ? [] : left(s).filter((f) => toolFor(s, f) === tool).map((f) => f.id);
       const base = { ...empty, open, masks: new Map([...masks].map(([k, m]) => [k, m.passes])), turned: new Map([...works].map(([k, w]) => [k, w.progress])) };
+      const near = zoomed(s);
+      if (near) {
+        // A ponta aparece onde parou, mesmo sem o dedo na tela, e o mostrador fica no meio da linha.
+        const path = pathOf(s, near)!, w = works.get(near.id), xs = path.map((p) => p.x), at = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.min(...path.map((p) => p.y)) };
+        return { ...base, active: { id: near.id, at, tip: grip ? tipOf(grip) : pointOn(path, w?.at ?? 0), progress: w?.progress ?? 0, strain: !w ? 0 : grip ? w.strain : Math.max(w.base, w.strain - (WORK.ease * (now - w.t)) / 1000) } };
+      }
       if (!grip) return base;
       if (grip.part) return { ...base, carried: { part: grip.part, at: tipPoint(grip.p, grip.touch, host.view(), Math.min(1, Math.max(0, now - grip.since) / RISE)) } };
       const { target } = grip, w = works.get(target.id), mask = masks.get(target.id), show = grip.auto || !mask ? w : mask, path = target.kind === 'treasure' ? null : pathOf(s, target);

@@ -1,5 +1,5 @@
 import { type MouseEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { OBJECTS, partOf } from '../../engine/content/objects.ts';
+import { fixadoresOf, OBJECTS, partOf } from '../../engine/content/objects.ts';
 import { lay } from '../../engine/sim/grid.ts';
 import { bring, inside, inspect, measure, spotOf, trigger } from '../../engine/sim/salvage.ts';
 import { keep, loose, position, switchOn } from '../../engine/sim/worldState.ts';
@@ -10,6 +10,7 @@ import { createAir } from '../canvas/air.ts';
 import type { Body } from '../canvas/effects.ts';
 import { ventsOf } from '../canvas/looks.ts';
 import { type Scale, watchCanvas } from '../canvas/viewportScaler.ts';
+import { zoomOn } from '../canvas/zoom.ts';
 import { BENCH_W, BLOCK, drawScene, type Point, SHELF_COLS, slotCorner, type View } from '../canvas/workbenchRenderer.ts';
 import { distance, tipPoint, toBlocks } from '../input/aim.ts';
 import { createHands, type Host, nameOf } from '../input/hands.ts';
@@ -47,19 +48,21 @@ interface Props {
 /** O canvas ocupa a tela inteira, por baixo do notch. O CSS decide onde ficam a bancada e a prateleira; aqui se mede e se desenha. */
 export function Bench(props: Props) {
   const { game, active } = props;
-  const [side, setSide] = useState<Side>(() => sideOf(game)), [tool, setTool] = useState<Tool>('hand'), [tip, setTip] = useState<Tip>('hex'), [fan, setFan] = useState(false), [reading, setReading] = useState<Reading | null>(null);
+  const [side, setSide] = useState<Side>(() => sideOf(game)), [tool, setTool] = useState<Tool>('hand'), [tip, setTip] = useState<Tip>('hex'), [fan, setFan] = useState(false), [reading, setReading] = useState<Reading | null>(null), [zoom, setZoom] = useState<FixadorId | null>(null);
   const [selected, setSelected] = useState<string | null>(null), [preview, setPreview] = useState<string | null>(null);
   const [top, setTop] = useState(0), [holding, setHolding] = useState(false), [message, setMessage] = useState(''), [view, setView] = useState<View | null>(null);
   /** A alavanca puxada, e se os ticks já acabaram: aí o laudo abre. */
   const [run, setRun] = useState<Run | null>(null), [ended, setEnded] = useState(false), [missing, setMissing] = useState<string[]>([]);
   const canvas = useRef<HTMLCanvasElement>(null), bench = useRef<HTMLDivElement>(null), shelf = useRef<HTMLDivElement>(null);
-  const redraw = useRef(() => {}), turn = useRef(() => {}), scaleRef = useRef<Scale | null>(null);
+  const redraw = useRef(() => {}), remeasure = useRef(() => {}), turn = useRef(() => {}), scaleRef = useRef<Scale | null>(null);
 
   /** Sempre uma linha vazia embaixo, para arrumar. */
   const rows = view?.shelf.rows ?? 1, total = Math.floor(Math.max(0, ...(game?.stock.map((o) => o.slot) ?? [])) / SHELF_COLS) + 2, first = Math.min(top, Math.max(0, total - rows));
   const scroll = (down: boolean) => setTop(Math.max(0, Math.min(total - rows, first + (down ? rows : -rows))));
   const exists = (id: string | null) => !!id && !!game && (game.stock.some((o) => o.peca.id === id) || (side === 'strip' && !!game.salvage && id in OBJECTS[game.salvage.object].spots && !game.salvage.out.includes(id as PartId)));
   const chosen = exists(selected) ? selected : null;
+  /** A linha de corte ampliada. Solta, a ampliação fecha sozinha. */
+  const zoomed = zoom && game?.salvage && fixadoresOf(game.salvage.object).some((f) => f.id === zoom) && !game.salvage.loose.includes(zoom) ? zoom : null;
   const stop = () => (setRun(null), setEnded(false), setMessage(''));
   const pull = () =>
     props.onChange((g) => {
@@ -81,16 +84,19 @@ export function Bench(props: Props) {
     setReading(null);
     setMessage('');
   };
-  const latest = useRef({ props, side, tool, tip, first, chosen, scroll, run, ended, missing, pull, stop, pick, turnOver });
-  latest.current = { props, side, tool, tip, first, chosen, scroll, run, ended, missing, pull, stop, pick, turnOver };
+  const latest = useRef({ props, side, tool, tip, first, chosen, zoomed, scroll, run, ended, missing, pull, stop, pick, turnOver });
+  latest.current = { props, side, tool, tip, first, chosen, zoomed, scroll, run, ended, missing, pull, stop, pick, turnOver };
 
   // Antes de pintar: num useEffect a bancada apareceria alguns quadros antes de ouvir a mão, e o primeiro toque se perderia.
   useLayoutEffect(() => {
     const el = canvas.current!, ctx = el.getContext('2d', { alpha: false })!, steady = isSteady();
-    let scale = scaleRef.current, now: View | null = null, pan: number | null = null, frame = 0, idle: Timer, hovered: string | undefined, hover: Timer;
+    let scale = scaleRef.current, lens: Scale | null = null, now: View | null = null, pan: number | null = null, frame = 0, idle: Timer, hovered: string | undefined, hover: Timer;
     const measureView = () => {
       if (!scale || !bench.current || !shelf.current) return;
       const whole = el.getBoundingClientRect(), unit = (scale.k * whole.width) / el.width, b = bench.current.getBoundingClientRect(), s = shelf.current.getBoundingClientRect();
+      const line = strip.near(), near = line && zoomOn(line, scale, unit, { x: b.left, y: b.top, w: b.width, h: b.height });
+      lens = near?.scale ?? null;
+      if (near) return void (now = near.view); // fora do estado: a prateleira continua com as linhas de antes
       const slot = Math.max(SLOT, Math.ceil(SLOT_CSS / unit)), room = Math.min(0, Math.floor(b.width / unit) - BENCH_W);
       pan = room ? Math.max(room, Math.min(0, pan ?? Math.round(room / 2))) : null; // não coube: começa no meio e rola arrastando o vazio
       const next: View = {
@@ -101,7 +107,7 @@ export function Bench(props: Props) {
     };
     const host: Host = {
       game: () => latest.current.props.game, view: () => now!, side: () => latest.current.side, tool: () => latest.current.tool, tip: () => latest.current.tip, steady: () => steady, top: () => latest.current.first, selected: () => latest.current.chosen,
-      change: (f) => latest.current.props.onChange(f), select: setSelected, setTool, scroll: (down) => latest.current.scroll(down), menu: () => latest.current.props.onMenu(), say: setMessage, holding: setHolding,
+      change: (f) => latest.current.props.onChange(f), select: setSelected, setTool, scroll: (down) => latest.current.scroll(down), menu: () => latest.current.props.onMenu(), say: setMessage, holding: setHolding, zoom: () => latest.current.zoomed, setZoom,
       pan: (by) => { pan = (pan ?? 0) + by; measureView(); },
     };
     const hands = createHands(host), strip = createStrip(host, hands), onSide = () => (latest.current.side === 'strip' ? strip : hands);
@@ -118,7 +124,7 @@ export function Bench(props: Props) {
         setMessage(t.game.running(f.tick, f.instability.toLocaleString(lang, { maximumFractionDigits: 0 }), names));
       }
       const seen = live ? r.before : g, scene = { ...hands.scene(time), strip: strip.scene(time) }, bodies = seen ? bodiesOf(seen, at, [...(scene.hand?.parts.map((b) => b.id) ?? []), scene.strip.carried?.part ?? '']) : [];
-      if (now) drawScene(ctx, scale, now, {
+      if (now) drawScene(ctx, lens ?? scale, now, {
         game: seen, side: at, time, top: line, selected: id, ...scene, loose: free, bodies, air: air.update(bodies, time, calm.matches), still: calm.matches,
         lit: live ? f.reactions.flatMap((x) => x.pecas_envolvidas_ids) : [], gauge: live ? f.instability : null,
       });
@@ -168,10 +174,12 @@ export function Bench(props: Props) {
       request();
     };
     redraw.current = request;
+    remeasure.current = measureView;
     turn.current = () => act({ type: 'rotate' });
 
     const stopWatching = watchCanvas(el, (s) => {
       scale = scaleRef.current = s;
+      setZoom(null); // girou o aparelho
       // A barra e os botões crescem junto com o pixel de arte; em 4K sumiriam.
       document.documentElement.style.setProperty('--unit', `${s.k / devicePixelRatio}px`);
       latest.current.props.onScale(s);
@@ -183,17 +191,19 @@ export function Bench(props: Props) {
     places.observe(bench.current!);
     places.observe(shelf.current!);
     const toLogical = (x: number, y: number) => {
-      const r = el.getBoundingClientRect(), unit = (scale!.k * r.width) / el.width;
+      const r = el.getBoundingClientRect(), unit = now?.unit ?? (scale!.k * r.width) / el.width;
       return { x: (x - r.left) / unit, y: (y - r.top) / unit, unit };
     };
     const unbind = bindController(el, createController(act, (x, y) => now !== null && (isInspector(latest.current.tool) || onSide().hits(x, y))), toLogical);
     return () => (stopWatching(), places.disconnect(), unbind(), cancelAnimationFrame(frame), clearTimeout(idle), clearTimeout(hover));
   }, [active, game?.id]);
 
+  useEffect(() => { if (zoom && !zoomed) setZoom(null); });
+  useLayoutEffect(() => remeasure.current(), [zoomed]); // já: esperar o quadro deixaria o próximo toque com a medida velha
   useEffect(() => redraw.current());
-  useLayoutEffect(() => (setSide(sideOf(game)), setTool('hand'), setFan(false), setReading(null), setSelected(null), setTop(0), setMissing([]), stop()), [game?.id]);
+  useLayoutEffect(() => (setSide(sideOf(game)), setTool('hand'), setFan(false), setReading(null), setZoom(null), setSelected(null), setTop(0), setMissing([]), stop()), [game?.id]);
 
-  const shown = chosen ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run ? anchorOf(game, view, first, shown) : null;
+  const shown = chosen ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run && !zoomed ? anchorOf(game, view, first, shown) : null;
   const hint = side === 'strip' || isInspector(tool) ? t.strip.hints[tool as keyof typeof t.strip.hints] : tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : tool === 'wrench' ? t.game.boltHint : t.game.hint;
   const other: Side = side === 'strip' ? 'build' : 'strip', choosing = side === 'strip' && !!game && !game.salvage;
   const slot = (id: Tool, key: number, off = false) => (
@@ -205,9 +215,11 @@ export function Bench(props: Props) {
       <canvas ref={canvas} aria-hidden="true" style={{ cursor: tool === 'hand' ? undefined : 'crosshair' }} />
       {active && game && (
         <>
-          <div className="hud" onMouseDown={(e) => e.preventDefault() /* o clique não prende o foco no botão, e Espaço continua sendo a alavanca */}>
+          <div className={zoomed ? 'hud near' : 'hud'} onMouseDown={(e) => e.preventDefault() /* o clique não prende o foco no botão, e Espaço continua sendo a alavanca */}>
             <header className="bar">
-              <button aria-label={t.game.menu} onClick={props.onMenu}><span className="long">{t.game.menu}</span><span className="brief">≡</span></button>
+              {/* No dedo vale o soltar: num toque demorado o click não vem, e quando vem acerta o Menu, que volta a este lugar. */}
+              {zoomed && <button key="back" className="back" onTouchEnd={(e) => (e.preventDefault(), setZoom(null))} onClick={() => setZoom(null)}>{t.common.back}</button>}
+              <button key="menu" aria-label={t.game.menu} onClick={props.onMenu}><span className="long">{t.game.menu}</span><span className="brief">≡</span></button>
               <strong>{game.name}</strong>
               <span className="long">{t.common.day(game.day)}</span>
               <button className="flip" aria-label={t.strip.flip(t.strip.side[other])} aria-keyshortcuts="M" disabled={run !== null || holding} {...press(turnOver)}><span className="long">{t.strip.side[other]}</span><span className="brief">{t.strip.short[other]}</span></button>

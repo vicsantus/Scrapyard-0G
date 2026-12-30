@@ -153,11 +153,11 @@ const RINGS: [keyof typeof AT, MasterColor, MasterColor[]][] = [
 export const swapAt = (attrs: VetorAtributos12D, time: number): string =>
   RINGS.filter(([a, color, ring]) => attrs[AT[a]] >= 40 && ring[Math.floor((time * 12) / 1000) % 6] !== color).map(([, color, ring]) => `${ink(color)}>${ink(ring[Math.floor((time * 12) / 1000) % 6])}`).join();
 
-/** De que casas da simulação sai o fogo: onde o desenho está em brasa. Vazio: sai pela borda de cima. */
+/** De que casas da simulação sai o fogo: onde o desenho está em brasa. Peça quente sem brasa solta do meio, porque pela borda a chama nasceria na casa de cima. Vazio: não é fogo. */
 export function ventsOf(peca: Peca, turns: Turns): { x: number; y: number }[] {
   const s = lookOf(peca, turns, false), hot = new Map<string, number>(), ember = ink('#ff6a3a');
   s.px.forEach((c, i) => { if (c === ember) { const key = `${Math.floor((i % s.w) / CELL)},${Math.floor(i / s.w / CELL)}`; hot.set(key, (hot.get(key) ?? 0) + 1); } });
-  if (!hot.size) return [];
+  if (!hot.size) return peca.atributos_base[AT.temp] >= 40 && peca.atributos_base[AT.umidade] < 40 ? [-1, 0].map((d) => ({ x: s.w / CELL / 2 + d, y: s.h / CELL / 2 - 1 })) : [];
   const [x, y] = [...hot].reduce((a, b) => (b[1] > a[1] ? b : a))[0].split(',').map(Number);
   return [-1, 0, 1].map((d) => ({ x: x + d, y })).filter((v) => hot.has(`${v.x},${v.y}`));
 }
