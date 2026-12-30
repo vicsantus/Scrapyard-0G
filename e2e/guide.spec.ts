@@ -5,7 +5,8 @@ import { card, expectClear, newGuided, walkGuide } from './guide.ts';
 import { fixadoresOf } from '../src/engine/content/objects.ts';
 import { layout, status } from './helpers.ts';
 
-test.setTimeout(60_000);
+test.setTimeout(120_000);
+test.use({ trace: 'off' }); // são milhares de passos: o rastro fotografa a página em cada um
 test('guia com o mouse: da partida nova ao laudo, errando cada gesto uma vez, sem nenhuma marca', async ({ page }) => {
   await newGuided(page);
   await walkGuide(page, mouse(page), { check: true });

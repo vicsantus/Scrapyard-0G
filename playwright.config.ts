@@ -9,6 +9,7 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: CI,
+  timeout: CI ? 120_000 : 30_000, // sem placa de vídeo, a máquina do CI desenha várias vezes mais devagar
   reporter: CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: URL, locale: 'pt-BR', trace: 'retain-on-failure' },
   webServer: { command: 'npm run build && npm run preview -- --port 4173 --strictPort', url: URL },

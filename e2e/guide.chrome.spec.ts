@@ -4,7 +4,7 @@ import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { begin, finger, fresh } from './bench.ts';
 import { card, expectClear, newGuided, walkGuide } from './guide.ts';
 
-test.setTimeout(90_000);
+test.setTimeout(120_000);
 test.use({ trace: 'off' });
 /** Os celulares de chrome.spec.ts. O cartão não pode tapar nada em nenhum deles, também no zoom e no laudo. */
 for (const [width, height, deviceScaleFactor] of [[360, 740, 3], [740, 360, 3], [360, 560, 2], [800, 280, 3]] as const) {

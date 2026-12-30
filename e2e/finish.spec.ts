@@ -31,14 +31,18 @@ test('fios em alto contraste: pixel nítido, só com cores da paleta', async ({ 
   await expectCrisp(page);
 });
 
-test('12 peças ligadas: a medida de quadros aparece em Opções', async ({ page }) => {
-  const { game } = await fromText(readFileSync('docs/etapas/etapa6/doze-pecas.json', 'utf8'));
-  await openGame(page, game);
-  await expect(status(page)).toBeVisible();
-  await page.getByRole('button', { name: 'Ligar' }).click();
-  await expect(page.getByRole('dialog', { name: 'Laudo' })).toBeVisible({ timeout: 15_000 });
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'Opções' }).click();
-  await expect(page.getByText(/^\d+ \([\d,]+ ms cada\)$/)).toBeVisible();
+// Densidade 1: sem placa de vídeo, em densidade 2 o WebKit do CI desenha poucos quadros, e o medidor não teria o que dizer.
+test.describe('medidor', () => {
+  test.use({ deviceScaleFactor: 1 });
+  test('12 peças ligadas: a medida de quadros aparece em Opções', async ({ page }) => {
+    const { game } = await fromText(readFileSync('docs/etapas/etapa6/doze-pecas.json', 'utf8'));
+    await openGame(page, game);
+    await expect(status(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Ligar' }).click();
+    await expect(page.getByRole('dialog', { name: 'Laudo' })).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Opções' }).click();
+    await expect(page.getByText(/^\d+ \([\d,]+ ms cada\)$/)).toBeVisible();
+  });
 });

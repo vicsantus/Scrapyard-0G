@@ -3,11 +3,16 @@ import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { begin, dismantle, fresh, mouse } from './bench.ts';
 import { drag, layout, openGame, startGame, status } from './helpers.ts';
 
+test.setTimeout(120_000);
+test.use({ trace: 'off' }); // o desmonte são milhares de passos: o rastro fotografa a página em cada um
+
 /** Conta o que o jogo manda tocar: laços soando agora e sons de uma vez. `quiet`: sem o fundo, que também é laço. */
 async function listen(page: Page, quiet = true) {
   await page.addInitScript((quiet) => {
     const w = window as unknown as { loops: number; shots: number }, node = AudioBufferSourceNode.prototype, { start, stop } = node;
     [w.loops, w.shots] = [0, 0];
+    // Conta o que o jogo manda tocar, e não o que a máquina toca: sem placa de som, como no CI, o Firefox deixa o contexto suspenso para sempre.
+    Object.defineProperty(BaseAudioContext.prototype, 'state', { get: () => 'running' });
     node.start = function (...a: []) { if (this.loop) w.loops++; else if ((this.buffer?.length ?? 0) > 1) w.shots++; return start.apply(this, a); };
     node.stop = function (...a: []) { if (this.loop) w.loops--; return stop.apply(this, a); };
     if (quiet && !localStorage.getItem('scrapyard-0g:prefs')) localStorage.setItem('scrapyard-0g:prefs', JSON.stringify({ ambience: 0, music: 0 }));
@@ -48,7 +53,6 @@ test('peça tocada soa e depois se cala, mesmo com a etiqueta aberta', async ({ 
 });
 
 test('desmontar um objeto inteiro faz os sons dos gestos e dos acontecimentos, e nada fica soando no fim', async ({ page }) => {
-  test.setTimeout(60_000);
   await listen(page);
   await dismantle(page, 6, mouse(page));
   expect((await count(page)).shots).toBeGreaterThan(15);

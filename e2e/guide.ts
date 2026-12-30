@@ -96,7 +96,10 @@ export async function walkGuide(page: Page, p: Pointer, { wrong = true, check = 
   if (hold) { const q = await place(3, 2.5); await p.down(q); await run(1100); await p.up(q); await run(50); } else await sweep((k) => [3, 2 + k], 1000, 20);
   await clear(14);
   await press('Ligar');
-  await run(8000);
+  // Tocar na bancada pula os ticks: desenhar todos, sem placa de vídeo, leva minutos no CI.
+  await run(300);
+  const skip = await place(1, 5.5);
+  await p.down(skip); await p.up(skip); await run(50);
   await clear(15);
   await expect(page.getByRole('dialog', { name: 'Laudo' }).locator('.total strong')).toHaveText(credits(152.24));
   await press('Guardar como peça');

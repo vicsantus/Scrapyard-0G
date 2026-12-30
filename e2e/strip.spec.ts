@@ -8,7 +8,7 @@ import { readPng } from '../tools/png.ts';
 import { begin, dismantle, fresh, mouse, ORDER, partId, sequence, undo } from './bench.ts';
 import { layout, revision, type Spot, status } from './helpers.ts';
 
-test.setTimeout(60_000);
+test.setTimeout(120_000);
 test.use({ trace: 'off' });
 for (const n of OBJECT_IDS) {
   test(`objeto ${n}: do começo ao fim com o mouse, sem uma marca, e o próximo se abre`, async ({ page }) => {
