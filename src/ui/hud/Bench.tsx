@@ -15,14 +15,14 @@ import { soundsOf } from '../audio/voices.ts';
 import { createAir } from '../canvas/air.ts';
 import type { Body } from '../canvas/effects.ts';
 import { ventsOf } from '../canvas/looks.ts';
-import { type Scale, watchCanvas } from '../canvas/viewportScaler.ts';
+import { faceSize, type Scale, watchCanvas } from '../canvas/viewportScaler.ts';
 import { zoomOn } from '../canvas/zoom.ts';
 import { BENCH_W, BLOCK, drawScene, type Point, SHELF_COLS, slotCorner, type View } from '../canvas/workbenchRenderer.ts';
 import { distance, tipPoint, toBlocks } from '../input/aim.ts';
 import { createHands, type Host, nameOf } from '../input/hands.ts';
 import { type Action, bindController, createController, type Side, SIDES, SLOTS, type Tool } from '../input/pointerController.ts';
 import { createStrip } from '../input/strip.ts';
-import { judge, judgeLesson, type Knob, learnedNow, type LessonId, lessonOf, LESSONS, placeFor, stepOf, STEPS, type Ui } from './guide.ts';
+import { graduated, judge, judgeLesson, type Knob, learnedNow, type LessonId, lessonOf, LESSONS, placeFor, stepOf, type Ui } from './guide.ts';
 import { LessonCard, StepCard } from './Guide.tsx';
 import type { Ask } from './Confirm.tsx';
 import { Counter, credits } from './Counter.tsx';
@@ -87,7 +87,7 @@ export function Bench(props: Props) {
   const chosen = exists(selected) ? selected : null;
   /** A linha de corte ampliada. Solta, a ampliação fecha sozinha. */
   const zoomed = zoom && game?.salvage && fixadoresOf(game.salvage.object).some((f) => f.id === zoom) && !game.salvage.loose.includes(zoom) ? zoom : null;
-  const ui: Ui = { side, tool, tip, report: run !== null && ended }, step = props.guided && game ? stepOf(game, ui) : null, lesson = !props.guided && game && !run ? lessonOf(game, ui, props.learned) : null;
+  const ui: Ui = { side, tool, tip, report: run !== null && ended, shown: game?.stock.find((o) => o.peca.id === chosen)?.peca.blueprint_id === 'BAKED' }, step = props.guided && game ? stepOf(game, ui) : null, lesson = !props.guided && game && !run ? lessonOf(game, ui, props.learned) : null;
   /** O guia só deixa apertar o que o passo pede, e largar o que está na mão. */
   const can = (knob: Knob) => !step || step.may.includes(knob) || (knob === tool && tool !== 'hand');
   /** Toda mudança da partida passa por aqui: no guia e nas lições, o erro é recusado e a partida continua como estava. Falso: nada mudou. */
@@ -195,7 +195,7 @@ export function Bench(props: Props) {
     const hintOf = (g: GameState | null) => {
       const { step: now, tool: using, side: at } = latest.current;
       if (!now || !g || latest.current.run) return null;
-      const ids = using !== 'hand' ? [] : at === 'strip' ? now.parts : now.n === 12 ? g.stock.filter((o) => (now.parts as readonly string[]).includes(o.peca.blueprint_id) && !g.bench.some((b) => b.id === o.peca.id)).map((o) => o.peca.id) : [];
+      const ids = using !== 'hand' || now.text === 'offer' ? [] : at === 'strip' ? now.parts : at === 'counter' ? g.stock.filter((o) => (now.parts as readonly string[]).includes(o.peca.blueprint_id)).map((o) => o.peca.id) : now.n === 12 ? g.stock.filter((o) => (now.parts as readonly string[]).includes(o.peca.blueprint_id) && !g.bench.some((b) => b.id === o.peca.id)).map((o) => o.peca.id) : [];
       return { ids, cells: now.n === 12 ? placeFor(g) : [] };
     };
     const air = createAir(), calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -275,6 +275,7 @@ export function Bench(props: Props) {
       setZoom(null); // girou o aparelho
       // A barra e os botões crescem junto com o pixel de arte; em 4K sumiriam.
       document.documentElement.style.setProperty('--unit', `${s.k / devicePixelRatio}px`);
+      document.documentElement.style.setProperty('--face', `${faceSize(s.k, devicePixelRatio, matchMedia('(orientation: portrait), (max-height: 500px)').matches)}px`);
       latest.current.props.onScale(s);
       draw(); // já: mudar o tamanho apagou o canvas
     });
@@ -298,7 +299,7 @@ export function Bench(props: Props) {
   // Outro cliente, outra paciência: a ferramenta paga ao anterior volta para a barra.
   useLayoutEffect(() => { if (side === 'counter') setTool('hand'), setReading(null); }, [game?.day, game?.client?.client]);
   // A partida saiu do caminho do guia, por exemplo ao trocar de objeto: ele termina.
-  useEffect(() => { if (props.guided && game && !step) props.onGuideEnd(); });
+  useEffect(() => { if (props.guided && game && !step) { if (graduated(game)) setMessage(t.guide.done); props.onGuideEnd(); } });
 
   // Com um comprador no balcão, a peça tocada é a que se mostra a ele: o painel já diz o nome dela.
   const showing = side === 'counter' && game?.client?.kind === 'buy', shown = (showing ? null : chosen) ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run && !zoomed ? anchorOf(seenFrom(game, side), view, first, shown) : null;
@@ -339,7 +340,7 @@ export function Bench(props: Props) {
                 {!game.queue.length && <button className="primary" onClick={() => turnOver('counter')}>{t.strip.side.counter}</button>}
               </div>
             )}
-            {side === 'counter' && <Counter game={game} shown={chosen} onShow={setSelected} onChange={change} onSay={setMessage} onAsk={props.onAsk} />}
+            {side === 'counter' && <Counter game={game} shown={chosen} onShow={setSelected} onChange={change} onSay={setMessage} onAsk={props.onAsk} can={can} next={next} />}
             <p className={message ? 'status said' : 'status'} role="status">{message || hint}</p>
             {paged && <span className="count" aria-hidden="true">{pages}</span>}
             <div className="slots">
@@ -367,10 +368,8 @@ export function Bench(props: Props) {
             </div>
             {run && ended ? (
               <Report run={run} onClose={stop} onKeep={() => {
-                const last = step?.n === STEPS;
                 stop();
-                change((g) => { const after = keep(g); setMessage(last ? t.guide.done : t.game.shelved(nameOf(after, after.stock.at(-1)!.peca.id))); return after; });
-                if (last) props.onGuideEnd();
+                change((g) => { const after = keep(g); setMessage(t.game.shelved(nameOf(after, after.stock.at(-1)!.peca.id))); return after; });
               }}>{card}</Report>
             ) : card}
           </div>

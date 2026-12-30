@@ -6,16 +6,17 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 
 | # | Etapa | Depende de | No fim dá para |
 |---|---|---|---|
-| 7 | Balcão e dinheiro | 6 | comprar sucata, vender criação e fechar o dia |
-| 8 | Consequências | 7, dossiê 5A | enganar ou avisar o cliente, e ver o que volta |
+| 7 | Balcão e dinheiro (**feita em 30/12/2026**) | 6 | comprar sucata, vender criação e fechar o dia |
+| **7B** | **Encomendas e a nave: a próxima** | 7 | ter o que buscar em dias e em semanas |
+| 8 | Consequências | 7B, dossiê 5A | enganar ou avisar o cliente, e ver o que volta |
 | 9 | Preparar, e lote A | 8, dossiê 5B | descontaminar e testar antes de abrir 6 objetos novos |
 | 10 | Manual, Vitrine e tempo real | 8 | registrar descobertas e expor criações que ajudam a oficina |
-| 11 | Megaprojetos, relíquias, e lote B | 9, 10 | ter metas de vários dias |
+| 11 | Relíquias, encomendas maiores, e lote B | 9, 10 | caçar fragmentos e fundir de propósito |
 | 12 | Oficina: energia, ferramentas, prensa | 9, 10 | administrar luz, oxigênio, desgaste e fundição |
 | 13 | Crises, mercado, e lote C | 11, 12 | viver temporadas que mudam preço, sucata e perigo |
 | 14 | Cartão, eventos e desafios | 13 | trocar peças e disputar com amigos |
 | 15 | Guincho, pátio e funcionários | 12 | buscar destroços e delegar o repetido |
-| 16 | Setores, história, final, e lote D | todas | mudar de setor, restaurar a nave e ver o final |
+| 16 | Setores, história, final, e lote D | todas | mudar de setor, terminar a nave e ver o final |
 | 17 | Fechamento | todas | publicar a versão 1.0 |
 
 As pendências da etapa 6 (Android real e alguém que nunca jogou) não travam a 7, mas valem ser feitas antes: o que essa pessoa não entender hoje fica pior com dinheiro em cima.
@@ -52,6 +53,8 @@ Medido em 30/12/2026, com montagens sorteadas das 24 peças:
 
 ## Etapa 7: balcão e dinheiro
 
+**Feita em 30/12/2026.** Plano aprovado: [plano.md](etapas/etapa7/plano.md).
+
 **Ler:** [clientes-compradores.md](regras/conteudo/clientes-compradores.md), [avaliacao.md](regras/motor/avaliacao.md), [tesouros-estoque.md](regras/bancada/tesouros-estoque.md), [mobile.md](regras/tecnico/mobile.md), [save.md](regras/tecnico/save.md), [prng-relogio.md](regras/tecnico/prng-relogio.md).
 
 **Entra:**
@@ -70,6 +73,32 @@ Medido em 30/12/2026, com montagens sorteadas das 24 peças:
 - Nenhum cliente é o melhor comprador em mais de 35% das montagens.
 - A criação guardada vale o mesmo que no laudo.
 
+## Etapa 7B: encomendas e a nave
+
+Victor jogou o Balcão e achou legal, mas repetitivo: o dinheiro só compra mais sucata. Em 30/12/2026 ele pôs esta etapa antes da 8. A direção está aprovada; números e telas saem do plano da etapa.
+
+**Ler:** [megaprojetos.md](regras/metas/megaprojetos.md), [prestigio-tempo.md](regras/metas/prestigio-tempo.md), [avaliacao.md](regras/motor/avaliacao.md), [clientes-compradores.md](regras/conteudo/clientes-compradores.md).
+
+**Entra:**
+- **Encomendas**, de 3 a 6 dias. São 3 módulos, entregues aos poucos, cada um com duas exigências que se contrariam na sucata, como "Temperatura ≥ 80 com Energia ≤ 20". Aparecem quando o Rádio é liberado, e o jogador escolhe uma entre duas. Sem prazo e sem punição.
+- O laudo diz se a criação serve, ou quanto falta. A encomenda paga mais que vender os módulos separados.
+- **Nave dos sonhos:** a carcaça à vista no Escritório, a tela nova. O primeiro trecho pede 3 encomendas e 4500 créditos, uns 15 a 20 dias.
+- `npm run economia` passa a cumprir encomendas.
+
+**O que o motor mostrou** (30/12/2026, 1500 montagens ao acaso de cada tamanho, solda limpa):
+
+| Objetos liberados | Pedidos de 2 exigências que peça bruta não resolve | Montagem ao acaso de 4 peças que serve, na mediana |
+|---|---|---|
+| 1 | 2 | 10.8% |
+| 2 | 23 | 3.5% |
+| 3 | 29 | 2.1% |
+| 6 | 50 | 2.1% |
+
+**Pronto quando:**
+- Toda encomenda tem solução com o que já foi liberado, e nenhuma sai com uma peça bruta só.
+- O jogador cuidadoso da simulação termina o primeiro trecho em 15 a 20 dias.
+- Victor joga uma semana de jogo e diz o que está buscando sem olhar a tela.
+
 ## Etapa 8: consequências
 
 **Ler:** [tesouros-estoque.md](regras/bancada/tesouros-estoque.md), [clientes-compradores.md](regras/conteudo/clientes-compradores.md), [catálogo](regras/conteudo/catalogo-pecas.md), [prng-relogio.md](regras/tecnico/prng-relogio.md), [prestigio-tempo.md](regras/metas/prestigio-tempo.md), dossiê 5A.
@@ -77,7 +106,7 @@ Medido em 30/12/2026, com montagens sorteadas das 24 peças:
 **Entra:**
 - Avisar o cliente do tesouro ou calar. As 3 reputações: honesto, contrabandista e colecionador.
 - Papelada verdadeira e falsa, peça roubada, suspeita e fiscalização surpresa, em número de ações.
-- Encomendas de módulo de nave. Clientes que voltam: gratos, furiosos ou só com notícia. Validade da gambiarra.
+- Módulos de nave entre as encomendas, que podem falhar na viagem. Clientes que voltam: gratos, furiosos ou só com notícia. Validade da gambiarra.
 - Os outros 18 tesouros do catálogo e o prêmio do conjunto (peças 5, 13 e 22). Cada objeto sorteia um dos seus, ou nenhum.
 - Três relógios (`engine/clock/threeClocks.ts`), usados daqui em diante.
 
@@ -109,7 +138,7 @@ Medido em 30/12/2026, com montagens sorteadas das 24 peças:
 **Ler:** [manual-vitrine.md](regras/metas/manual-vitrine.md), [prestigio-tempo.md](regras/metas/prestigio-tempo.md), [prng-relogio.md](regras/tecnico/prng-relogio.md).
 
 **Entra:**
-- O Escritório, com o Manual de 5 categorias, quase vazio. Partida antiga entra com o que a prateleira prova.
+- No Escritório, o Manual de 5 categorias, quase vazio. Partida antiga entra com o que a prateleira prova.
 - Vitrine de 4 vagas, com os 12 efeitos. O que depende de sistema futuro fica declarado e passa a valer quando ele chega.
 - Maturação de peça viva e entregas orbitais.
 - **Regras do dia:** o motor recebe um pacote de modificadores, o mesmo para Vitrine, crises, desafios e setores.
@@ -118,12 +147,12 @@ Medido em 30/12/2026, com montagens sorteadas das 24 peças:
 - Com o pacote vazio, `test/oracle.test.ts` dá os números de hoje.
 - 30 dias fora não estragam nada.
 
-## Etapa 11: megaprojetos, relíquias, e lote B
+## Etapa 11: relíquias, encomendas maiores, e lote B
 
 **Ler:** [megaprojetos.md](regras/metas/megaprojetos.md), [reliquias.md](regras/metas/reliquias.md), [reacoes-fusao.md](regras/motor/reacoes-fusao.md), dossiê 5B.
 
 **Entra:**
-- Gerador de contratos que parte de uma peça alcançável no nosso motor.
+- Encomendas de 4 e 5 módulos que pedem peça fundida de propósito, sobre o gerador da 7B.
 - Relíquias em 4 a 6 fragmentos, com as três recuperações: desfazer a venda, o Corvo da Doca e separar de volta uma peça fundida. Osciloscópio.
 - Gestos novos: desamassar e fazer adaptadores.
 - Lote B: magnetismo, gravidade e coisas vivas (S3 e S4).
@@ -198,7 +227,7 @@ Medido em 30/12/2026, com montagens sorteadas das 24 peças:
 
 **Entra:**
 - Os 8 setores, com regra própria, mala de 3 a 6 peças e taxa de mudança. Os 30 objetos distribuídos entre eles.
-- Nave dos sonhos: um trecho por setor, e ela vai com o jogador. Caixas-pretas: vender, devolver ou chantagear. A peça sem valor do começo que importa no fim.
+- Nave dos sonhos: os outros 7 trechos, um por setor, e ela vai com o jogador. O primeiro é da 7B. Caixas-pretas: vender, devolver ou chantagear. A peça sem valor do começo que importa no fim.
 - Três finais, conforme a reputação, e a oficina segue aberta.
 - Lote D: fumaça, contrabando e anomalias (S7 e S8).
 

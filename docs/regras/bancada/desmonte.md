@@ -6,7 +6,7 @@ Como as 24 peças saem dos 6 objetos. Aprovado na etapa 5. Os números dos gesto
 
 - O objeto ocupa o lado **Desmontar** da bancada, nos 8×6 blocos. `M` vira para o lado **Montar**. Cada lado fica como estava.
 - As 4 peças ficam no chassi, presas por **fixadores**. Peça com todos soltos sai para a prateleira.
-- Depois das quatro, a bancada mostra os 6 objetos para escolher. A partida começa na Pistola; terminar um libera o próximo; o liberado volta sem limite. **Muda na etapa 7:** o objeto passa a ser comprado no Balcão, e a Pistola do começo vem do programa de reciclagem do governo.
+- Depois das quatro, a bancada mostra a fila dos objetos comprados no Balcão, para escolher. A partida começa com a Pistola do programa de reciclagem do governo. Terminar um objeto libera o próximo: a partir daí os clientes podem trazê-lo.
 - A peça nasce ao sair, já com os defeitos que ganhou.
 
 ## Gestos
@@ -36,7 +36,8 @@ Todo gesto tem **avanço** e **tensão**, de 0 a 100. A agulha fica vermelha em 
 
 Aprovado na etapa 6. O passo é calculado da partida e da tela, e não vai no save (`src/ui/hud/guide.ts`). No aparelho, em `scrapyard-0g:guide`, ficam a partida guiada, se já houve uma e as lições aprendidas.
 
-- **Guia:** 15 passos, da Pistola ao primeiro laudo, com Bobina e Cano, que encostados dão sempre 152 créditos e a reação R12. Trava tudo o que o passo não pede, menos o Menu e Pular. A Empunhadura fica para a pessoa fazer sozinha.
+- **Guia:** 18 passos, da Pistola à primeira venda, com Bobina e Cano, que encostados dão sempre 152 créditos no laudo e a reação R12. Trava tudo o que o passo não pede, menos o Menu e Pular. A Empunhadura fica para a pessoa fazer sozinha.
+- **No Balcão** (etapa 7): 16, ir até lá; 17, tocar o sino, mostrar a criação ao Contrabandista e oferecer; 18, fechar a oficina. Ele paga até 219 créditos por ela. Pedir demais mostra a cara e a fala dele, mas não gasta oferta nem paciência. Dispensar fica travado: é o único cliente do dia. Partida de antes do Balcão, sem visita no dia 1, termina o guia no laudo.
 - **O erro não acontece:** a marca, a junta ruim ou a ordem errada são recusadas, a linha de leitura explica, e o cartão diz "Voltou como estava. Tente de novo.".
 - **Lições**, uma por gesto que a Pistola não tem: inspecionar, válvula, fios alienígenas, cano atrás da costura, peça viva, fios piratas, crosta, nervos e pinos. Não travam nada. Aparece a da ferramenta na mão ou, sem ela, a primeira pendente do objeto. O erro daquele gesto é recusado até o primeiro acerto.
 - **✓** só tira a lição da frente. **Pular** no guia encerra o guia; numa lição, dispensa todas. "Rever o guia", em Opções, zera tudo.
@@ -73,4 +74,4 @@ Um por objeto, na regra 2+1 de [tesouros-estoque.md](tesouros-estoque.md). Só c
 - Tesouro vale 1.5 × o valor-base, arredondado: o save só aceita valor inteiro.
 - **A réplica vale metade sempre.** A ferramenta só revela, senão compensaria não olhar. Quem não olhou descobre no laudo.
 - **A confirmação é um aviso, não um número.** A agulha treme e a linha de leitura diz o que foi achado. O número mostrado é o verdadeiro, e em 6 das 12 combinações ele é zero.
-- **Muda nas etapas 7 e 8:** o tesouro varia a cada objeto comprado, e nem sempre há. As pistas mostram sempre a verdade. Os outros 18 tesouros do catálogo entram na 8.
+- **Metade dos objetos comprados vem sem tesouro**, e aí não há pista na tela. A Pistola do governo nunca tem. Os outros 18 tesouros do catálogo entram na etapa 8, e o tesouro passa a variar no mesmo objeto.

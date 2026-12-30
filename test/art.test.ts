@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { CLIENT_IDS } from '../src/engine/types/schema.ts';
 import { MASTER } from '../src/ui/canvas/palette.ts';
 import { faults, snapToPalette, sprites } from '../tools/paleta.ts';
 import { type Image, readPng, writePng } from '../tools/png.ts';
@@ -37,5 +38,10 @@ describe('sprite', () => {
     expect(faults(square([0, 0, 0, 0]), [32, 32], 'parts')).toEqual(['está vazio']);
   });
   it('PNG vai e volta igual', () => { const image = square([12, 200, 7, 255]); expect(readPng(writePng(image))).toEqual(image); });
+  it('cada cliente tem as 4 caras, e nenhuma é igual a outra', () => {
+    const faces = sprites().filter((s) => s.folder === 'clients');
+    expect(faces.map((s) => s.key).sort()).toEqual(CLIENT_IDS.flatMap((c) => ['bright', 'smile', 'sigh', 'angry'].map((f) => `clients/${c}-${f}`)).sort());
+    expect(new Set(faces.map((s) => readFileSync(s.file).toString('base64'))).size).toBe(32);
+  });
   it('todo PNG do jogo serve', () => expect(sprites().flatMap((s) => faults(readPng(readFileSync(s.file)), s.size, s.folder).map((f) => `${s.key}: ${f}`))).toEqual([]));
 });

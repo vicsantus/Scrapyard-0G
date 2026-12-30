@@ -22,7 +22,7 @@ Fechado na etapa 7. No código: `src/engine/content/clients.ts` (números), `sim
 - **Dia:** três visitas, na ordem compra, vende, compra, sem repetir cliente. O sino chama cada uma. No Dia 1 vem só o Contrabandista, comprando.
 - **Uma coisa por visita:** fechou, vai embora.
 - **O que trazem:** só objeto já liberado. Metade vem com segredo. O pedido é 1.1 × a soma dos valores-base, ±10%.
-- **Barganha:** o jogador propõe o valor, e o cliente responde com uma de 4 expressões e uma fala. Até 3 ofertas. A cada recusa ele cede um pouco. Referência: [figura do Recettear](../../pesquisa/2-bancada/1.1-benchmarks.md).
+- **Barganha:** o jogador propõe o valor, e o cliente responde com uma de 4 expressões, uma fala e a voz dele. Cada um tem 10 falas, porque reage diferente ao comprar e ao vender. Até 3 ofertas. A cada recusa ele cede um pouco. Referência: [figura do Recettear](../../pesquisa/2-bancada/1.1-benchmarks.md).
 - **Paciência:** cada ferramenta (uma vez por objeto) e cada oferta gastam um ponto; oferta absurda, dois. O último ponto é das ofertas: a ferramenta é recusada. O relógio não conta. Há opção de desligar, e aí só valem as 3 ofertas.
 - **Dívida:** a luz custa 40 créditos por dia. O que falta vira dívida, e metade de cada venda a paga. Sem objeto, sem criação, com menos de 4 peças e sem dinheiro para a Pistola mais barata, chega um lote grátis e sem segredo do programa de reciclagem.
 

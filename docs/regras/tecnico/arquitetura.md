@@ -79,6 +79,19 @@ Mudanças da etapa 6, som e acabamento:
 | `ui/hud/prefs.ts`, `meter.ts` | volumes, vibração e contraste; quadros por segundo |
 | `sons.html`, `tools/sons.ts` | a página de escuta, só no `npm run dev` |
 
+Mudanças da etapa 7, o Balcão:
+
+| Arquivo | O que faz |
+|---|---|
+| `engine/content/clients.ts` | números da economia, os 5 perfis de preço e os 8 clientes |
+| `engine/sim/counter.ts` | visitas, sino, inspeção do objeto alheio, barganha, compra e venda |
+| `engine/sim/day.ts` | fechar o dia: luz, dívida, lote do governo |
+| `engine/sim/appraisal.ts` | `entryOf(peca)`: a entrada do preço, do laudo guardado ou refeita |
+| `ui/hud/Counter.tsx`, `Portrait.tsx` | o painel do cliente e o resumo do dia; o retrato na escala da tela |
+| `tools/economia.ts` | 60 dias com 5 jogadores de mentira e as ações de verdade |
+
+O objeto do cliente é um `Salvage` igual ao da bancada: `withOffer` o põe no lugar, e o desenho, a inspeção e o mostrador do lado Desmontar servem sem cópia.
+
 O Worker é só do som. O motor continua sem um: o cálculo dele leva menos de 1 ms.
 
 Os ids de objeto, fixador e tesouro ficam em `engine/types/schema.ts`, porque o validador do save não pode importar `engine/content/`.

@@ -1,5 +1,8 @@
 import type { AtributoId, Avaliacao, ChavePeca, ClientId, ConflitoId, DefectId, FixadorKind, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, Refusal, StatusSimulacao, TesouroId, Tip, TipoAcabamento, Why } from '../engine/types/schema.ts';
 
+/** Quando o cliente fala: ao chegar, e com cada uma das 4 caras. */
+type Line = 'hello' | 'bright' | 'smile' | 'sigh' | 'angry';
+
 /** O português é a referência: o tipo dele cobra no build a chave que faltar nos outros idiomas. */
 export const ptBR = {
   common: { back: 'Voltar', cancel: 'Cancelar', close: 'Fechar', yes: 'sim', no: 'não', day: (n: number) => `Dia ${n}` },
@@ -146,17 +149,49 @@ export const ptBR = {
     help: (what: string) => `O programa de reciclagem deixou um lote grátis na bancada: ${what}.`,
   },
   refusals: { NOISY: 'Barulho ou vibração demais.', FLAWED: 'Tem defeito.', RADIATION: 'Radiação demais.', ALIVE: 'Vivo demais.' } satisfies Record<Refusal, string>,
-  /** `buy`: quer comprar. `sell`: trouxe um objeto. As outras são as 4 caras. */
+  /** `buying`: quer comprar. `selling`: trouxe um objeto. `hello`, ao chegar, e uma fala para cada cara. */
   clients: {
-    caminhoneiro: { name: 'Caminhoneiro', buy: 'Rápido, que a carga vence. O que tem aí?', sell: 'Isto veio sobrando na carreta. Leva?', bright: 'Fechado! Achei que ia pagar mais.', smile: 'Justo. Pode embrulhar.', sigh: 'Aí aperta meu frete. Melhora isso.', angry: 'Tá me tirando? Tenho estrada pela frente!' },
-    colecionadora: { name: 'Colecionadora', buy: 'Mostre-me algo sem um risco sequer.', sell: 'Uma relíquia. Trate com respeito.', bright: 'Um achado! E por tão pouco.', smile: 'Aceitável. Ficarei com ela.', sigh: 'Não chego a tanto, e não costumo ceder.', angry: 'Que falta de respeito.' },
-    contrabandista: { name: 'Contrabandista', buy: 'Fala baixo. Tem algo com potência?', sell: 'Isso aí? Peça boa. Não pergunte de onde.', bright: 'Fechou! Eu nunca estive aqui.', smile: 'Feito. Esconde a nota.', sigh: 'Hmm... chega mais perto do meu preço.', angry: 'Ficou maluco? Vão ouvir você lá fora!' },
-    cultivadora: { name: 'Bio-Cultivadora', buy: 'Tem algo vivo? Ou pelo menos úmido?', sell: 'Este adoeceu na estufa. Cuide bem dele.', bright: 'Que generosidade! Vai crescer lindo.', smile: 'Combinado. Obrigada pelo cuidado.', sigh: 'Quase. A colheita foi fraca este mês.', angry: 'Puxa... por esse valor, não dá mesmo.' },
-    inspetor: { name: 'Inspetor', buy: 'Vistoria de rotina. O que está à venda?', sell: 'Lote apreendido, já liberado. Assine aqui.', bright: 'Abaixo da tabela. Vou registrar.', smile: 'Dentro da norma. Aprovado.', sigh: 'Acima da tabela. Revise o valor.', angry: 'Isso é quase uma infração.' },
-    novato: { name: 'Novato', buy: 'Oi! Queria algo que funcione, e baratinho.', sell: 'Achei isto num monte de lixo. Presta?', bright: 'Sério? Nossa, valeu!', smile: 'Fechou! É meu primeiro negócio.', sigh: 'Ai... não dá um jeitinho?', angry: 'Tudo isso?! Eu nem tenho tanto dinheiro.' },
-    cientista: { name: 'Cientista', buy: 'Quero o que ninguém mais ousa ligar.', sell: 'Cuidado, talvez ainda esteja medindo você.', bright: 'Esplêndido! Os outros não sabem o que perdem.', smile: 'Os números fecham. Levo.', sigh: 'Interessante, mas a verba não alcança.', angry: 'Sua hipótese de preço está errada!' },
-    revendedor: { name: 'Revendedor', buy: 'Quero coisa limpa, que saia rápido da loja.', sell: 'Original, viu? Pode olhar à vontade.', bright: 'Já vendi por mais, na minha cabeça.', smile: 'Dá para o meu lucro. Fechado.', sigh: 'Assim eu não ganho nada. Baixa mais.', angry: 'Você acha que eu nasci ontem?' },
-  } satisfies Record<ClientId, Record<'name' | 'buy' | 'sell' | 'bright' | 'smile' | 'sigh' | 'angry', string>>,
+    caminhoneiro: {
+      name: 'Caminhoneiro',
+      buying: { hello: 'Rápido, que a carga vence. O que tem aí?', bright: 'Fechado! Achei que ia pagar mais.', smile: 'Justo. Pode embrulhar.', sigh: 'Aí aperta meu frete. Melhora isso.', angry: 'Tá me tirando? Tenho estrada pela frente!' },
+      selling: { hello: 'Isto veio sobrando na carreta. Leva?', bright: 'Opa! Isso paga o combustível da volta.', smile: 'Fechado. Menos peso na carreta.', sigh: 'Por isso aí, levo de volta. Sobe um pouco.', angry: 'Isso não paga nem o pedágio!' },
+    },
+    colecionadora: {
+      name: 'Colecionadora',
+      buying: { hello: 'Mostre-me algo sem um risco sequer.', bright: 'Um achado! E por tão pouco.', smile: 'Aceitável. Ficarei com ela.', sigh: 'Não chego a tanto, e não costumo ceder.', angry: 'Que falta de respeito.' },
+      selling: { hello: 'Uma relíquia. Trate com respeito.', bright: 'Vejo que sabe o que tem nas mãos.', smile: 'Muito bem. Cuide dela.', sigh: 'Ela vale mais, e você sabe disso.', angry: 'Isto é uma relíquia, não ferro-velho!' },
+    },
+    contrabandista: {
+      name: 'Contrabandista',
+      buying: { hello: 'Fala baixo. Tem algo com potência?', bright: 'Fechou! Eu nunca estive aqui.', smile: 'Feito. Esconde a nota.', sigh: 'Hmm... chega mais perto do meu preço.', angry: 'Ficou maluco? Vão ouvir você lá fora!' },
+      selling: { hello: 'Isso aí? Peça boa. Não pergunte de onde.', bright: 'Tudo isso? Digo... claro, é o preço.', smile: 'Feito. Você não me viu.', sigh: 'Pouco. Eu me arrisquei para trazer isso.', angry: 'Por esse valor, eu jogo no espaço!' },
+    },
+    cultivadora: {
+      name: 'Bio-Cultivadora',
+      buying: { hello: 'Tem algo vivo? Ou pelo menos úmido?', bright: 'Que generosidade! Vai crescer lindo.', smile: 'Combinado. Obrigada pelo cuidado.', sigh: 'Quase. A colheita foi fraca este mês.', angry: 'Puxa... por esse valor, não dá mesmo.' },
+      selling: { hello: 'Este adoeceu na estufa. Cuide bem dele.', bright: 'Quanta gentileza! Dá para adubar tudo.', smile: 'Combinado. Sei que ele fica bem aqui.', sigh: 'Um pouquinho mais? As mudas precisam.', angry: 'Puxa... isso não paga nem a água dele.' },
+    },
+    inspetor: {
+      name: 'Inspetor',
+      buying: { hello: 'Vistoria de rotina. O que está à venda?', bright: 'Abaixo da tabela. Vou registrar.', smile: 'Dentro da norma. Aprovado.', sigh: 'Acima da tabela. Revise o valor.', angry: 'Isso é quase uma infração.' },
+      selling: { hello: 'Lote apreendido, já liberado. Assine aqui.', bright: 'Acima da tabela. O porto agradece.', smile: 'Valor correto. Recibo emitido.', sigh: 'Abaixo da tabela. Refaça a proposta.', angry: 'Oferta irregular. Vou fingir que não ouvi.' },
+    },
+    novato: {
+      name: 'Novato',
+      buying: { hello: 'Oi! Queria algo que funcione, e baratinho.', bright: 'Sério? Nossa, valeu!', smile: 'Fechou! É meu primeiro negócio.', sigh: 'Ai... não dá um jeitinho?', angry: 'Tudo isso?! Eu nem tenho tanto dinheiro.' },
+      selling: { hello: 'Achei isto num monte de lixo. Presta?', bright: 'Sério?! Tudo isso por lixo?', smile: 'Fechou! Vou lá procurar mais.', sigh: 'Só isso? Deu tanto trabalho...', angry: 'Ei! Sou novo nisso, mas não sou bobo.' },
+    },
+    cientista: {
+      name: 'Cientista',
+      buying: { hello: 'Quero o que ninguém mais ousa ligar.', bright: 'Esplêndido! Os outros não sabem o que perdem.', smile: 'Os números fecham. Levo.', sigh: 'Interessante, mas a verba não alcança.', angry: 'Sua hipótese de preço está errada!' },
+      selling: { hello: 'Cuidado, talvez ainda esteja medindo você.', bright: 'Esplêndido! Isso financia três explosões.', smile: 'Resultado aceitável. É seu.', sigh: 'Falta um pouco para a conta fechar.', angry: 'Refaça a conta. Com números maiores!' },
+    },
+    revendedor: {
+      name: 'Revendedor',
+      buying: { hello: 'Quero coisa limpa, que saia rápido da loja.', bright: 'Já vendi por mais, na minha cabeça.', smile: 'Dá para o meu lucro. Fechado.', sigh: 'Assim eu não ganho nada. Baixa mais.', angry: 'Você acha que eu nasci ontem?' },
+      selling: { hello: 'Original, viu? Pode olhar à vontade.', bright: 'Que olho bom! Trago mais dez amanhã.', smile: 'Fechado. E não aceito devolução.', sigh: 'Sobe mais. Paguei caro nisso, juro.', angry: 'Quer que eu pague para você levar?' },
+    },
+  } satisfies Record<ClientId, { name: string; buying: Record<Line, string>; selling: Record<Line, string> }>,
   treasures: {
     LIGA_RARA: 'Liga rara', IA_PRESA: 'IA presa', REPLICA: 'Réplica', CONTRABANDO: 'Contrabando', SIMBIONTE: 'Organismo simbiótico', BRASAO: 'Brasão dinástico',
   } satisfies Record<TesouroId, string>,
@@ -196,9 +231,10 @@ export const ptBR = {
     skipAll: 'Pular lições',
     got: 'Entendi',
     undone: 'Voltou como estava. Tente de novo.',
-    done: 'Pronto: você já sabe o ofício. A Empunhadura ainda está na Pistola, e agora é com você.',
+    tooMuch: 'Ele não chega a tanto. Aqui ele espera: baixe o valor com − e ofereça.',
+    done: 'Pronto: você já sabe o ofício. A Empunhadura ainda está na Pistola, e há clientes lá fora.',
     with: 'Com guia',
-    withText: 'Um passo de cada vez, da primeira peça ao primeiro laudo. Dá para pular quando quiser.',
+    withText: 'Um passo de cada vez, da primeira peça à primeira venda. Dá para pular quando quiser.',
     again: 'Rever o guia',
     againText: 'O próximo jogo novo começa com o guia, e as lições dos gestos voltam a aparecer.',
     putAway: (tool: string) => `Para largar: toque de novo em ${tool}.`,
@@ -221,6 +257,11 @@ export const ptBR = {
       weld: 'Siga a linha pontilhada em ritmo firme: a chama certa é dourada.',
       power: 'Tudo preso. Puxe a alavanca: Ligar.',
       report: 'Aqui está o que ela faz e quanto vale. Cada reação aumenta o preço.',
+      counter: 'Hora de vender. Vá para o Balcão.',
+      bell: 'Alguém espera lá fora. Toque o sino.',
+      show: 'O Contrabandista gosta de armas. Toque na criação, na prateleira.',
+      offer: 'Suba o valor com + e ofereça. A cara dele diz se foi pouco ou demais.',
+      closeDay: 'Vendida! Feche a oficina: a luz é paga, e amanhã vem mais gente.',
     },
     /** Com o dedo, o que muda. */
     touch: {

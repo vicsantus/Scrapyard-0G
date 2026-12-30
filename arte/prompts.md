@@ -4,8 +4,9 @@ Desenhada por código, uma letra por pixel, com a skill [pixels-for-ai](https://
 
 - `arte/fontes/tela.py`: cores, materiais e pedaços prontos (vão, furo, rebite, chapa, mangueira, cano, ferrugem).
 - `arte/fontes/objetoN.py`: o chassi e as 4 peças do objeto N.
+- `arte/fontes/retratos.py`: os 8 clientes, com 4 caras cada. Victor aprovou os 32 em 30/12/2026.
 - `arte/fontes/bancada.py`: o fundo da bancada, um tampo de aço com 48 blocos. Victor ainda não aprovou.
-- `src/ui/canvas/art/objects/N.png` (256×192), `parts/NN.png` (32 px por bloco) e `bench.png` (256×192): o que o jogo usa.
+- `src/ui/canvas/art/objects/N.png` (256×192), `parts/NN.png` (32 px por bloco), `clients/<cliente>-<cara>.png` (64×64) e `bench.png` (256×192): o que o jogo usa.
 
 ## Gerar de novo
 
@@ -16,17 +17,20 @@ Desenhada por código, uma letra por pixel, com a skill [pixels-for-ai](https://
 3. `node tools/paleta.ts arte/bruto/o2.png src/ui/canvas/art/objects/2.png 256x192` tem de dizer `serve`.
 4. `node tools/paleta.ts --conferir` confere todos.
 
+Os retratos seguem os mesmos passos: `python3 arte/fontes/retratos.py inspetor` grava os 4 do Inspetor, `inspetor-bright` a `inspetor-angry`, de 64x64.
+
 ## Regras do estilo
 
 Quem for desenhar, Claude ou Gemini, segue estas e olha os PNGs prontos antes.
 
 - Vista reta, de cima. Luz de cima e da esquerda. Contorno `#0d1117` de 1 px.
-- Só as 32 cores de `src/ui/canvas/palette.ts`: até 15 por peça, 24 por chassi, 8 no fundo da bancada. Passou do teto, `tools/paleta.ts` troca as menos usadas sem avisar.
+- Só as 32 cores de `src/ui/canvas/palette.ts`: até 15 por peça, 24 por chassi e por retrato, 8 no fundo da bancada. Passou do teto, `tools/paleta.ts` troca as menos usadas sem avisar.
 - 2 px de margem vazia. `recorta()` faz isso e o contorno nas peças.
 - Vãos, furos e terminais ficam nas posições de `src/engine/content/objects.ts`. O jogo desenha parafuso, pino, fio, válvula e solda por cima: no chassi vai só o furo, o terminal ou a junta aberta. Solda desenhada no chassi continuaria lá depois do corte.
 - O fundo do vão mostra o encaixe da peça que falta.
 - Ferrugem, limo e gelo em manchas de 3 px ou mais, nunca em pixels soltos.
 - `#ff6a3a` é brasa: numa peça quente, o fogo sai de onde houver mais dela. Numa peça de energia pulsa o `#4cc3f0`, e numa viva o `#c9577f`.
+- **Retrato:** busto de frente dentro de um visor com aro de aço, luz de cima e da esquerda. A cabeça é uma só, e as 4 caras trocam apenas sobrancelhas, olhos, boca e a gota do suspiro. As caras têm de se distinguir em 64 px e em preto e branco.
 - Nada de texto, nome do jogo ou de pessoa. Runas e pictogramas são inventados.
 
 | Objeto | Casco | O que o distingue |

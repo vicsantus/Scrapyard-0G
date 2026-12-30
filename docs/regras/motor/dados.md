@@ -170,11 +170,35 @@ unlocked: ObjectId;  // 1 a 6
 tesouro?: { id: TesouroId; revelado: boolean };
 ```
 
+Na versão 4 entram o dinheiro, as visitas e a fila, e a criação passa a guardar os dados do próprio preço ([clientes-compradores.md](../conteudo/clientes-compradores.md)).
+
+```ts
+// Em GameState
+money: number; debt: number;       // créditos inteiros
+client: Visit | null;              // quem está no Balcão
+visits: Visit[];                   // quem ainda vem hoje; o sino chama o primeiro
+queue: Salvage[];                  // objetos comprados, fechados
+sales: VetorAtributos12D[];        // as 12 últimas vendas: a saturação do preço
+met: ClientId[];                   // clientes já atendidos, para o laudo
+today: { earned; spent; debtPaid; sold; bought };   // o resumo do dia
+lineageLedger: LineageRecord[];    // cada criação e fusão: de que veio, em que dia, a quem foi vendida e por quanto
+// Em Salvage
+seed: number;                      // o número do objeto: sorteia os fios piratas e as válvulas dele
+secret: boolean;                   // se tem tesouro. Sem segredo, não há pista
+// Visit: { client, patience, round, mood, usedTools } e "buy", ou "sell" com { offer: Salvage; ask }
+// Em Peca, só na criação
+laudo?: Laudo;                     // o vetor inteiro, as reações, a contagem de peças: a entrada do preço
+```
+
+- `opened` continua contando objetos, comprados ou não, e dá o `seed` do próximo.
+- O `laudo` existe porque a peça guardada só tem os 3 atributos mais fortes: sem ele, ela valeria perto de metade. Os defeitos ficam de fora, porque a peça pode ganhar outros depois. Nada disso muda o que ela vale como ingrediente.
+- No `lineageLedger`, `parents` tem de 0 a 48 entradas: vazio é criação de antes do livro.
+
 No código (`src/engine/types/schema.ts`) entram só os campos que algo já usa. Faltam, para quando a tela pedir: `visual_seed`, `intensidade`, `canal_disparo`, `contribuicao_instabilidade`, `fator_vazamento_ruido`, `resistencia_mecanica`, `alinhamento_atributos`, `similaridade_mercado_acumulada`, `retorno_sobre_custo`, `feedback_comprador_tags`, `polaridade` (todo socket é bidirecional), `eh_recursiva` (é o `blueprint_id` `BAKED`) e os números de `Conexao` que saem do acabamento. A alavanca devolve um `Resultado`: a criação ou a peça fundida, a avaliação e as peças que se soltaram.
 
 ## Relações com os outros módulos
 
-- **Linhagem:** `LinhagemComprimida` é o que entra no cálculo. O save guarda também o histórico completo como DAG plano (`lineageLedger`, com `parentIds`), usado pelo Manual e pela exportação ([save.md](../tecnico/save.md)). O cartão leva só um resumo ([cartao.md](../tecnico/cartao.md)).
+- **Linhagem:** `LinhagemComprimida` é o que entra no cálculo. O save guarda também o histórico completo como DAG plano (`lineageLedger`, com `parents`), usado pelo Manual e pela exportação ([save.md](../tecnico/save.md)). O cartão leva só um resumo ([cartao.md](../tecnico/cartao.md)).
 - **Origem × escola:** `TipoOrigem` diz de que nave ou frota a peça veio. A [escola de engenharia](../conteudo/escolas.md) diz quem a construiu (parafuso, fio, perigo). São campos diferentes.
 - **Cicatrizes:** `defeitos` conta para o preço, junto com o acabamento das juntas. A posição de cada marca no sprite fica em outra lista ([pixel-art.md](../bancada/pixel-art.md)).
 - **Peça de visitante:** precisa de `isVisitor` e licença mínima ([eventos-desafios.md](../social/eventos-desafios.md)).

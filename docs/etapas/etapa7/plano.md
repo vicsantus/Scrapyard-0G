@@ -1,5 +1,7 @@
 # Etapa 7: balcão e dinheiro
 
+**Feita em 30/12/2026.** Victor jogou o Balcão, gostou, e pediu metas de médio e longo prazo: viraram a etapa 7B do [plano final](../../PLANO-FINAL.md). Os defeitos que ele achou ao jogar ainda vão ser contados.
+
 Aprovado por Victor em 30/12/2026, depois de duas revisões do Gemini. Onde o texto de antes e a seção [Regras fechadas](#regras-fechadas) brigarem, vale ela.
 
 ## Contexto
@@ -214,7 +216,7 @@ Decisões de Victor em 30/12/2026, e as contas que faltavam.
 
 ## Passos
 
-Teste antes do código em cada um. **Os passos 1 a 4 estão prontos desde 30/12/2026**, e o trabalho espera a parada do 4. Os números que valem estão em [clientes-compradores.md](../../regras/conteudo/clientes-compradores.md) e em [divergencias.md](../../regras/divergencias.md); os da simulação no começo deste plano são de antes do código.
+Teste antes do código em cada um. **Todos prontos em 30/12/2026.** Os números que valem estão em [clientes-compradores.md](../../regras/conteudo/clientes-compradores.md) e em [divergencias.md](../../regras/divergencias.md); os da simulação no começo deste plano são de antes do código.
 
 1. Clientes, preço, laudo guardado, livro de linhagem e save 4, sem tela.
 2. Visitas, barganha, dia, dívida e governo, sem tela.
@@ -245,6 +247,14 @@ Teste antes do código em cada um. **Os passos 1 a 4 estão prontos desde 30/12/
 - Partida nova pelo guia até o dia 2.
 
 **Só você:** jogar uns 5 dias seguidos, e dizer se a barganha é legível e se o dia tem bom tamanho.
+
+## O que mudou ao fazer
+
+- **Falas:** 10 por cliente, e não 7. As 4 caras tinham a mesma frase ao comprar e ao vender, e várias ficavam sem sentido.
+- **Guia:** pedir demais ao Contrabandista mostra a cara dele e não gasta nada. É ali que se aprende a ler o cliente.
+- **Som:** fechar a oficina ganhou o seu, a porta de aço que desce.
+- **Retrato:** cresce com a bancada no computador, porque a cara é o que orienta a barganha.
+- **Defeito corrigido:** com o celular deitado, a frase do que acabou de acontecer cobria os botões do Balcão.
 
 ## Fica de fora
 

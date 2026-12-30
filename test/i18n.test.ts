@@ -71,9 +71,18 @@ describe('idiomas', () => {
 });
 
 it('o guia chama cada botão pelo nome que ele tem na tela', () => {
-  for (const { guide: { steps, hold, touch, lessons }, strip: { tools, tips }, game } of [ptBR, en]) {
-    const named: [string, string][] = [[steps.wrench, tools.wrench], [steps.pliers, tools.pliers], [steps.pliersAgain, tools.pliers], [steps.cutter, tools.cutter], [steps.torch, tools.torch], [steps.power, game.power], [steps.tip, tips.tri.replace('Ponteira ', '')]];
+  for (const d of [ptBR, en]) {
+    const { guide: { steps, hold, touch, lessons, tooMuch }, strip: { tools, tips }, game } = d;
+    const { side } = d.strip, named: [string, string][] = [[steps.counter, side.counter], [steps.bell, d.counter.bell.split(' ').at(-1)!], [steps.offer, d.counter.offer.slice(0, 5)], [steps.closeDay, d.counter.close.split(' ').at(-1)!], [steps.show, d.clients.contrabandista.name], [steps.wrench, tools.wrench], [steps.pliers, tools.pliers], [steps.pliersAgain, tools.pliers], [steps.cutter, tools.cutter], [steps.torch, tools.torch], [steps.power, game.power], [steps.tip, tips.tri.replace('Ponteira ', '')]];
     for (const [text, name] of named) expect(text.toLowerCase()).toContain(name.toLowerCase());
-    for (const text of [...Object.values(steps), ...Object.values(hold), ...Object.values(touch), ...Object.values(lessons)]) expect(text.length, text).toBeLessThanOrEqual(82); // cabe no cartão do menor celular
+    for (const text of [...Object.values(steps), ...Object.values(hold), ...Object.values(touch), ...Object.values(lessons), tooMuch]) expect(text.length, text).toBeLessThanOrEqual(82); // cabe no cartão do menor celular
+  }
+});
+
+it('cada cliente fala diferente ao comprar e ao vender, e a fala cabe em duas linhas do menor celular', () => {
+  for (const { clients } of [ptBR, en]) {
+    const all = Object.values(clients).flatMap(({ buying, selling }) => [...Object.values(buying), ...Object.values(selling)]);
+    expect([all.length, new Set(all).size]).toEqual([80, 80]);
+    for (const text of all) expect(text.length, text).toBeLessThanOrEqual(48);
   }
 });

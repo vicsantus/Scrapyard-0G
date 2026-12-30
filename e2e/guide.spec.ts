@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
+import { STEPS } from '../src/ui/hud/guide.ts';
 import { begin, fresh, mouse, undo } from './bench.ts';
 import { card, expectClear, newGuided, walkGuide } from './guide.ts';
 import { fixadoresOf } from '../src/engine/content/objects.ts';
@@ -7,11 +8,13 @@ import { layout, resize, status } from './helpers.ts';
 
 test.setTimeout(120_000);
 test.use({ trace: 'off' }); // são milhares de passos: o rastro fotografa a página em cada um
-test('guia com o mouse: da partida nova ao laudo, errando cada gesto uma vez, sem nenhuma marca', async ({ page }) => {
+test('guia com o mouse: da partida nova ao dia 2, errando cada gesto uma vez, sem nenhuma marca', async ({ page }) => {
   await newGuided(page);
   await walkGuide(page, mouse(page), { check: true });
   // Sem o guia, a bancada volta ao normal, e a próxima partida já não o oferece ligado.
-  await expect(page.getByRole('button', { name: 'Pinça' })).toBeHidden(); // no lado Montar é o Remendo
+  await expect(page.getByText(t.common.day(2))).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tocar o sino' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Montar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Remendo' })).toBeEnabled();
   const { x, y } = (await layout(page)).slot(1);
   await page.mouse.click(x, y);
@@ -28,10 +31,10 @@ test('recarregar no meio volta ao passo certo; Pular solta tudo; Rever o guia o 
   await newGuided(page);
   const p = mouse(page), fix = fixadoresOf(1).find((f) => f.id === '02.1')!;
   await undo(page, fresh(1), fix, p);
-  await expect(card(page)).toContainText('4 de 15');
+  await expect(card(page)).toContainText(t.guide.step(4, STEPS));
   await page.reload();
   await page.getByRole('button', { name: /^Continuar/ }).click();
-  await expect(card(page)).toContainText('4 de 15');
+  await expect(card(page)).toContainText(t.guide.step(4, STEPS));
   await page.keyboard.press('Escape'); // de mão vazia, abre o Menu como sempre
   await page.getByRole('button', { name: /^Continuar/ }).click();
   await expect(page.getByRole('button', { name: 'Cortador' })).toBeDisabled();

@@ -9,8 +9,8 @@ import { MASTER } from '../src/ui/canvas/palette.ts';
 import { type Image, readPng, writePng } from './png.ts';
 
 export const ART = join(import.meta.dirname, '../src/ui/canvas/art');
-/** Regras de pixel-art.md. O chassi tem mais área, e por isso mais cores; o fundo da bancada tem poucas, para as peças aparecerem. */
-const MARGIN = 2, MAX_COLORS = { parts: 15, objects: 24, bench: 8 };
+/** Regras de pixel-art.md. O chassi e o retrato têm mais materiais, e por isso mais cores; o fundo da bancada tem poucas, para as peças aparecerem. */
+const MARGIN = 2, MAX_COLORS = { parts: 15, objects: 24, clients: 24, bench: 8 };
 type Folder = keyof typeof MAX_COLORS;
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -62,6 +62,7 @@ export function sprites(): { key: string; folder: Folder; file: string; size: [n
   return [
     ...list('parts').map((f) => one('parts', `parts/${f}`, span(cells(parseInt(f)).map((c) => c.dx)), span(cells(parseInt(f)).map((c) => c.dy)))),
     ...list('objects').map((f) => one('objects', `objects/${f}`, 256, 192)),
+    ...list('clients').map((f) => one('clients', `clients/${f}`, 64, 64)),
     one('bench', 'bench.png', 256, 192),
   ];
 }
@@ -76,7 +77,7 @@ if (import.meta.main) {
   else if (a && b && /^\d+x\d+$/.test(size ?? '')) {
     const [w, h] = size.split('x').map(Number), image = readPng(readFileSync(a));
     if (image.w !== w || image.h !== h) throw new Error(`a entrada mede ${image.w}×${image.h}, e devia medir ${w}×${h}: gere no tamanho certo, reduzir borra`);
-    const folder = b.endsWith('bench.png') ? 'bench' : w > 64 || h > 64 ? 'objects' : 'parts', done = snapToPalette(image, MAX_COLORS[folder]);
+    const folder = b.endsWith('bench.png') ? 'bench' : b.includes('clients/') ? 'clients' : w > 64 || h > 64 ? 'objects' : 'parts', done = snapToPalette(image, MAX_COLORS[folder]);
     writeFileSync(b, writePng(done));
     console.log(faults(done, [w, h], folder).join('\n') || 'serve');
   } else console.log('Uso no topo de tools/paleta.ts');

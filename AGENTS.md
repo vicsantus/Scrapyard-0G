@@ -1,6 +1,6 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O protótipo são as etapas 1 a 6, em `docs/PLANO.md`: as 5 primeiras estão feitas, e a 6 tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou. O resto do jogo são as etapas 7 a 17, em `docs/PLANO-FINAL.md`; leia lá só a etapa atual, que é a 7.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O protótipo são as etapas 1 a 6, em `docs/PLANO.md`: as 5 primeiras estão feitas, e a 6 tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou. O resto do jogo são as etapas 7 a 17, em `docs/PLANO-FINAL.md`; leia lá só a etapa atual. A 7 está pronta, e a próxima é a 7B: encomendas e a nave.
 
 ## Código
 
@@ -12,10 +12,10 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 - Mudou o formato do save: suba `SAVE_VERSION` e escreva o passo em `src/persistence/migrations/registry.ts`.
 - Lado Montar: ações da partida em `src/engine/sim/worldState.ts`, números da solda no topo de `weld.ts`, gestos em `src/ui/input/hands.ts`.
 - Lado Desmontar: os 6 objetos em `src/engine/content/objects.ts`, ações em `src/engine/sim/salvage.ts`, números dos gestos no topo de `work.ts`, gestos em `src/ui/input/strip.ts`.
-- Lado Balcão: números e clientes em `src/engine/content/clients.ts`, visitas e barganha em `src/engine/sim/counter.ts`, fim do dia em `day.ts`, tela em `src/ui/hud/Counter.tsx`. O objeto do cliente é um `Salvage`: `withOffer` o põe no lugar do da bancada.
-- Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
+- Lado Balcão: números e clientes em `src/engine/content/clients.ts`, visitas e barganha em `src/engine/sim/counter.ts`, fim do dia em `day.ts`, tela em `src/ui/hud/Counter.tsx`, falas em `clients`, nos dois arquivos de `src/i18n/`. O objeto do cliente é um `Salvage`: `withOffer` o põe no lugar do da bancada.
+- Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. Os 32 retratos dos clientes saem de `retratos.py`. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
 - Corte no celular: toque na costura amplia a tela. A conta em `src/ui/canvas/zoom.ts`, o gesto em `strip.ts` (`cutNear`).
-- Som: receitas em `src/ui/audio/voices.ts`, sem arquivo de áudio; quem toca em `synthEngine.ts`, música em `music.ts`. O que tocar sai de `cues.ts` (a partida antes e depois) e `ear.ts` (o gesto na cena): os gestos não sabem que existe som. `npm run dev` e `/Scrapyard-0G/sons.html` tocam tudo; a página não vai para o site.
+- Som: receitas em `src/ui/audio/voices.ts`, sem arquivo de áudio; quem toca em `synthEngine.ts`, música em `music.ts`. O que tocar sai de `cues.ts` (a partida antes e depois) e `ear.ts` (o gesto na cena): os gestos não sabem que existe som. A resposta do cliente é `replyCues`. `npm run dev` e `/Scrapyard-0G/sons.html` tocam tudo; a página não vai para o site.
 - Guia e lições: passos e o que cada um aceita em `src/ui/hud/guide.ts`. Toda mudança da partida na bancada passa por `change`, em `Bench.tsx`, que é onde o guia recusa o erro.
 - Preferências do aparelho em `prefs.ts` (volumes, vibração, contraste), `steady.ts` (Segurar) e `guide.ts`; nenhuma vai no save.
 - Depois de cada implementação, repita os passos de `.github/workflows/ci.yml` numa cópia limpa e em inglês: o que passa aqui já quebrou no GitHub.

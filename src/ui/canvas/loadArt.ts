@@ -1,8 +1,8 @@
-// Lê os PNGs de art/ uma vez, antes de o jogo aparecer. Fica à parte porque `import.meta.glob` só existe no Vite, e os testes de navegador importam o resto.
+// Lê os PNGs de art/ uma vez, antes de o jogo aparecer. Os retratos não: são imagens comuns, em hud/Portrait.tsx. Fica à parte porque `import.meta.glob` só existe no Vite, e os testes de navegador importam o resto.
 import { ART } from './looks.ts';
 import { toSprite } from './sprites.ts';
 
-const FILES = import.meta.glob<string>('./art/**/*.png', { eager: true, query: '?url', import: 'default' });
+const FILES = import.meta.glob<string>(['./art/**/*.png', '!./art/clients/*.png'], { eager: true, query: '?url', import: 'default' });
 
 export async function loadArt() {
   const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;

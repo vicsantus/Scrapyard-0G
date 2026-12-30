@@ -1,8 +1,9 @@
-// O que tocar, a partir do que mudou. Duas contas puras: a partida antes e depois, e a alavanca, tick a tick. Assim os gestos não sabem que existe som.
+// O que tocar, a partir do que mudou. Três contas puras: a partida antes e depois, a resposta do cliente, e a alavanca, tick a tick. Assim os gestos não sabem que existe som.
 import { fixadoresOf } from '../../engine/content/objects.ts';
 import { facingJoints } from '../../engine/sim/grid.ts';
 import { assembly } from '../../engine/sim/worldState.ts';
-import type { GameState, Resultado } from '../../engine/types/schema.ts';
+import type { Face } from '../../engine/sim/counter.ts';
+import type { ClientId, GameState, Resultado } from '../../engine/types/schema.ts';
 import type { Shot } from './voices.ts';
 
 const touching = (s: GameState) => facingJoints(assembly(s).pecas_posicionadas).length;
@@ -10,7 +11,12 @@ const touching = (s: GameState) => facingJoints(assembly(s).pecas_posicionadas).
 /** Ação recusada devolve a própria partida, e não soa. */
 export function diffCues(a: GameState | null, b: GameState): Shot[] {
   if (!a || a === b || a.id !== b.id) return [];
-  if (b.salvage && b.salvage.seed !== a.salvage?.seed) return ['bring'];
+  const brought = !!b.salvage && b.salvage.seed !== a.salvage?.seed, offer = (s: GameState) => s.client?.kind === 'sell' && s.client.offer.found;
+  if (b.day !== a.day) return brought ? ['shutter', 'bring'] : ['shutter'];
+  if (brought) return ['bring'];
+  if (b.client && !a.client) return ['bell', b.client.client];
+  if (b.today !== a.today) return []; // fechou negócio: quem soa é `replyCues`
+  if (a.client && b.client && offer(a) !== offer(b)) return ['treasure'];
   const added = b.stock.filter((o) => !a.stock.some((q) => q.peca.id === o.peca.id)), before = a.salvage, now = b.salvage;
   // A fusão é gravada ao puxar a alavanca, segundos antes de aparecer: quem soa é `runCues`.
   if (added.some((o) => o.peca.eh_fundida)) return [];
@@ -29,6 +35,9 @@ export function diffCues(a: GameState | null, b: GameState): Shot[] {
   const slots = (s: GameState) => s.stock.map((o) => o.slot).join(), pins = (s: GameState) => s.stock.map((o) => o.pinned).join();
   return slots(a) !== slots(b) ? ['shelve'] : pins(a) !== pins(b) ? ['click'] : [];
 }
+
+/** O que o cliente responde a uma oferta. São dois sons, que é o que cabe de uma vez. */
+export const replyCues = (client: ClientId, face: Face): Shot[] => (face === 'bright' || face === 'smile' ? ['coins', face] : [face, client]);
 
 /** `from`: o último tick que já soou, ou -1 se a alavanca acabou de ser puxada. `over`: os ticks terminaram, ou a pessoa pulou para o fim. */
 export function runCues(r: Resultado, from: number, to: number, over: boolean): Shot[] {

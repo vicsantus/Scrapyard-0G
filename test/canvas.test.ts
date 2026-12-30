@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scaleFor } from '../src/ui/canvas/viewportScaler.ts';
+import { faceSize, scaleFor } from '../src/ui/canvas/viewportScaler.ts';
 import { bresenham, cellAt, hanging, raise, slotAt, slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
 
 describe('escala', () => {
@@ -23,6 +23,10 @@ describe('escala', () => {
     ['menor janela', 1000, 700, 2, 500, 350],
     ['minúscula', 200, 100, 2, 100, 50],
   ])('%s', (_, physW, physH, k, w, h) => expect(scaleFor(physW, physH)).toEqual({ k, w, h }));
+  it('o retrato: na escala da bancada no computador; perto de 64 px no celular, sem pixel quebrado', () => {
+    expect([faceSize(2, 1, false), faceSize(4, 1, false), faceSize(4, 2, false)]).toEqual([128, 256, 128]);
+    for (const density of [1, 1.5, 2, 2.625, 2.75, 3, 3.5]) { const size = faceSize(4, density, true), each = (size * density) / 64; expect(each, `${density}`).toBeCloseTo(Math.round(each), 9); expect(Math.abs(size - 64), `${density}`).toBeLessThan(22); }
+  });
 });
 
 describe('bancada', () => {

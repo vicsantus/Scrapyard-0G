@@ -85,6 +85,7 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 30/12/2026 | Os clientes só trazem objeto **já liberado**: terminar um libera o próximo |
 | 30/12/2026 | Peça solta segue a regra de **peça ociosa** do laudo: a que não faz nada sozinha vale metade |
 | 30/12/2026 | Cada cliente é o melhor comprador em 5% a 35% das criações |
+| 30/12/2026 | **Metas antes de tudo:** encomendas de vários dias e o primeiro trecho da nave dos sonhos passam para a etapa 7B, logo depois do Balcão. Sem elas, o ciclo de comprar, desmontar, montar e vender perde a graça |
 | 30/12/2026 | Pesquisa que faltava (mundo real e objetos novos): Victor roda no Gemini, com [dois prompts](../ideias/prompt-dossie-5.md) |
 
 ## Primeiro protótipo (só a bancada)

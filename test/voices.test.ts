@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newPart, PARTS } from '../src/engine/content/parts.ts';
 import { AT } from '../src/engine/types/schema.ts';
-import { ATTRIBUTES, GESTURES, POLES, RATE, render, SHOTS, soundsOf, type Voice } from '../src/ui/audio/voices.ts';
+import { ATTRIBUTES, GESTURES, POLES, RATE, render, SHOTS, soundsOf, SPEECH, type Voice } from '../src/ui/audio/voices.ts';
 import { BACKGROUND } from '../src/ui/audio/music.ts';
 import { vector } from './helpers.ts';
 
@@ -70,6 +70,15 @@ describe('fundo', () => {
       if (voice.once) expect([Math.abs(x[0]), peak(x.subarray(-50))].every((v) => v < 0.01), `${i}`).toBe(true);
     }
   });
+});
+
+describe('os clientes', () => {
+  it('cada um tem a sua voz, e nenhuma se parece com outra nem com as 4 reações', () => {
+    const all = [...Object.entries(SPEECH), ...(['bright', 'smile', 'sigh', 'angry'] as const).map((f) => [f, SHOTS[f]] as const)].map(([name, voice]) => ({ name, look: portrait(sound(voice)) })), close: string[] = [];
+    for (const a of all) for (const b of all) if (a.name < b.name && apart(a.look, b.look) < 0.12) close.push(`${a.name} ~ ${b.name}: ${apart(a.look, b.look).toFixed(2)}`);
+    expect([Object.keys(SPEECH).length, close]).toEqual([8, []]);
+  });
+  it('falam pouco: um murmúrio de menos de 1.5 s', () => { for (const [name, v] of Object.entries(SPEECH)) expect(v.seconds, name).toBeLessThan(1.5); });
 });
 
 describe('gestos e acontecimentos', () => {

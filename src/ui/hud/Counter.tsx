@@ -5,10 +5,16 @@ import { type Answer, buyFrom, dismiss, type Face, type Item, limitOf, reference
 import { billOf, closeDay } from '../../engine/sim/day.ts';
 import type { ClientId, GameState } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
+import { replyCues } from '../audio/cues.ts';
+import { sound } from '../audio/sound.ts';
 import { nameOf } from '../input/hands.ts';
 import type { Ask } from './Confirm.tsx';
+import type { Knob } from './guide.ts';
 import { Portrait } from './Portrait.tsx';
 import { prefs } from './prefs.ts';
+
+/** O que o cliente veio fazer, como nas falas. */
+type Manner = 'buying' | 'selling';
 
 export const credits = (n: number) => n.toLocaleString(lang);
 
@@ -20,12 +26,15 @@ interface Props {
   onChange: (change: (g: GameState) => GameState) => boolean;
   onSay: (text: string) => void;
   onAsk: (ask: Ask) => void;
+  /** O que o guia deixa apertar, e o que ele faz piscar. */
+  can: (knob: Knob) => boolean;
+  next: Knob | null;
 }
 
-export function Counter({ game, shown, onShow, onChange, onSay, onAsk }: Props) {
-  const c = game.client, w = t.counter;
+export function Counter({ game, shown, onShow, onChange, onSay, onAsk, can: may, next }: Props) {
+  const c = game.client, w = t.counter, look = (knob: Knob, primary = false) => [primary && 'primary', next === knob && 'next'].filter(Boolean).join(' ') || undefined;
   /** O objeto fechado da fila que está à mostra, a oferta em curso, e a última cara de quem acabou de sair. */
-  const [closed, setClosed] = useState<number | null>(null), [bid, setBid] = useState<{ on: string; amount: number } | null>(null), [last, setLast] = useState<{ client: ClientId; face: Face } | null>(null);
+  const [closed, setClosed] = useState<number | null>(null), [bid, setBid] = useState<{ on: string; amount: number } | null>(null), [last, setLast] = useState<{ client: ClientId; kind: Manner; face: Face } | null>(null);
   const item: Item | null = c?.kind !== 'buy' ? null : (shown ?? (closed !== null && game.queue[closed] ? closed : null));
 
   const close = () => {
@@ -48,17 +57,17 @@ export function Counter({ game, shown, onShow, onChange, onSay, onAsk }: Props) 
   if (!c) {
     return (
       <section className="client home" aria-label={t.strip.side.counter}>
-        {last && <Speech client={last.client} face={last.face} text={t.clients[last.client][last.face]}><span className="muted">{w.gone(t.clients[last.client].name)}</span></Speech>}
+        {last && <Speech client={last.client} face={last.face} text={t.clients[last.client][last.kind][last.face]}><span className="muted">{w.gone(t.clients[last.client].name)}</span></Speech>}
         <p>{game.visits.length ? w.waiting(game.visits.length) : w.empty}</p>
         <div className="row">
-          <button className="primary" disabled={!game.visits.length} onClick={() => (setLast(null), setClosed(null), onShow(null), onSay(''), onChange(ringBell))}>{w.bell}</button>
-          <button onClick={close}>{w.close}</button>
+          <button className={look('bell', true)} disabled={!game.visits.length || !may('bell')} onClick={() => (setLast(null), setClosed(null), onShow(null), onSay(''), onChange(ringBell))}>{w.bell}</button>
+          <button className={look('closeDay')} disabled={!may('closeDay')} onClick={close}>{w.close}</button>
         </div>
       </section>
     );
   }
 
-  const selling = c.kind === 'sell', base = selling ? c.ask : item === null ? 0 : referenceOf(game, item), step = Math.max(1, Math.round(base * ECONOMY.step));
+  const selling = c.kind === 'sell', kind: Manner = selling ? 'selling' : 'buying', base = selling ? c.ask : item === null ? 0 : referenceOf(game, item), step = Math.max(1, Math.round(base * ECONOMY.step));
   const on = `${c.client} ${item}`, amount = bid?.on === on ? bid.amount : selling ? Math.max(1, Math.min(game.money, Math.round(c.ask * ECONOMY.open))) : base;
   const set = (n: number) => setBid({ on, amount: Math.max(1, selling ? Math.min(game.money, n) : n) });
   const what = selling ? t.objects[c.offer.object] : item === null ? null : typeof item === 'number' ? t.objects[game.queue[item].object] : nameOf(game, item);
@@ -75,13 +84,15 @@ export function Counter({ game, shown, onShow, onChange, onSay, onAsk }: Props) 
       return a.game;
     });
     if (!face) return;
-    setLast({ client: c.client, face });
+    sound.cue(replyCues(c.client, face));
+    setLast({ client: c.client, kind, face });
     if (face === 'smile' || face === 'bright') { setClosed(null); onShow(null); }
   };
-  const face = c.round && last?.client === c.client ? last.face : 'smile', { name, buy, sell } = t.clients[c.client];
+  // No guia a oferta recusada não conta, mas a cara dele fica.
+  const heard = last?.client === c.client ? last.face : null, { name, [kind]: lines } = t.clients[c.client];
   return (
     <section className={selling ? 'client selling' : 'client buying'} aria-label={name}>
-      <Speech client={c.client} face={face} text={c.round && last?.client === c.client ? t.clients[c.client][face] : selling ? sell : buy} asks={selling ? w.asks(credits(c.ask)) : undefined}>
+      <Speech client={c.client} face={heard ?? 'smile'} text={lines[heard ?? 'hello']} asks={selling ? w.asks(credits(c.ask)) : undefined}>
         <span className="pips">
           {prefs().patience && <span aria-label={w.patience(c.patience)} role="img">{'■'.repeat(c.patience)}</span>} <span className="muted">{w.round(c.round + 1, ECONOMY.rounds)}</span>
         </span>
@@ -91,12 +102,12 @@ export function Counter({ game, shown, onShow, onChange, onSay, onAsk }: Props) 
         <button aria-label={w.less} disabled={!can || amount <= 1} onClick={() => set(amount - step)}>−</button>
         <output aria-label={w.you}>{can ? credits(amount) : '—'}</output>
         <button aria-label={w.more} disabled={!can || (selling && amount >= game.money)} onClick={() => set(amount + step)}>+</button>
-        <button className="primary" disabled={!can} onClick={() => make(amount)}>{w.offer}</button>
+        <button className={look('offer', true)} disabled={!can || !may('offer')} onClick={() => make(amount)}>{w.offer}</button>
       </div>
       <div className="row">
         {selling && <button disabled={game.money < c.ask} onClick={() => make(c.ask)}>{w.accept(credits(c.ask))}</button>}
         {!selling && game.queue.length > 0 && <button aria-pressed={typeof item === 'number'} onClick={() => (onShow(null), setClosed(typeof item === 'number' ? (item + 1) % game.queue.length : 0))}>{w.closed}</button>}
-        <button onClick={() => (setLast(null), setClosed(null), onShow(null), onChange(dismiss))}>{w.refuse}</button>
+        <button disabled={!may('dismiss')} onClick={() => (setLast(null), setClosed(null), onShow(null), onChange(dismiss))}>{w.refuse}</button>
       </div>
     </section>
   );

@@ -8,6 +8,9 @@ export function scaleFor(physW: number, physH: number): Scale {
   return { k, w: Math.floor(physW / k), h: Math.floor(physH / k) };
 }
 
+/** O lado do retrato, de 64 pixels de arte, em px CSS. No computador, na escala da bancada. No celular (`small`), perto de 64 px, sempre com um número inteiro de pixels do aparelho por pixel de arte. */
+export const faceSize = (k: number, density: number, small: boolean) => ((small ? Math.max(1, Math.round(density)) : k) * 64) / density;
+
 /** Mantém o canvas com um pixel de memória por pixel físico da tela. Devolve como parar. */
 // shortcut: no Safari, levar a janela para um monitor de outra densidade só corrige no próximo redimensionamento.
 export function watchCanvas(canvas: HTMLCanvasElement, onScale: (s: Scale) => void): () => void {

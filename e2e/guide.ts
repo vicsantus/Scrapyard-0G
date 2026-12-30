@@ -3,11 +3,12 @@ import { expect, type Page } from '@playwright/test';
 import { fixadoresOf } from '../src/engine/content/objects.ts';
 import type { FixadorId } from '../src/engine/types/schema.ts';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
+import { STEPS } from '../src/ui/hud/guide.ts';
 import { cutNear, fresh, type Pointer, undo } from './bench.ts';
 import { credits, freeze, layout, type Spot, status } from './helpers.ts';
 
 export const card = (page: Page) => page.getByRole('region', { name: t.guide.title });
-const at = (page: Page, n: number) => expect(card(page)).toContainText(t.guide.step(n, 15));
+const at = (page: Page, n: number) => expect(card(page)).toContainText(t.guide.step(n, STEPS));
 
 export async function newGuided(page: Page) {
   await page.goto('./');
@@ -25,7 +26,7 @@ export async function expectClear(page: Page, what: string) {
     if (card.x < 0 || card.y < 0 || card.right > innerWidth + 0.5 || card.bottom > innerHeight + 0.5) out.push('fora da tela');
     const near = document.querySelector('.near'), report = document.querySelector('.report');
     if (!report && over(box(document.querySelector('.bench')))) out.push('sobre a bancada');
-    for (const q of ['.tips', '.inspectors.open', '.slots', '.bar']) if (!near && over(box(document.querySelector(q)))) out.push(`sobre ${q}`);
+    for (const q of ['.tips', '.inspectors.open', '.slots', '.bar', '.client']) if (!near && over(box(document.querySelector(q)))) out.push(`sobre ${q}`);
     for (const e of document.querySelectorAll('.next')) if (!e.closest('.guide') && over(box(e))) out.push(`sobre ${e.getAttribute('aria-label') ?? e.textContent}`);
     // A primeira linha da prateleira tem pelo menos 44 px CSS, e as peças do guia ficam nela.
     const shelf = box(document.querySelector('.shelf'));
@@ -102,7 +103,26 @@ export async function walkGuide(page: Page, p: Pointer, { wrong = true, check = 
   await p.down(skip); await p.up(skip); await run(50);
   await clear(15);
   await expect(page.getByRole('dialog', { name: 'Laudo' }).locator('.total strong')).toHaveText(credits(152.24));
-  await press('Guardar como peça');
+  await press('Guardar como peça'); await clear(16);
+  await press('Balcão'); await clear(17);
+  await expect(page.getByRole('button', { name: 'Fechar oficina' })).toBeDisabled();
+  await press('Tocar o sino'); await run(50); await clear(17); // o relógio parado também segura o desenho, que mede onde está a prateleira
+  // A criação foi para a vaga que o Cano deixou. O Contrabandista paga até 219 por ela, e o laudo diz 152.
+  await tapAt((await layout(page)).slot(2)); await clear(17);
+  await expect(card(page)).toContainText(t.guide.steps.offer);
+  await expect(page.getByRole('button', { name: 'Dispensar' })).toBeDisabled();
+  if (wrong) {
+    for (let i = 0; i < 13; i++) await press('Mais');
+    await press('Oferecer');
+    await expect(card(page)).toContainText(t.guide.tooMuch);
+    await expect(page.locator('.client')).toContainText(t.clients.contrabandista.buying.angry);
+    await clear(17);
+    for (let i = 0; i < 5; i++) await press('Menos');
+  }
+  await press('Oferecer'); await clear(18);
+  await press('Fechar oficina');
+  const bill = page.getByRole('dialog').getByRole('button', { name: 'Fechar oficina' });
+  await (p.touch ? bill.tap() : bill.click());
   await expect(card(page)).toBeHidden();
   await expect(status(page)).toHaveText(t.guide.done);
 }

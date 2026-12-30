@@ -1,6 +1,6 @@
 // O som de cada coisa, em receitas: nenhum arquivo de áudio. Cada receita vira um trecho curto, calculado aqui e tocado em laço. Não toca no DOM: test/voices.test.ts ouve por conta.
 // O que cada atributo deve lembrar está em docs/regras/bancada/sinais-atributos.md. A faixa muda o ritmo e o timbre, e não só o volume.
-import { ATTRS, type AtributoId, type VetorAtributos12D } from '../../engine/types/schema.ts';
+import { ATTRS, type AtributoId, type ClientId, type VetorAtributos12D } from '../../engine/types/schema.ts';
 
 /** Amostras por segundo. Metade do comum: nada aqui passa de 8 kHz, e o Android calcula em metade do tempo. */
 export const RATE = 22050;
@@ -195,8 +195,36 @@ export const GESTURES = {
 } satisfies Record<string, Voice>;
 export type Gesture = keyof typeof GESTURES;
 
+/** Espera antes do murmúrio: deixa o sino, ou a reação, soar na frente. */
+const LEAD = 0.28;
+/** Uma voz sem palavras. Cada sílaba: quando começa, de que altura a que altura desliza, e quanto dura. `breath`: o ar que sai junto. */
+const speech = (loud: number, wave: Layer['wave'], syllables: readonly (readonly [at: number, hz: number, to: number, length: number])[], more: Partial<Layer> = {}, breath?: { hz: number; gain: number }): Voice => {
+  const at = (after: number, length: number) => ({ after: LEAD + after, length, rise: 0.25 }), [last, , , tail] = syllables[syllables.length - 1];
+  return shot(LEAD + last + tail + 0.05, loud, ...syllables.flatMap(([when, hz, to, length]): Layer[] => [{ wave, hz, to, gain: 1, ...at(when, length), ...more }, ...(breath ? [{ wave: 'band' as const, hz: breath.hz, q: 1.2, gain: breath.gain, ...at(when, length) }] : [])]));
+};
+/** A voz de cada cliente: o timbre e o ritmo dizem quem é, antes de ler. */
+export const SPEECH: Record<ClientId, Voice> = {
+  // Grave e apressado, pelo rádio.
+  caminhoneiro: speech(0.08, 'saw', [[0, 150, 128, 0.14], [0.17, 165, 118, 0.2]], {}, { hz: 1900, gain: 0.9 }),
+  // Longa, alta e descendo, com tremor de ópera.
+  colecionadora: speech(0.06, 'triangle', [[0, 560, 590, 0.2], [0.24, 640, 430, 0.55]], { bend: [6, 0.02] }),
+  // Cochicho: só ar.
+  contrabandista: speech(0.055, 'band', [[0, 2600, 2600, 0.07], [0.1, 1900, 1900, 0.06], [0.19, 3000, 3000, 0.09], [0.32, 2200, 2200, 0.12]], { q: 1.4 }),
+  // Mansa, subindo, com folha que roça.
+  cultivadora: speech(0.055, 'sine', [[0, 392, 440, 0.32], [0.36, 494, 523, 0.42]], { beat: [7, 0.8] }, { hz: 5200, gain: 0.45 }),
+  // Três batidas iguais, de carimbo.
+  inspetor: speech(0.07, 'square', [[0, 196, 190, 0.1], [0.2, 196, 190, 0.1], [0.4, 185, 165, 0.16]]),
+  // Voz que falha para cima.
+  novato: speech(0.06, 'triangle', [[0, 440, 520, 0.1], [0.13, 700, 990, 0.16]], { bend: [13, 0.06] }),
+  // Risadinha elétrica.
+  cientista: speech(0.055, 'saw', [[0, 520, 600, 0.06], [0.08, 590, 680, 0.06], [0.16, 660, 760, 0.06], [0.24, 740, 850, 0.06], [0.32, 830, 620, 0.16]], { bend: [31, 0.05] }),
+  // Escorrega de um tom a outro, sem parar.
+  revendedor: speech(0.065, 'saw', [[0, 220, 330, 0.26], [0.27, 330, 196, 0.36]], { beat: [14, 0.3] }),
+};
+
 /** O que toca uma vez. */
 export const SHOTS = {
+  ...SPEECH,
   ratchet: shot(0.05, 0.09, { wave: 'square', hz: 1500, to: 900, gain: 0.7, length: 0.02 }, { wave: 'high', hz: 2500, gain: 1, length: 0.012 }),
   pick: shot(0.12, 0.05, { wave: 'triangle', hz: 420, to: 640, gain: 1 }),
   drop: shot(0.2, 0.08, { wave: 'triangle', hz: 240, to: 110, gain: 1 }, { wave: 'low', hz: 900, gain: 1, length: 0.05 }),
@@ -223,6 +251,14 @@ export const SHOTS = {
   stable: shot(1.2, 0.08, { wave: 'triangle', hz: 330, gain: 0.8, length: 1 }, { wave: 'triangle', hz: 495, gain: 0.7, length: 1, after: 0.1 }, { wave: 'sine', hz: 660, gain: 0.7, length: 0.95, after: 0.2 }),
   pulse: shot(1.3, 0.09, { wave: 'triangle', hz: 330, gain: 1, length: 0.35 }, { wave: 'triangle', hz: 311, gain: 1, length: 0.35, after: 0.35 }, { wave: 'triangle', hz: 330, gain: 0.8, length: 0.4, after: 0.7 }),
   fused: shot(2.2, 0.17, { wave: 'low', hz: 900, q: 0.6, gain: 2, length: 1.6 }, { wave: 'saw', hz: 220, to: 45, gain: 0.9, length: 1.4 }, { wave: 'high', hz: 2500, gain: 0.8, length: 0.3 }, { wave: 'sine', hz: 2300, to: 1900, gain: 0.25, length: 1.2, after: 0.5 }),
+  // O Balcão. O sino de mesa, moedas no metal, a porta de aço que desce, e as 4 caras.
+  bell: shot(1, 0.07, { wave: 'sine', hz: 1568, gain: 1, length: 0.9 }, { wave: 'sine', hz: 4240, gain: 0.5, length: 0.4 }, { wave: 'sine', hz: 1568, gain: 0.8, length: 0.7, after: 0.16 }, { wave: 'high', hz: 5000, gain: 0.5, length: 0.015 }),
+  coins: shot(0.55, 0.07, { wave: 'sine', hz: 3520, gain: 1, length: 0.12 }, { wave: 'sine', hz: 4700, gain: 0.8, length: 0.14, after: 0.07 }, { wave: 'sine', hz: 3950, gain: 0.9, length: 0.16, after: 0.15 }, { wave: 'sine', hz: 5280, gain: 0.7, length: 0.26, after: 0.24 }, { wave: 'band', hz: 2600, q: 0.8, gain: 0.5, length: 0.05 }),
+  shutter: shot(0.9, 0.1, { wave: 'band', hz: 1500, q: 0.7, gain: 1.2, length: 0.62, beat: [19, 0.9], rise: 0.3 }, { wave: 'saw', hz: 330, to: 170, gain: 0.35, length: 0.6, beat: [19, 0.9], rise: 0.3 }, { wave: 'triangle', hz: 210, to: 90, gain: 1.4, length: 0.25, after: 0.62 }, { wave: 'low', hz: 1300, gain: 1.3, length: 0.08, after: 0.62 }),
+  bright: shot(0.7, 0.07, { wave: 'triangle', hz: 784, gain: 0.8, length: 0.2 }, { wave: 'triangle', hz: 988, gain: 0.8, length: 0.2, after: 0.08 }, { wave: 'triangle', hz: 1175, gain: 0.8, length: 0.2, after: 0.16 }, { wave: 'sine', hz: 1568, gain: 1, length: 0.44, after: 0.24 }),
+  smile: shot(0.45, 0.065, { wave: 'triangle', hz: 523, gain: 1, length: 0.2 }, { wave: 'triangle', hz: 659, gain: 1, length: 0.32, after: 0.12 }),
+  sigh: shot(0.6, 0.05, { wave: 'band', hz: 1100, q: 0.8, gain: 1, length: 0.55, rise: 0.25 }, { wave: 'sine', hz: 480, to: 300, gain: 0.45, length: 0.5, rise: 0.2 }),
+  angry: shot(0.45, 0.1, { wave: 'saw', hz: 185, to: 150, gain: 1, length: 0.16, beat: [40, 0.6] }, { wave: 'saw', hz: 174, to: 120, gain: 1, length: 0.24, after: 0.18, beat: [40, 0.6] }, { wave: 'square', hz: 523, to: 440, gain: 0.3, length: 0.14 }),
   click: shot(0.05, 0.05, { wave: 'triangle', hz: 900, to: 600, gain: 1, length: 0.04 }),
 } satisfies Record<string, Voice>;
 export type Shot = keyof typeof SHOTS;

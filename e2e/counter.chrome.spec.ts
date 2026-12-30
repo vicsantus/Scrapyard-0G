@@ -1,4 +1,4 @@
-// O Balcão nos 4 celulares, com o dedo.
+// O Balcão nos celulares, com o dedo.
 import { expect, test } from '@playwright/test';
 import { visitOf } from '../src/engine/content/clients.ts';
 import { whole } from '../src/engine/content/objects.ts';
@@ -8,7 +8,7 @@ import { stocked } from '../test/helpers.ts';
 import { busyDay, misplaced } from './counter.ts';
 import { layout, openGame } from './helpers.ts';
 
-const PHONES = [['em pé', 360, 740, 3], ['deitado', 740, 360, 3], ['720p em pé, no navegador', 360, 560, 2], ['deitado, no navegador', 800, 280, 3]] as const;
+const PHONES = [['em pé', 360, 740, 3], ['deitado', 740, 360, 3], ['720p em pé, no navegador', 360, 560, 2], ['deitado, no navegador', 800, 280, 3], ['deitado, tela HD', 740, 360, 2]] as const;
 for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang, t] of [['pt-BR', ptBR], ['en', en]] as const) {
   test(`celular ${name}, ${lang}: os três lados e o painel do cliente cabem na tela, e o dedo faz tudo`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage();
@@ -26,6 +26,9 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang,
     const buyer = page.getByRole('region', { name: t.clients.colecionadora.name });
     await expect(buyer).toContainText(t.parts['peca.02']);
     await check('comprador');
+    // O retrato carregou, e cada pixel de arte ocupa um número inteiro de pixels do aparelho.
+    const face = await buyer.locator('.portrait').evaluate((e: HTMLImageElement) => [e.naturalWidth, (e.getBoundingClientRect().width * devicePixelRatio) / 64]);
+    expect([face[0], Math.abs(face[1] - Math.round(face[1])) < 0.01, Math.round(face[1]) >= 1]).toEqual([64, true, true]);
     await tap(t.counter.closed);
     await expect(buyer).toContainText(t.objects[5]);
     await check('objeto fechado');
@@ -43,6 +46,8 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang,
     await expect(seller.getByRole('img', { name: t.counter.patience(2) })).toBeVisible();
     await tap(t.counter.accept((1318).toLocaleString(lang)));
     await expect(page.locator('.money')).toContainText((12846 - 1318).toLocaleString(lang));
+    await expect(page.locator('.status')).toHaveText(t.counter.bought(t.objects[5], (1318).toLocaleString(lang)));
+    await check('depois da compra, com a frase embaixo');
     await context.close();
   });
 }

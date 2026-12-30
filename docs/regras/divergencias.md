@@ -146,9 +146,9 @@ Plano: [PLANO-FINAL.md](../PLANO-FINAL.md). As decisões estão em [visao.md](vi
 | P5, L11 em parte | Lucro e custo do setor multiplicam depois da fórmula | [prestigio-tempo.md](metas/prestigio-tempo.md), [avaliacao.md](motor/avaliacao.md) |
 | P7 | Desafio em `?d=` | [cartao.md](tecnico/cartao.md) |
 
-**Para vigiar:** nos exemplos de [megaprojetos.md](metas/megaprojetos.md), 11 dos 13 subsistemas uma peça bruta sozinha já resolve. O gerador da etapa 11 tira os limites do nosso motor.
+**Para vigiar:** nos exemplos de [megaprojetos.md](metas/megaprojetos.md), 11 dos 13 subsistemas uma peça bruta sozinha já resolve. O gerador da etapa 7B tira os limites do nosso motor.
 
-## Fechado na etapa 7, até o Balcão jogável (30/12/2026)
+## Fechado na etapa 7 (30/12/2026)
 
 Plano: [plano.md](../etapas/etapa7/plano.md). Prova: `npm test` e `npm run economia`.
 
@@ -157,6 +157,8 @@ Plano: [plano.md](../etapas/etapa7/plano.md). Prova: `npm test` e `npm run econo
 | L2 | Os 32 pesos que faltavam, um peso para sucata, e `s_limpo` 0.25 do Bio-Contrabandista | [clientes-compradores.md](conteudo/clientes-compradores.md) |
 | L11, em parte | Dinheiro inicial 150, luz 40 por dia, objeto a 1.1 × a soma dos valores-base | [clientes-compradores.md](conteudo/clientes-compradores.md) |
 | Fora da lista | Barganha, paciência, o que cada cliente traz, recusa e nicho de cada um | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+| Fora da lista | Guia até a primeira venda, em 18 passos | [desmonte.md](bancada/desmonte.md) |
+| Fora da lista | Sons do Balcão, tela e tamanho dos retratos | [mobile.md](tecnico/mobile.md) |
 
 | Jogador simulado, 60 dias | Dia 20 | Junta 4500, a taxa do setor 2 | Lotes do governo |
 |---|---|---|---|
@@ -166,7 +168,7 @@ Plano: [plano.md](../etapas/etapa7/plano.md). Prova: `npm test` e `npm run econo
 | Preguiçoso, que só revende | 190 cr | nunca | 19 |
 | Atravessador, que barganha perfeito | 246 cr | nunca | 4 |
 
-**Para vigiar:** limites, paciência e o quanto cada um cede são palpite, e a simulação só garante que ninguém trava. A dívida quase não acontece; ela pesa a partir da etapa 12.
+**Para vigiar:** limites, paciência e o quanto cada um cede são palpite, e a simulação só garante que ninguém trava. A dívida quase não acontece; ela pesa a partir da etapa 12. Victor jogou o Balcão e gostou, mas achou repetitivo sem metas de médio e longo prazo: por isso a etapa 7B vem antes da 8.
 
 ## Lacunas (não existem em nenhuma fonte)
 

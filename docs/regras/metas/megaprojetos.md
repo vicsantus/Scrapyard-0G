@@ -6,6 +6,8 @@ Encomendas de 3 a 6 dias de jogo (4 a 8 sessões curtas), com 3 a 5 subsistemas 
 - Cada subsistema pede atributos que se contrariam na sucata bruta (ex.: Energia ≥ 75 com Temperatura ≤ 20). Nenhuma peça bruta resolve: é preciso fundir de propósito, em cadeia (D1 a D3).
 - Cada árvore tem um tema (farol criogênico, sonda furtiva, arca de quarentena).
 
+**Primeira versão na etapa 7B**, com o nome de encomenda: 3 módulos de duas exigências, com as 24 peças de hoje e sem exigir fusão. As de 4 e 5 módulos, com fusão em cadeia, ficam na 11 ([plano final](../../PLANO-FINAL.md)).
+
 ## Por que o contrato sempre tem solução (Witness-First)
 
 Sortear limites às cegas dá 87.0% de contratos impossíveis. O gerador faz o contrário: escolhe uma anomalia que **já é alcançável** e tira as exigências dela.

@@ -19,7 +19,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await expect(page.getByText(t.counter.waiting(3))).toBeVisible();
   await press(page, t.counter.bell);
   const rookie = client(page, 'novato');
-  await expect(rookie).toContainText(t.clients.novato.buy);
+  await expect(rookie).toContainText(t.clients.novato.buying.hello);
   await expect(rookie.getByRole('button', { name: t.counter.offer })).toBeDisabled(); // ainda não mostrou nada
   const antenna = (await layout(page)).slot(2);
   await page.mouse.click(antenna.x, antenna.y);
@@ -28,7 +28,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   const up = Math.floor((limit * 1.15 - fair) / step) + 2;
   await times(page, t.counter.more, up);
   await press(page, t.counter.offer);
-  await expect(rookie).toContainText(t.clients.novato.angry);
+  await expect(rookie).toContainText(t.clients.novato.buying.angry);
   await expect(rookie.getByRole('img', { name: t.counter.patience(4) })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: /^Continuar/ }).click();
@@ -54,7 +54,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await page.keyboard.press('4'); // de novo, de graça
   await expect(smuggler.getByRole('img', { name: t.counter.patience(2) })).toBeVisible();
   await press(page, t.counter.offer);
-  await expect(smuggler).toContainText(t.clients.contrabandista.sigh);
+  await expect(smuggler).toContainText(t.clients.contrabandista.selling.sigh);
   await press(page, t.counter.more);
   await press(page, t.counter.offer);
   const paid = Math.round(ASK * ECONOMY.open) + Math.round(ASK * ECONOMY.step);

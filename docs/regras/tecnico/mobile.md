@@ -79,6 +79,15 @@ Medidas em px lógicos.
 - O leque e as 3 ponteiras abrem por cima da última linha da prateleira, nunca da bancada.
 - O cartão do guia fica, no computador, embaixo das ferramentas e à esquerda das ponteiras, e, no celular, por cima da parte de baixo da prateleira, com a primeira linha livre. Com as ponteiras ou o leque abertos, sobe para o topo dela. No corte ampliado, vai para o rodapé; no laudo, para dentro dele.
 
+## O Balcão
+
+- **Três lados**, em três botões da barra: Balcão, Desmontar e Montar. `M` passa ao próximo. Em até 480 px viram `B`, `D` e `M`, o nome da oficina e o dia saem, e o saldo fica só no número, com a dívida em vermelho embaixo.
+- **Quem compra** ocupa o lugar da bancada, e a prateleira continua à vista: tocar numa peça a mostra a ele. **Quem vende** ocupa o lugar da prateleira, porque o objeto dele está na bancada.
+- Deitado, o painel de quem compra usa também as colunas das ferramentas. O conteúdo fica em cima e a linha de leitura embaixo: no meio, ela cobriria os botões.
+- Pegar uma ferramenta de inspeção aqui gasta paciência. Por isso ela volta para a barra ao trocar de lado, de cliente ou de dia.
+- No dedo, o número da inspeção fica na tela depois de levantar o dedo.
+- **Retrato:** 64×64 pixels de arte, ampliado por um número inteiro de pixels do aparelho. No computador, na escala da bancada; no celular, perto de 64 px CSS.
+
 ## Escala nítida
 
 ```
@@ -138,6 +147,7 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 - **Cada som é uma receita em dados** (`src/ui/audio/voices.ts`), calculada em um trecho curto e tocada em laço ou uma vez, com `playbackRate` variando ±6%. O mesmo ruído serve a todas. O cálculo corre num Web Worker logo depois do primeiro toque: na tela, ele engasgaria o celular.
 - **8 vozes, com lugar marcado:** 3 para o gesto ou a peça em foco, 2 para os acontecimentos, 3 para o fundo. Ninguém rouba a vez de ninguém.
 - **O que soa:** a criação ligada; senão o gesto; senão a peça em foco (sob o mouse, na mão, inspecionada ou tocada nos últimos 5 s). A peça toca os seus atributos mais fortes, no máximo 3.
+- **No Balcão:** o sino, e o murmúrio sem palavras de quem entrou, com timbre e ritmo próprios. Negócio fechado: moedas e a reação. Recusado: a reação e a voz. Fechar a oficina desce a porta de aço.
 - **Volumes de fábrica:** efeitos 80, ambiente 50, música 40, de 0 a 100. O ganho é o quadrado do controle, porque o ouvido não é linear.
 - **Vibração:** começa desligada; fraca ou forte é a duração do pulso. Só aparece em aparelho de toque: o Chrome do computador diz que vibra, e não vibra.
 - Aprovado por Victor em 30/12/2026, ouvindo `sons.html` (só no `npm run dev`).

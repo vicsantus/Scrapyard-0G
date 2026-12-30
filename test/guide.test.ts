@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { OBJECTS } from '../src/engine/content/objects.ts';
 import { extract, free, inspect, loosen, polish, strip, trigger } from '../src/engine/sim/salvage.ts';
 import { drop, join, keep, newGame, pin, position, shelve, spin, switchOn, take, tear } from '../src/engine/sim/worldState.ts';
+import { dismiss, limitOf, ringBell, sellTo } from '../src/engine/sim/counter.ts';
+import { closeDay } from '../src/engine/sim/day.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
 import { OBJECT_IDS, type FixadorId, type GameState, type ObjectId, type PartId, type TipoAcabamento } from '../src/engine/types/schema.ts';
 import { isGameState } from '../src/persistence/migrations/validator.ts';
 import { opened } from './helpers.ts';
-import { BLANK, cleanMemory, judge, judgeLesson, learnedNow, LESSONS, type LessonId, lessonOf, placeFor, stepOf, STEPS, type Ui } from '../src/ui/hud/guide.ts';
+import { BLANK, cleanMemory, graduated, judge, judgeLesson, learnedNow, LESSONS, type LessonId, lessonOf, placeFor, stepOf, STEPS, type Ui } from '../src/ui/hud/guide.ts';
 
-const REST: Ui = { side: 'strip', tool: 'hand', tip: 'hex', report: false };
+const REST: Ui = { side: 'strip', tool: 'hand', tip: 'hex', report: false, shown: false };
 const id = (g: GameState, part: PartId) => g.stock.find((o) => o.peca.blueprint_id === part)!.peca.id;
 const put = (g: GameState, part: PartId, x: number, y: number, turns = 0) => { let hand = take(g, id(g, part))!; for (let i = 0; i < turns; i++) hand = spin(g, hand); return drop(g, hand, x, y); };
 const weld = (g: GameState, finish: TipoAcabamento = 'SOLDA_LIMPA') => { const [c] = facingJoints(g.bench.map((b) => position(g, b))); return join(g, { id: c.peca_a_id, socket: c.socket_a_id }, { id: c.peca_b_id, socket: c.socket_b_id }, finish); };
+
+const made = (g: GameState) => g.stock.find((o) => o.peca.blueprint_id === 'BAKED')!.peca.id;
 
 /** O caminho certo: o que muda na tela ou na partida, em cada passo. */
 const WAY: [number, Partial<Ui> | ((g: GameState) => GameState)][] = [
@@ -19,6 +23,7 @@ const WAY: [number, Partial<Ui> | ((g: GameState) => GameState)][] = [
   [7, { tool: 'cutter' }], [7, (g) => loosen(g, '01.1')], [8, { tool: 'hand' }], [8, (g) => extract(g, 'peca.01')],
   [9, { tool: 'pliers' }], [9, (g) => loosen(g, '04.1')], [9, (g) => loosen(g, '04.2')], [9, (g) => loosen(g, '04.3')], [10, { tool: 'hand' }], [10, (g) => extract(g, 'peca.04')],
   [11, { side: 'build' }], [12, (g) => put(g, 'peca.04', 2, 2)], [12, (g) => put(g, 'peca.01', 3, 2)], [13, { tool: 'torch' }], [13, (g) => weld(g)], [14, { tool: 'hand', report: true }], [15, (g) => keep(g)],
+  [16, { report: false, side: 'counter' }], [17, (g) => ringBell(g)], [17, { shown: true }], [17, (g) => sellTo(g, made(g), limitOf(g, made(g))!, true).game], [18, (g) => closeDay(g)],
 ];
 /** Anda pelo caminho até `stop` mudanças e devolve onde parou. */
 function walk(stop = WAY.length) {
@@ -27,8 +32,8 @@ function walk(stop = WAY.length) {
     const now = stepOf(g, ui)!;
     expect(now.n).toBe(n);
     if (typeof act === 'function') { const next = act(g), v = judge(g, next, now); expect(next, `passo ${n}`).not.toBe(g); expect([v.spoiled, v.game !== g], `passo ${n}`).toEqual([false, true]); g = v.game; } else {
-      const knob = act.tool && act.tool !== 'hand' ? act.tool : act.tip ? 'tips' : act.side ? act.side : act.report ? 'power' : ui.tool;
-      expect([now.next, now.may.includes(knob)], `passo ${n}`).toEqual([knob, true]);
+      const knob = act.tool && act.tool !== 'hand' ? act.tool : act.tip ? 'tips' : act.side ? act.side : act.report ? 'power' : act.shown ? null : ui.tool;
+      expect([now.next, knob === null || now.may.includes(knob)], `passo ${n}`).toEqual([knob, true]);
       ui = { ...ui, ...act };
     }
     expect(isGameState(g)).toBe(true);
@@ -37,19 +42,20 @@ function walk(stop = WAY.length) {
 }
 
 describe('guia', () => {
-  it('os 15 passos, na ordem, até a criação na prateleira', () => {
+  it('os 18 passos, na ordem, até o dia 2', () => {
     const { g, ui } = walk();
     expect(WAY.map(([n]) => n).filter((n, i, l) => l.indexOf(n) === i)).toEqual(Array.from({ length: STEPS }, (_, i) => i + 1));
     expect(stepOf(g, ui)).toBeNull();
-    expect(g.stock.map((o) => o.peca.blueprint_id).sort()).toEqual(['BAKED', 'peca.02']);
+    expect([g.day, g.today.sold, g.stock.map((o) => o.peca.blueprint_id), graduated(g)]).toEqual([2, 0, ['peca.02'], true]);
+    expect(g.money).toBe(150 + 219 - 40);
     expect(g.salvage!.out.length).toBe(3); // a Empunhadura fica para a pessoa
   });
   it('recarregar em qualquer ponto não perde nada, e dá para terminar', () => {
     for (let cut = 0; cut < WAY.length; cut++) {
-      const { g } = walk(cut), back = stepOf(g, { ...REST, side: g.bench.length ? 'build' : 'strip' })!;
+      const { g } = walk(cut), back = stepOf(g, { ...REST, side: g.client ? 'counter' : g.bench.length ? 'build' : 'strip' })!;
       expect(back.n).toBeGreaterThanOrEqual(1);
       expect(back.n).toBeLessThanOrEqual(WAY[cut][0]);
-      expect(WAY[cut][0] - back.n).toBeLessThanOrEqual(2); // só a ferramenta na mão, o lado e o laudo
+      expect(WAY[cut][0] - back.n).toBeLessThanOrEqual(2); // só a ferramenta na mão, o lado, o laudo e a peça à mostra
     }
   });
   it('todo erro é recusado, e diz que voltou', () => {
@@ -60,6 +66,20 @@ describe('guia', () => {
     const other: [number, (g: GameState) => GameState][] = [[2, (g) => loosen(g, '03.1')], [2, (g) => loosen(g, '04.3')], [0, (g) => polish(g)], [0, (g) => inspect(g, 'peca.01', 'lens')], [8, (g) => shelve(g, id(g, 'peca.02'), 9)], [18, (g) => put(g, 'peca.02', 0, 0)], [18, (g) => pin(g, id(g, 'peca.04'))], [22, (g) => tear(g, id(g, 'peca.04'))], [22, (g) => keep(g)]];
     // Com segredo, como a Pistola de um save antigo: na do programa do governo, polir e inspecionar já não mudam nada.
     for (const [cut, act] of other) { const { g: plain, ui } = walk(cut), g = { ...plain, salvage: { ...plain.salvage!, secret: true } }, next = act(g); expect(next, `depois de ${cut}`).not.toBe(g); expect(judge(g, next, stepOf(g, ui)!), `depois de ${cut}`).toEqual({ game: g, spoiled: false }); }
+  });
+  it('no Balcão: pedir demais ele perdoa, dispensar não vale, e só a criação se vende', () => {
+    const { g, ui } = walk(27), now = stepOf(g, ui)!, high = sellTo(g, made(g), 9000, true), cell = id(g, 'peca.02');
+    expect([now.text, high.face, high.game.client!.round]).toEqual(['offer', 'angry', 1]);
+    expect(judge(g, high.game, now)).toEqual({ game: g, spoiled: true });
+    for (const next of [dismiss(g), sellTo(g, cell, 1, true).game, closeDay(g)]) { expect(next).not.toBe(g); expect(judge(g, next, now)).toEqual({ game: g, spoiled: false }); }
+  });
+  it('fora do Balcão, manda voltar a ele, antes e depois da venda', () => {
+    const { g, ui } = walk(27), sold = walk(28).g;
+    expect([stepOf(g, { ...ui, side: 'strip' })!, stepOf(sold, { ...ui, side: 'strip' })!].map((s) => [s.n, s.text, s.next])).toEqual([[16, 'counter', 'counter'], [18, 'counter', 'counter']]);
+  });
+  it('partida de antes do Balcão, sem visita no dia 1: o guia acaba no laudo', () => {
+    const { g, ui } = walk(24), old = { ...g, visits: [] };
+    expect([stepOf(g, ui)!.n, stepOf(old, ui), graduated(old), graduated(walk(20).g)]).toEqual([16, null, true, false]);
   });
   it('a peça vai para a primeira vaga, mesmo solta lá embaixo, onde está o cartão', () => {
     const { g, ui } = walk(6), v = judge(g, extract(g, 'peca.02', 17), stepOf(g, ui)!);

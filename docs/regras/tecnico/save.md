@@ -51,8 +51,14 @@ O dossiê só dá o nome da técnica; o passo a passo é complemento ◆.
 
 - Cadeia de funções puras `v(n) → v(n+1)` sobre um clone do payload, com snapshot antes de migrar.
 - Save mais novo que o app: recusa com erro claro, sem alterar nada e sem abrir a cópia mais velha.
-- A linhagem fica em **DAG plano** (`lineageLedger`: id → arquétipo, raridade, operação, origem, traço dominante, dia, `parentIds`), nunca em árvore aninhada.
+- A linhagem fica em **DAG plano** (`lineageLedger`: `id`, criação ou fusão, nome, dia, origem, `parents`, anomalia e, se vendida, a quem, quando e por quanto), nunca em árvore aninhada.
 - Atributo novo em peça antiga: deriva da semente da peça, sem sorteio.
+
+| Versão | O que entrou | O que acontece com a partida antiga |
+|---|---|---|
+| 2 | bancada, peças e ligações | ganha a bancada vazia |
+| 3 | objeto na bancada, tesouro | abre com a Pistola inteira |
+| 4 | dinheiro, dívida, visitas, fila, vendas, livro de linhagem, laudo na criação | ganha 150 créditos e mantém tudo, com o objeto aberto e o segredo dele. O primeiro dia não tem visitas: é só fechar a oficina. Criação guardada antes não tem laudo, e vale como peça comum, perto de 59% do prometido |
 
 No código: `src/persistence/`.
 

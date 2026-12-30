@@ -107,7 +107,7 @@ A ação de ligar é uma alavanca física na moldura superior da bancada: testa 
 - Redução de tremores (troca o tremor por ícone pulsante).
 - Fios com listras e símbolos além da cor: os 9 têm símbolo no terminal, sempre (`src/ui/canvas/wires.ts`). A opção "Fios em alto contraste" troca as cores por preto e branco, com um padrão para cada fio do chicote; vem ligada se o aparelho pede mais contraste.
 - Opção de segurar em vez de esfregar, e modo toca-seleciona → toca-encaixa.
-- Desligar a pressão de paciência dos clientes (entra com o balcão, na etapa 7).
+- Desligar a paciência dos clientes, em Opções: aí só vale o limite de 3 ofertas.
 
 ---
 Origem: [micro-interações](../../pesquisa/2-bancada/1.2-micro-interacoes.md) · [checklist visual](../../pesquisa/2-bancada/4.4-checklist-visual.md)

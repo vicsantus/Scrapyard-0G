@@ -6,7 +6,10 @@ import { drop, join, keep, newGame, pin, receive, shelve, spin, switchOn, take, 
 import { powerOn } from '../src/engine/sim/workbench.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
 import type { FixadorId, GameState, ObjectId, TipoAcabamento } from '../src/engine/types/schema.ts';
-import { diffCues, runCues } from '../src/ui/audio/cues.ts';
+import { buyFrom, dismiss, equip, inspectOffer, ringBell, sellTo } from '../src/engine/sim/counter.ts';
+import { closeDay } from '../src/engine/sim/day.ts';
+import { diffCues, replyCues, runCues } from '../src/ui/audio/cues.ts';
+import { busyDay } from '../e2e/counter.ts';
 import { at, opened, stocked } from './helpers.ts';
 
 const open = (n: ObjectId): GameState => opened(n);
@@ -55,6 +58,27 @@ describe('o que mudou na partida, em som', () => {
     const s = joined(put(put(stocked('g', 'x', 1), 4, 2, 2), 1, 3, 2), 'SOLDA_LIMPA');
     expect(diffCues(s, switchOn(s)!.state)).toEqual([]);
     expect(diffCues(s, receive(s, newPart('peca.01', `p${s.nextId}`)))).toEqual(['shelve']);
+  });
+});
+
+describe('o Balcão', () => {
+  it('o sino chama, e quem entra fala; dispensar é só o clique', () => {
+    const s = busyDay(), here = ringBell(s);
+    expect([diffCues(s, here), diffCues(here, dismiss(here))]).toEqual([['bell', 'novato'], []]);
+  });
+  it('a oferta: fechou, moedas e a cara; não fechou, a cara e a voz. A partida em si não soa', () => {
+    expect([replyCues('novato', 'bright'), replyCues('novato', 'smile'), replyCues('inspetor', 'sigh'), replyCues('inspetor', 'angry')]).toEqual([['coins', 'bright'], ['coins', 'smile'], ['sigh', 'inspetor'], ['angry', 'inspetor']]);
+    const buyer = ringBell(busyDay()), seller = ringBell(dismiss(buyer)), sold = sellTo(buyer, 'p1', 1, true).game, bought = buyFrom(seller, 400, true).game, no = sellTo(buyer, 'p1', 9000, true).game;
+    expect([sold.stock.length, bought.queue.length, no.client!.round]).toEqual([1, 1, 1]);
+    expect([diffCues(buyer, sold), diffCues(seller, bought), diffCues(buyer, no)]).toEqual([[], [], []]);
+  });
+  it('achar o segredo do objeto do cliente soa como na bancada, e pegar a ferramenta não', () => {
+    const seller = ringBell(dismiss(ringBell(busyDay()))), ready = equip(seller, 'lens', true)!;
+    expect([diffCues(seller, ready), diffCues(ready, inspectOffer(ready, 'peca.01', 'lens'))]).toEqual([[], ['treasure']]);
+  });
+  it('fechar o dia desce a porta, e o lote do governo cai na bancada', () => {
+    const s = busyDay(), poor: GameState = { ...s, stock: [], money: 0 };
+    expect([diffCues(s, closeDay(s)), diffCues(poor, closeDay(poor))]).toEqual([['shutter'], ['shutter', 'bring']]);
   });
 });
 
