@@ -3,7 +3,7 @@ import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type CDPSession, expect, test } from '@playwright/test';
 import { preview } from 'vite';
-import { expectCrisp, freeze, HINT, layout, place, revision, type Spot, startGame, status } from './helpers.ts';
+import { expectCrisp, freeze, HINT, layout, place, resize, revision, type Spot, startGame, status } from './helpers.ts';
 
 test('abre sem internet logo depois da primeira visita, também com ?i=', async ({ page, context }) => {
   await startGame(page);
@@ -154,8 +154,7 @@ test('virar o celular com a peça na mão: ela não se perde', async ({ browser 
   const before = await layout(page);
   await touch('touchStart', before.slot(2));
   await touch('touchMove', before.cell(4, 4));
-  await page.setViewportSize({ width: 740, height: 360 });
-  await expect.poll(async () => (await layout(page)).height).toBe(360);
+  await resize(page, 740, 360);
   const at = await layout(page);
   await page.waitForTimeout(150); // a peça termina de subir
   await touch('touchMove', at.under(at.cell(2, 2)));

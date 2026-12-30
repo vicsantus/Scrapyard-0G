@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { type Build, BUILDS, credits, drag, expectCrisp, freeze, HINT, layout, place, plan, revision, startGame, status, stroke } from './helpers.ts';
+import { type Build, BUILDS, credits, drag, expectCrisp, freeze, HINT, layout, place, plan, resize, revision, startGame, status, stroke } from './helpers.ts';
 import { writeName } from '../src/i18n/names.ts';
 
 const CANO = 'Cano Colimador Rachado', CELULA = 'Célula de Plasma Vazando';
@@ -195,8 +195,7 @@ test('redimensionar a janela com a peça na mão: ela continua no cursor', async
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x - 60, y + 10, { steps: 3 });
-  await page.setViewportSize({ width: 1003, height: 701 });
-  await expect.poll(async () => (await layout(page)).unit).toBe(2);
+  await resize(page, 1003, 701);
   const to = (await layout(page)).cell(2, 2);
   await page.mouse.move(to.x, to.y, { steps: 3 });
   await page.mouse.up();
@@ -398,7 +397,7 @@ for (const [name, width, height, deviceScaleFactor] of SCREENS) {
   test(`pixel nítido: ${name}`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, locale: 'pt-BR' }), page = await context.newPage();
     await startGame(page);
-    if (name === 'janela qualquer') await page.setViewportSize({ width: 1003, height: 701 });
+    if (name === 'janela qualquer') await resize(page, 1003, 701);
     await place(page, 1, 3, 3);
     await place(page, 2, 5, 3); // com fita no meio
     const at = await layout(page), joint = at.bench(4, 2.5);

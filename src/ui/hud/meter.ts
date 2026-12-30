@@ -1,6 +1,6 @@
 // Quantos quadros por segundo a bancada consegue, medido jogando. Aparece em Opções.
-/** Quadros guardados, e quantos bastam para dizer algo. */
-const KEEP = 300, ENOUGH = 20;
+/** Quadros guardados; e quantos, ou quantos ms deles, bastam para dizer algo. O tempo serve ao aparelho muito lento, que é onde o número mais importa. */
+const KEEP = 300, ENOUGH = 20, ENOUGH_MS = 2000;
 const middle = (l: number[]) => [...l].sort((a, b) => a - b)[l.length >> 1];
 
 export function createMeter() {
@@ -13,7 +13,7 @@ export function createMeter() {
       last = time;
     },
     /** O quadro do meio, para um engasgo só não pesar. Null: ainda não houve gesto bastante. */
-    read: () => (gaps.length < ENOUGH ? null : { fps: 1000 / middle(gaps), cost: middle(costs) }),
+    read: () => (gaps.length < ENOUGH && gaps.reduce((n, v) => n + v, 0) < ENOUGH_MS ? null : { fps: 1000 / middle(gaps), cost: middle(costs) }),
   };
 }
 export const meter = createMeter();

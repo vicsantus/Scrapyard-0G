@@ -3,7 +3,7 @@ import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { begin, fresh, mouse, undo } from './bench.ts';
 import { card, expectClear, newGuided, walkGuide } from './guide.ts';
 import { fixadoresOf } from '../src/engine/content/objects.ts';
-import { layout, status } from './helpers.ts';
+import { layout, resize, status } from './helpers.ts';
 
 test.setTimeout(120_000);
 test.use({ trace: 'off' }); // são milhares de passos: o rastro fotografa a página em cada um
@@ -79,8 +79,7 @@ test('lições: uma por vez, pela ferramenta na mão; o erro volta, o acerto ens
 test('no computador o cartão cabe embaixo das ferramentas, da menor janela ao 1440p', async ({ page }) => {
   await begin(page, fresh(2));
   for (const [width, height] of [[1000, 700], [1366, 768], [1920, 1080], [2560, 1440]]) {
-    await page.setViewportSize({ width, height });
-    await expect.poll(async () => (await layout(page)).height).toBe(height);
+    await resize(page, width, height);
     for (const lesson of [t.guide.lessons.valve, t.guide.lessons.inspect]) {
       await page.keyboard.press('6'); // pega a Chave, que abre as ponteiras, e depois a larga
       await expect(card(page)).toContainText(lesson);

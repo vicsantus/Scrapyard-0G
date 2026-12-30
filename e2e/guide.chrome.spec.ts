@@ -29,6 +29,7 @@ test('lições nos 4 celulares: o cartão cabe, com a ferramenta e com o leque a
     await expect(card(page)).toContainText(t.guide.lessons.inspect);
     await expectClear(page, `${width}×${height}`);
     await page.getByRole('button', { name: 'Inspecionar' }).tap();
+    await expect(page.getByRole('button', { name: 'Termômetro' })).toBeVisible();
     await expectClear(page, `${width}×${height}, leque`);
     await page.getByRole('button', { name: 'Chave' }).tap();
     await expect(card(page)).toContainText(t.guide.lessons.valve);

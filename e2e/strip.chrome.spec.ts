@@ -5,7 +5,7 @@ import { writeName } from '../src/i18n/names.ts';
 import { OBJECT_IDS } from '../src/engine/types/schema.ts';
 import { begin, cutNear, dismantle, finger, fresh, sequence, undo } from './bench.ts';
 import { OBJECTS } from '../src/engine/content/objects.ts';
-import { BUILDS, credits, expectCrisp, freeze, layout, nearLayout, plan, type Spot, startGame, status } from './helpers.ts';
+import { BUILDS, credits, expectCrisp, freeze, layout, nearLayout, plan, resize, type Spot, startGame, status } from './helpers.ts';
 
 test.setTimeout(120_000);
 test.use({ trace: 'off' }); // são milhares de passos: o rastro fotografa a página em cada um
@@ -61,9 +61,9 @@ test('corte ampliado: pixel nítido, e virar o aparelho fecha', async ({ browser
   await begin(page, fresh(3));
   await page.keyboard.press('8');
   await cutNear(page, path, p, 0.5);
-  await page.setViewportSize({ width: 740, height: 360 });
+  await resize(page, 740, 360);
   await expect(page.locator('.near')).toHaveCount(0);
-  await page.setViewportSize({ width: 360, height: 740 });
+  await resize(page, 360, 740);
   await cutNear(page, path, p, 0.2, 0.45);
   await expectCrisp(page, await nearLayout(page, path), 0.9);
   await context.close();

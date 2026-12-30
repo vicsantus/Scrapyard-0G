@@ -31,6 +31,14 @@ export async function startGame(page: Page, name = 'Oficina 1', url?: string) {
   await expect(status(page)).toHaveText(HINT);
 }
 
+/** Espera o jogo receber o tamanho da janela. O aviso chega num quadro seguinte: numa máquina lenta, medir antes pega a escala velha. */
+export const settled = (page: Page) => expect.poll(() => page.evaluate(() => { const c = document.querySelector('canvas')!; return [c.width - Math.round(innerWidth * devicePixelRatio), c.height - Math.round(innerHeight * devicePixelRatio)].every((d) => Math.abs(d) <= 1); })).toBe(true);
+export async function resize(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([width, height]);
+  await settled(page);
+}
+
 export interface Spot { x: number; y: number }
 /** Onde as coisas estão agora, em px CSS. A conta parte dos lugares que o CSS reservou, como a do jogo. */
 export async function layout(page: Page) {

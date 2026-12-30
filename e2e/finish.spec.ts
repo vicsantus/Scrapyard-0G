@@ -6,9 +6,9 @@ import { expectCrisp, openGame, status } from './helpers.ts';
 
 test('a tela fica acesa só com a partida aberta', async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { locks: number };
-    w.locks = 0;
-    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { await new Promise((r) => setTimeout(r, 30)); w.locks++; const lock = { released: false, release: async () => { if (!lock.released) w.locks--; lock.released = true; } }; return lock; } } });
+    const w = window as unknown as { locks: number; asked: number; answered: number };
+    [w.locks, w.asked, w.answered] = [0, 0, 0];
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { w.asked++; await new Promise((r) => setTimeout(r, 30)); w.answered++; w.locks++; const lock = { released: false, release: async () => { if (!lock.released) w.locks--; lock.released = true; } }; return lock; } } });
   });
   const locks = expect.poll(() => page.evaluate(() => (window as unknown as { locks: number }).locks));
   await openGame(page, fresh(1));
@@ -20,8 +20,7 @@ test('a tela fica acesa só com a partida aberta', async ({ page }) => {
   await page.getByRole('button', { name: /^Continuar/ }).click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Scrapyard 0G' })).toBeVisible();
-  await page.waitForTimeout(150);
-  expect(await page.evaluate(() => (window as unknown as { locks: number }).locks)).toBe(0);
+  await expect.poll(() => page.evaluate(() => { const w = window as unknown as { locks: number; asked: number; answered: number }; return [w.asked >= 2, w.asked - w.answered, w.locks]; })).toEqual([true, 0, 0]);
 });
 
 test('fios em alto contraste: pixel nítido, só com cores da paleta', async ({ page }) => {

@@ -14,3 +14,10 @@ it('um engasgo isolado não muda o número, e lento é lento', () => {
   for (let i = 0, t = 0; i < 200; i++) m.frame((t += i === 100 ? 90 : 33.3), 20, true);
   expect(m.read()!.fps).toBeCloseTo(30, 0);
 });
+it('num aparelho muito lento bastam 2 segundos: é lá que o número mais importa', () => {
+  const m = createMeter();
+  for (let i = 0; i < 4; i++) m.frame(i * 500, 400, true);
+  expect(m.read()).toBeNull();
+  for (let i = 4; i < 7; i++) m.frame(i * 500, 400, true);
+  expect(m.read()!.fps).toBeCloseTo(2);
+});
