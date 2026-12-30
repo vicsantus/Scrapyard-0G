@@ -46,6 +46,8 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 36 | Prateleira no celular | Etapa 1: faixa mais gaveta · conta da etapa 4: cabem 2 linhas ou mais em qualquer tela | Sempre à vista, 6 colunas | Decisão de Victor |
 | 37 | Validador do save | Proposta: conferir sobreposição e alcance | Só a forma e as referências | A geometria do motor não se copia em `persistence/`; a alavanca recusa |
 | 38 | Ângulo do desenho | Figura do D2: inclinado, em 3/4 · regra de giro: 90° e encaixe nos 4 lados | Reto, de cima | Decisão de Victor: inclinada, a peça girada fica de cabeça para baixo |
+| 39 | Precisão no toque | D4: lupa flutuante de 96 a 112 px · Victor, jogando: a linha do corte é pequena demais | Ampliar a linha na tela inteira, só no corte | Decisão de Victor; a lupa mostra maior, mas o dedo continuaria com a mesma folga |
+| 40 | Som procedural | D4: osciladores ao vivo e um buffer de ruído | Trechos calculados uma vez num Worker e tocados em laço | Uma fonte por som custa menos no Android, e dá para testar em Node |
 
 ## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
 
@@ -118,6 +120,19 @@ Plano: [plano.md](../etapas/etapa5/plano.md). Prova: `npm test` e `npm run e2e`.
 | Fora da lista | Fogo e fumaça por simulação | [pixel-art.md](bancada/pixel-art.md) |
 
 **Para vigiar:** os números dos gestos são palpite, não saíram de jogo.
+
+## Fechado na etapa 6 (30/12/2026, aprovado por Victor)
+
+Plano: [plano.md](../etapas/etapa6/plano.md). Prova: `npm test` e `npm run e2e`.
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| Fora da lista | Receitas dos sons, limite de vozes, volumes, vibração, o que soa e quando | [mobile.md](tecnico/mobile.md), [sinais-atributos.md](bancada/sinais-atributos.md) |
+| Fora da lista | Corte ampliado no celular | [mobile.md](tecnico/mobile.md) |
+| Fora da lista | Guia de 15 passos e 9 lições | [desmonte.md](bancada/desmonte.md) |
+| Fora da lista | Símbolo e padrão em preto e branco dos 9 fios | [oficio.md](bancada/oficio.md) |
+
+**Para vigiar:** Victor ouviu os sons e aprovou, mas o teste às cegas dele teve só 4 tentativas (3 certas; Barulho baixo passou por Temperatura alta). Quadros por segundo no Android ainda não foram lidos.
 
 ## Lacunas (não existem em nenhuma fonte)
 

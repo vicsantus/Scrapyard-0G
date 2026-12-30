@@ -77,6 +77,9 @@ input, textarea {
   background: var(--bg);
 }
 
+input[type='range'] { grid-column: 1 / -1; height: max(48px, 3rem); margin: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); cursor: pointer; }
+.level { display: grid; grid-template-columns: 1fr auto; }
+
 h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
 h1 { font-size: 1.5rem; }
 h2 { font-size: 1.15rem; }
@@ -210,9 +213,24 @@ dd { text-align: right; }
   .inspectors, .tips { grid-area: shelf; margin-bottom: 2px; }
   .report { grid-area: status / 1 / -1 / -1; }
 }
+/* O guia. No computador, embaixo das ferramentas e à esquerda das ponteiras: embaixo delas não sobra altura em 1280 × 720 com densidade 2. No celular, por cima da parte de baixo da prateleira: a primeira linha, onde estão as peças dele, continua livre. */
+.guide { grid-area: tips; align-self: start; z-index: 1; width: 0; min-width: calc(100% - 3 * max(48px, 3rem) - 20px); margin-top: 4px; display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.35rem 0.35rem 0.6rem; border: 2px solid var(--accent); background: var(--panel); font-size: 0.875rem; line-height: 1.3; pointer-events: auto; }
+.guide p { flex: 1; min-width: 0; }
+.guide strong { color: var(--accent); }
+.guide button { flex: none; padding: 0.25rem 0.4rem; }
+.report .guide { grid-area: auto; align-self: auto; width: auto; min-width: 0; margin: 0; }
+/* O que o guia manda apertar. */
+.next { outline: 3px solid var(--accent); outline-offset: 1px; animation: next 0.8s steps(2, jump-none) infinite; }
+@keyframes next { to { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .next { animation: none; } }
+@media (orientation: portrait), (max-height: 500px) { .guide { grid-area: side; align-self: end; min-width: 100%; margin: 0 0 56px; } .guide.top { align-self: start; margin: 0; } }
+@media (max-height: 500px) { .guide { font-size: 0.8125rem; } }
+@media (orientation: portrait) { .guide { grid-area: shelf; margin-bottom: 2px; } }
+
 /* O corte ampliado: só Voltar, a linha de leitura e a costura, no resto da tela. */
-.hud.near { grid-template: 'bar status' auto 'bench bench' minmax(0, 1fr) / auto minmax(0, 1fr); justify-content: stretch; }
-.near > :not(.bar, .bench, .status), .near .bar > :not(.back) { display: none; }
+.hud.near { grid-template: 'bar status' auto 'bench bench' minmax(0, 1fr) 'guide guide' auto / auto minmax(0, 1fr); justify-content: stretch; }
+.near .guide { grid-area: guide; margin: 0 4px 4px; min-width: calc(100% - 8px); }
+.near > :not(.bar, .bench, .status, .guide), .near .bar > :not(.back) { display: none; }
 .near .bench { width: 100%; height: auto; }
 .near .status { width: auto; min-width: 0; height: auto; align-self: end; min-height: max(48px, 3rem); display: flex; align-items: center; white-space: normal; color: var(--text); }
 /* Em 360 px, o topo só cabe em versão curta. */

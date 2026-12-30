@@ -414,8 +414,9 @@ test('Segurar em vez de arrastar: liga em Opções, fica no aparelho e muda a ba
   await startGame(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Opções' }).click();
-  await page.getByRole('switch').click();
-  await expect(page.getByRole('switch')).toBeChecked();
+  const hold = page.getByRole('switch', { name: /^Segurar em vez de arrastar/ });
+  await hold.click();
+  await expect(hold).toBeChecked();
   await page.reload();
   await page.getByRole('button', { name: /^Continuar/ }).click();
   const at = await layout(page), from = at.slot(2), to = at.cell(3, 5);

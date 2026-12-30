@@ -16,7 +16,7 @@ Todo gesto tem **avanço** e **tensão**, de 0 a 100. A agulha fica vermelha em 
 | Gesto | Como | O que sobe a tensão | Erro | Com "Segurar" |
 |---|---|---|---|---|
 | Parafuso (`6`) | 2 voltas, em círculo ou na vertical (1 volta = 64 px) | acima de 2 voltas/s; sentido errado; ponteira errada | `PARAFUSO_ESPANADO`; a cabeça só sai com um corte de 0.5 bloco | gira sozinho; soltar ao terminar |
-| Corte (`8`) | seguir a costura | acima de 2 blocos/s; sair mais de 0.2 bloco da linha (0.12 com cano atrás) | `RISCO_CORTE` | anda a 1 bloco/s; soltar no fim |
+| Corte (`8`) | seguir a costura; no dedo, ela amplia antes ([mobile.md](../tecnico/mobile.md)) | acima de 2 blocos/s; sair mais de 0.2 bloco da linha (0.12 com cano atrás) | `RISCO_CORTE` | anda a 1 bloco/s; soltar no fim |
 | Fios e pinos (`9`) | tocar em cada um, na ordem | não há: a ordem errada já é o erro | `PONTA_CHAMUSCADA`; nos pinos, `RISCO_CORTE` | igual |
 | Válvula (`6`) | girar até a faixa certa (10% do curso; 6% no Cofre) e manter 0.8 s | forçar o batente | `VALVULA_EMPENADA` | a agulha sobe; soltar na faixa |
 | Núcleo (`9`) | erguer 1.5 bloco só no frio. Ciclo de 4 s: 2.2 frio, 0.4 aviso, 1.4 quente. Parado no quente não queima | mover quente; sair do trilho de 1 bloco | `MANCHA_TEMPERA` | sobe a 0.9 bloco/s; soltar no aviso |
@@ -31,6 +31,16 @@ Todo gesto tem **avanço** e **tensão**, de 0 a 100. A agulha fica vermelha em 
 - **Interrupção** do aparelho não causa erro: o fixador volta ao começo.
 - A linha de leitura explica cada erro. É assim que se aprende a regra.
 - **"Segurar em vez de arrastar"** é uma opção do aparelho (`localStorage`, `scrapyard-0g:hold`). Vale também para a solda (soltar antes de 95% sai torta) e para mover peças: toca nela, toca no destino.
+
+## Guia e lições
+
+Aprovado na etapa 6. O passo é calculado da partida e da tela, e não vai no save (`src/ui/hud/guide.ts`). No aparelho, em `scrapyard-0g:guide`, ficam a partida guiada, se já houve uma e as lições aprendidas.
+
+- **Guia:** 15 passos, da Pistola ao primeiro laudo, com Bobina e Cano, que encostados dão sempre 152 créditos e a reação R12. Trava tudo o que o passo não pede, menos o Menu e Pular. A Empunhadura fica para a pessoa fazer sozinha.
+- **O erro não acontece:** a marca, a junta ruim ou a ordem errada são recusadas, a linha de leitura explica, e o cartão diz "Voltou como estava. Tente de novo.".
+- **Lições**, uma por gesto que a Pistola não tem: inspecionar, válvula, fios alienígenas, cano atrás da costura, peça viva, fios piratas, crosta, nervos e pinos. Não travam nada. Aparece a da ferramenta na mão ou, sem ela, a primeira pendente do objeto. O erro daquele gesto é recusado até o primeiro acerto.
+- **✓** só tira a lição da frente. **Pular** no guia encerra o guia; numa lição, dispensa todas. "Rever o guia", em Opções, zera tudo.
+- "Com guia" vem ligado só no primeiro jogo novo do aparelho. As frases têm até 82 letras, para caber no menor celular, e mudam com o dedo e com "Segurar".
 
 ## Os 6 objetos
 

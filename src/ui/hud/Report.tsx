@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { ATTRS, type Peca, type VetorAtributos12D } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { writeName } from '../../i18n/names.ts';
@@ -10,7 +10,8 @@ const attributes = (v: VetorAtributos12D) => list(ATTRS.flatMap((a, i) => (Math.
 const names = (l: readonly Peca[]) => list(l.map((p) => writeName(p.nome, lang)));
 
 /** O que saiu da alavanca. `onKeep` só existe no que ficou estável: a fusão já é peça. */
-export function Report({ run, onKeep, onClose }: { run: Run; onKeep: () => void; onClose: () => void }) {
+/** `children`: o cartão do guia, no alto do laudo. */
+export function Report({ run, onKeep, onClose, children }: { run: Run; onKeep: () => void; onClose: () => void; children?: ReactNode }) {
   const box = useRef<HTMLElement>(null), { result: r, before } = run, a = r.avaliacao, w = t.report, name = writeName(r.peca.nome, lang);
   // No título, e não num botão: quem pulou os ticks com Espaço apertaria Guardar sem querer.
   useEffect(() => box.current!.focus(), []);
@@ -28,6 +29,7 @@ export function Report({ run, onKeep, onClose }: { run: Run; onKeep: () => void;
     : [[w.newPart, attributes(r.peca.atributos_base)], [w.baseValue, w.credits(number(r.peca.valor_base, 0))], [w.loose, names(r.soltas)]];
   return (
     <section ref={box} className="report" role="dialog" aria-label={w.title} tabIndex={-1}>
+      {children}
       <h2>{name}</h2>
       <p className="muted">{r.falha ? w.fusedBy(t.reactions[r.falha]) : t.status[r.status_simulacao]} · {w.ticks(r.ticks_ate_resolucao)} · {w.instability(number(r.instabilidade_final, 0))}</p>
       {a && <p className="total">{w.price}: <strong>{w.credits(number(a.preco_final_creditos))}</strong></p>}
@@ -39,7 +41,7 @@ export function Report({ run, onKeep, onClose }: { run: Run; onKeep: () => void;
         </dl>
       )}
       <div className="row actions">
-        {a && <button className="primary" onClick={onKeep}>{w.keep}</button>}
+        {a && <button className={children ? 'primary next' : 'primary'} onClick={onKeep}>{w.keep}</button>}
         <button onClick={onClose}>{a ? w.off : t.common.close}</button>
       </div>
     </section>

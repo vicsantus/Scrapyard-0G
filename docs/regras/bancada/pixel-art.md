@@ -25,7 +25,7 @@ Especificação visual das peças. O dossiê 2 escreve para Godot/Unity; aqui es
 - **Tomadas:** energia são dois pinos dourados; fluido, um cano azul largo; comum, um engate de aço. Aparecem na prateleira e no lado Montar; no chassi, não.
 - **Prateleira:** a peça de 1 bloco aparece no tamanho natural; as outras encolhem até 32 px. Criação vira sempre uma chapa de 32 px.
 - **O jogo soma ao desenho**, sem gravar nada: geada nas bordas (Temperatura de -15 para baixo, mais forte em -40 e em -75), uma marca por defeito e a cor que pulsa a partir de 40 (brasa, ciano ou carne), 2 vezes por segundo.
-- **Fogo** sai de onde o desenho está em brasa (`#ff6a3a`); sem brasa, da borda de cima.
+- **Fogo** sai de onde o desenho está em brasa (`#ff6a3a`). Peça quente (40 ou mais) e seca sem brasa solta do meio do desenho: pela borda, a chama nasceria na casa de cima.
 - Com "reduzir movimento" ligado no aparelho, o tremor vira ícone e a fumaça fica parada.
 
 ## As 6 camadas de cada peça

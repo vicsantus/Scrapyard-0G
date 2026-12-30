@@ -76,6 +76,7 @@ Medidas em px lógicos.
 - `INS` abre as 5 ferramentas de inspeção em leque, que fecha ao escolher. `(⟳)` só aparece com peça na mão ou selecionada; em pé, no lugar do `INS`.
 - Em pé, 7 botões de 48 px com folga de 2 somam 352 dos 360 px. Deitado, as 2 colunas somam 98; em 740×360 sobram 100.
 - O leque e as 3 ponteiras abrem por cima da última linha da prateleira, nunca da bancada.
+- O cartão do guia fica, no computador, embaixo das ferramentas e à esquerda das ponteiras, e, no celular, por cima da parte de baixo da prateleira, com a primeira linha livre. Com as ponteiras ou o leque abertos, sobe para o topo dela. No corte ampliado, vai para o rodapé; no laudo, para dentro dele.
 
 ## Escala nítida
 
@@ -119,7 +120,12 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 - **Pointer Events** apenas. `setPointerCapture` ao pegar; `Map<number, ActivePointer>` para vários dedos. `touch-action: none` só no `<canvas>`.
 - Alvo de 44×44 a 48×48 CSS px.
 - Peça segurada e ponta da ferramenta ficam **52 CSS px** acima do dedo (a peça sobe em 110 ms); perto do topo, deslocam de lado. Perto da borda de baixo o deslocamento encolhe até zero: com 52 px fixos, a última linha da bancada ficaria fora de alcance no Android deitado dentro do navegador.
-- **Lupa flutuante** (ainda não existe; a ponta deslocada basta para a solda) de 96 a 112 CSS px no canto oposto à mão, com 2× extra; a mira vai de âmbar a verde no alinhamento.
+- **Corte ampliado** (etapa 6; tomou o lugar da lupa flutuante do dossiê). Com o dedo, tocar ou arrastar o Cortador numa costura, ou numa cabeça espanada, amplia a linha até 3 vezes e ocupa a tela, só com Voltar e a linha de leitura.
+  - Escala: o maior número inteiro, até o triplo da normal, em que cabem a linha e o mostrador. A folga da costura vai de 6 a 10 px CSS para 19 a 26.
+  - O toque que amplia não corta. O corte começa quando o dedo pousa de novo.
+  - A ponta espera onde o corte parou e anda o mesmo que o dedo, que pode estar em qualquer lugar. Não há os 52 px, e a folga do toque não conta.
+  - Fecha ao terminar, em Voltar, no `Esc` e ao girar o aparelho. Largar no meio não fecha nem marca.
+  - No mouse e em "Segurar" não existe.
 - Girar 90°: botão ao alcance do outro polegar. Nada depende de pinça.
 
 ## Áudio
@@ -127,7 +133,13 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 - Síntese procedural com Web Audio. Um só `AudioContext`, liberado em `pointerup` ou `keydown`, com um buffer mudo de 1 sample.
 - `navigator.audioSession.type = 'ambient'` (respeita o modo silencioso); opção `'playback'` nas configurações.
 - O iOS usa o estado `'interrupted'`: verificar em `visibilitychange` e `pointerup` e chamar `resume()`.
-- Cadeia fixa: `DynamicsCompressorNode → masterGain → destination`. Até 6 a 8 vozes, com `playbackRate` variando ±6%. Um único buffer de ruído branco.
+- Cadeia fixa: `DynamicsCompressorNode → masterGain → destination`, com um volume para cada grupo: efeitos, ambiente e música.
+- **Cada som é uma receita em dados** (`src/ui/audio/voices.ts`), calculada em um trecho curto e tocada em laço ou uma vez, com `playbackRate` variando ±6%. O mesmo ruído serve a todas. O cálculo corre num Web Worker logo depois do primeiro toque: na tela, ele engasgaria o celular.
+- **8 vozes, com lugar marcado:** 3 para o gesto ou a peça em foco, 2 para os acontecimentos, 3 para o fundo. Ninguém rouba a vez de ninguém.
+- **O que soa:** a criação ligada; senão o gesto; senão a peça em foco (sob o mouse, na mão, inspecionada ou tocada nos últimos 5 s). A peça toca os seus atributos mais fortes, no máximo 3.
+- **Volumes de fábrica:** efeitos 80, ambiente 50, música 40, de 0 a 100. O ganho é o quadrado do controle, porque o ouvido não é linear.
+- **Vibração:** começa desligada; fraca ou forte é a duração do pulso. Só aparece em aparelho de toque: o Chrome do computador diz que vibra, e não vibra.
+- Aprovado por Victor em 30/12/2026, ouvindo `sons.html` (só no `npm run dev`).
 
 ## Armadilhas do celular
 
@@ -139,7 +151,7 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 | Zoom no toque duplo, seleção, menu de contexto | `touch-action: manipulation` nos botões; `user-select: none`; `-webkit-touch-callout: none` |
 | Zoom ao focar campo | `font-size: 16px` em todo `<input>` |
 | Teclado empurra a tela | `interactive-widget=resizes-content` e, no iOS, ouvir `visualViewport` e `scrollTo(0, 0)` ao fechar |
-| Tela apaga no meio do trabalho | `navigator.wakeLock?.request('screen')`; em app instalado, iOS 18.4+ |
+| Tela apaga no meio do trabalho | `navigator.wakeLock?.request('screen')`, só com a partida aberta e à vista (`keepAwake`); em app instalado, iOS 18.4+ |
 | Zoom bloqueado | não usar `user-scalable=no` nem `maximum-scale=1` |
 
 Código pronto (HTML, CSS e `iosLifecycle.ts`): [e3-checklist-mobile.md](../../pesquisa/4-arquitetura/e3-checklist-mobile.md).

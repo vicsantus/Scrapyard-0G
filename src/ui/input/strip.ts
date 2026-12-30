@@ -70,7 +70,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
     if (key !== owner) [owner, works, masks, grip] = [key, new Map(), new Map(), null];
     if (grip?.near && host.zoom() !== grip.target.id) grip = null; // fechou no meio do gesto
   }
-  const left = (s: GameState) => (s.salvage ? OBJECTS[s.salvage.object].fixadores.filter((f) => !s.salvage!.loose.includes(f.id) && !s.salvage!.out.includes(partOf(f.id))) : []);
+  const left = (s: GameState) => (s.salvage ? OBJECTS[s.salvage.object].fixadores.filter((f) => host.open(f.id) && !s.salvage!.loose.includes(f.id) && !s.salvage!.out.includes(partOf(f.id))) : []);
   const isStripped = (s: GameState, f: Fixador) => s.salvage!.stripped.includes(f.id);
   const toolFor = (s: GameState, f: Fixador): Tool => (isStripped(s, f) ? 'cutter' : TOOL[f.kind]);
   /** A linha por onde o cortador passa. */
@@ -284,7 +284,8 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
       // Na última linha, a ponta está na bancada, e o dedo, embaixo dela.
       if (a.type === 'grab' && s.salvage && (inBench(a) || (host.tool() !== 'hand' && host.tool() !== 'polish' && inBench(tipPoint(a, a.touch, host.view()))))) {
         const tool = host.tool(), raw = inBlocks(a), tip = inBlocks(tipPoint(a, a.touch, host.view())), part = tool === 'hand' ? partHere(s, raw) : undefined;
-        if (part && free(s, part)) { host.select(null); return set({ target: { kind: 'treasure', id: part, at: raw }, part, touch: a.touch, p: { x: a.x, y: a.y }, start: raw, since: a.time, at: 0, inside: new Set(), last: new Map(), auto: false }); }
+        if (part && free(s, part) && !host.open(part)) return;
+        if (part && free(s, part)) { host.select(null); host.play('pick'); return set({ target: { kind: 'treasure', id: part, at: raw }, part, touch: a.touch, p: { x: a.x, y: a.y }, start: raw, since: a.time, at: 0, inside: new Set(), last: new Map(), auto: false }); }
         const q = tool === 'hand' || tool === 'polish' ? raw : tip, target = targetAt(s, q, a.touch);
         if (target && target.kind !== 'wire' && target.kind !== 'pin') return host.steady() ? undefined : begin(target, a, false);
         if (part) return host.say(heldBy(s, part));

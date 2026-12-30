@@ -5,10 +5,14 @@ import { type Lang, storeLang, t } from '../../i18n/index.ts';
 import { deleteGame, type GameInfo, listGames, loadGame, saveGame } from '../../persistence/idb/atomicStore.ts';
 import { seal, type SaveError, SaveFailure } from '../../persistence/migrations/registry.ts';
 import { markBackup, requestPersistence } from '../../persistence/storage/quotaGuard.ts';
+import { diffCues } from '../audio/cues.ts';
+import { sound } from '../audio/sound.ts';
 import type { Scale } from '../canvas/viewportScaler.ts';
 import { Backup, download } from './Backup.tsx';
 import { Bench } from './Bench.tsx';
+import { keepAwake } from '../pwa/mobileGuards.ts';
 import { type Ask, Confirm } from './Confirm.tsx';
+import { BLANK, type Memory, readMemory, writeMemory } from './guide.ts';
 import { Load } from './Load.tsx';
 import { Menu } from './Menu.tsx';
 import { NewGame } from './NewGame.tsx';
@@ -31,6 +35,9 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
   const [unsaved, setUnsaved] = useState<SaveError | null>(null);
   const [apply, setApply] = useState<(() => void) | null>(null);
   const [updating, setUpdating] = useState(false);
+  /** O guia e as lições. São do aparelho, e não da partida. */
+  const [memory, setMemory] = useState(readMemory);
+  const remember = (f: (m: Memory) => Memory) => setMemory((m) => { const next = f(m); writeMemory(next); return next; });
   // O que está na mão agora. Em ref porque a gravação corre fora da renderização.
   const live = useRef<GameState | null>(null), dirty = useRef(false), saving = useRef(Promise.resolve(true));
 
@@ -60,6 +67,7 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
   };
   const change = (g: GameState) => {
     if (g === live.current) return;
+    sound.cue(diffCues(live.current, g));
     live.current = g;
     dirty.current = true;
     setGame(g);
@@ -79,10 +87,12 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
     go('game');
     if (loaded.recovered) setNotice(t.notice.recovered);
   };
-  const start = async (name: string) => {
+  const start = async (name: string, guided: boolean) => {
     void requestPersistence();
     if (!(await flush())) return;
-    change(newGame(randomHex(), name, crypto.getRandomValues(new Uint32Array(1))[0]));
+    const id = randomHex();
+    change(newGame(id, name, crypto.getRandomValues(new Uint32Array(1))[0]));
+    remember((m) => ({ ...m, game: guided ? id : null, seen: true }));
     go('game');
   };
   const drop = async (id: string) => {
@@ -113,6 +123,8 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
     else setUpdating(false);
   };
 
+  useEffect(() => sound.start(), []);
+  useEffect(() => (screen === 'game' ? keepAwake() : undefined), [screen]);
   useEffect(() => {
     void refresh();
     void update.then((fn) => setApply(() => fn));
@@ -136,7 +148,9 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
   const last = game ? { id: game.id, name: game.name, savedAt: 0 } : games.find((g) => !g.problem);
   return (
     <>
-      <Bench game={game} active={screen === 'game'} onChange={(f) => live.current && change(f(live.current))} onMenu={() => go('menu')} onScale={setScale} />
+      <Bench game={game} active={screen === 'game'} onChange={(f) => live.current && change(f(live.current))} onMenu={() => go('menu')} onScale={setScale}
+        guided={!!game && memory.game === game.id} learned={memory.learned} onGuideEnd={() => remember((m) => ({ ...m, game: null }))}
+        onLearn={(l) => l.some((x) => !memory.learned.includes(x)) && remember((m) => ({ ...m, learned: [...new Set([...m.learned, ...l])] }))} />
       {screen !== 'game' && (
         <main className="screen">
           <div className="page">
@@ -147,9 +161,9 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
               </header>
             )}
             {screen === 'menu' && <Menu last={last} onResume={() => void open(last!.id).catch(fail)} onScreen={go} />}
-            {screen === 'new' && <NewGame taken={games.map((g) => g.name)} onStart={(name) => void start(name)} />}
+            {screen === 'new' && <NewGame taken={games.map((g) => g.name)} guide={!memory.seen} onStart={(name, guided) => void start(name, guided)} />}
             {screen === 'load' && <Load games={games} onOpen={(id) => void open(id).catch(fail)} onDelete={(id) => void drop(id).catch(fail)} onAsk={setAsk} />}
-            {screen === 'options' && <Options scale={scale} onLang={(l) => void changeLang(l)} />}
+            {screen === 'options' && <Options scale={scale} onLang={(l) => void changeLang(l)} onReview={memory.seen || memory.learned.length ? () => remember(() => BLANK) : null} />}
             {screen === 'backup' && <Backup games={games} onExport={exportGame} onImport={importGame} onAsk={setAsk} onError={fail} />}
           </div>
         </main>

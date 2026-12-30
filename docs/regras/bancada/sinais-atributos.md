@@ -19,6 +19,10 @@ As faixas seguem os limiares do motor (15/40/75, [atributos](../motor/atributos-
 | Fedor (0 a 100) | 1–2 pixels verde-oliva ondulando rente à superfície ocasionalmente; chiado químico úmido muito baixo. | Fios sinuosos de névoa verde-amarelada subindo devagar + 1 mosca espacial de 1 px orbitando; zumbido leve de inseto/fermentação. | Nuvem espessa em dithering verde-pântano + 3–4 moscas erráticas + reação facial imediata de nojo do cliente no balcão; zumbido ácido/bolhas estourando. | Lupa (tira reagente química na moldura) muda de cor/padrão de listra e exibe índice olfativo exato 0–100. |
 | Vivo (0 a 100) | Leve contração orgânica de 1 px a cada 4–5 segundos (estado dormente); batimento abafado quase inaudível. | Respiração rítmica contínua, veias em color cycling lento e reação suave ao cursor (vira ou contrai); respiração úmida e pulsação audível. | Movimento ativo (tentáculos/esfíncteres abrindo, piscar de olho/órgão, reage ao afago ou belisca ferramentas bruscas); gorjeio, batimento forte e ronronar orgânico. | Estetoscópio (mede vitalidade exata 0–100, frequência cardíaca em curva visual e estado emocional: Calmo / Agitado / Dormente). |
 
+## Como soa no jogo
+
+As 44 receitas de `src/ui/audio/voices.ts` seguem a coluna de som da tabela: 15 polos (Temperatura, Energia e Gravidade têm dois) em 3 faixas, e só o Brilho baixo é mudo. A faixa muda o ritmo e o timbre, e não só o volume. Tudo é audível acima de 300 Hz, porque o alto-falante do celular quase não toca abaixo disso. Só a peça em foco soa ([mobile.md](../tecnico/mobile.md)).
+
 ## O que cada ferramenta mede
 
 | Ferramenta | Valores exatos |

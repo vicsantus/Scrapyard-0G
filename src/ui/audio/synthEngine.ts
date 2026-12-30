@@ -1,5 +1,5 @@
 // Quem toca: recebe a lista do que deve soar agora e cuida de entrar, sair e não passar do limite. Aceita qualquer BaseAudioContext: o teste ouve sem alto-falante. Regra: docs/regras/tecnico/mobile.md
-import { blank, level, paint, RATE, type Sounding, type Voice } from './voices.ts';
+import { RATE, render, type Sounding, type Voice } from './voices.ts';
 
 export type Bus = 'effects' | 'ambience' | 'music';
 /** Lugares reservados, 8 no total: ninguém rouba a vez de ninguém, e o fundo não some quando a chave estala. `held`: o gesto, ou a peça em foco. */
@@ -8,11 +8,12 @@ export const MOST = ROOM.held + ROOM.shots + ROOM.back;
 /** Entrada e saída suaves, em segundos; e o quanto cada toque foge do tom, para dois iguais não soarem iguais. */
 const IN = 0.04, OUT = 0.09, STRAY = 0.06;
 
-interface Playing { source: AudioBufferSourceNode; gain: GainNode }
+interface Playing { source: AudioBufferSourceNode; gain: GainNode; level: number; rate: number }
 /** `gain` de 0 a 1; `rate`: 1 é o tom da receita, e 2 uma oitava acima. */
 export interface Held extends Sounding { gain?: number; rate?: number }
 
-export function createEngine(ctx: BaseAudioContext) {
+/** `prepare`: quem calcula os sons pedidos antes da hora. No jogo é o Worker, para a tela não engasgar. */
+export function createEngine(ctx: BaseAudioContext, prepare: (voice: Voice) => Promise<Float32Array> = async (v) => render(v)) {
   const squeeze = ctx.createDynamicsCompressor(), master = ctx.createGain(), buffers = new Map<Voice, AudioBuffer>(), held = new Map<string, Playing>(), shots: Playing[] = [], back = new Map<string, Playing>();
   squeeze.connect(master).connect(ctx.destination);
   const buses = Object.fromEntries((['effects', 'ambience', 'music'] as const).map((b) => { const g = ctx.createGain(); g.connect(squeeze); return [b, g]; })) as Record<Bus, GainNode>;
@@ -25,32 +26,12 @@ export function createEngine(ctx: BaseAudioContext) {
   echo.connect(dull).connect(again).connect(echo);
   again.connect(squeeze);
 
-  /** Calculando agora: o trecho, e quantas camadas já tem. */
-  const drafts = new Map<Voice, { out: Float32Array; done: number }>(), queue: Voice[] = [];
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  /** Mais uma camada. Um som inteiro de uma vez faria a tela engasgar no celular. */
-  function advance(voice: Voice) {
-    if (buffers.has(voice)) return;
-    let d = drafts.get(voice);
-    if (!d) drafts.set(voice, (d = { out: blank(voice), done: 0 }));
-    paint(d.out, voice, d.done++);
-    if (d.done < voice.layers.length) return;
-    const b = ctx.createBuffer(1, d.out.length, voice.rate ?? RATE);
-    b.copyToChannel(level(d.out, voice) as Float32Array<ArrayBuffer>, 0);
-    drafts.delete(voice);
-    buffers.set(voice, b);
-  }
-  /** Calculado uma vez e guardado. Se ninguém preparou, calcula já. */
-  function bufferOf(voice: Voice): AudioBuffer {
-    while (!buffers.has(voice)) advance(voice);
-    return buffers.get(voice)!;
-  }
-  function work() {
-    timer = undefined;
-    while (queue.length && buffers.has(queue[0])) queue.shift();
-    if (!queue.length) return;
-    advance(queue[0]);
-    timer = setTimeout(work, 12);
+  const store = (voice: Voice, x: Float32Array) => { const b = ctx.createBuffer(1, x.length, voice.rate ?? RATE); b.copyToChannel(x as Float32Array<ArrayBuffer>, 0); buffers.set(voice, b); return b; };
+  /** Calculado uma vez e guardado. Se ainda não chegou de `prepare`, calcula já. */
+  const bufferOf = (voice: Voice) => buffers.get(voice) ?? store(voice, render(voice));
+  const asked = new Set<Voice>();
+  function warm(voices: readonly Voice[]) {
+    for (const v of voices) if (!asked.has(v)) { asked.add(v); void prepare(v).then((x) => { if (!buffers.has(v)) store(v, x); }).catch(() => asked.delete(v)); }
   }
   function play(voice: Voice, out: AudioNode, level: number, rate: number, onEnd?: () => void): Playing {
     const source = ctx.createBufferSource(), gain = ctx.createGain();
@@ -62,7 +43,7 @@ export function createEngine(ctx: BaseAudioContext) {
     source.connect(gain).connect(out);
     source.onended = () => { gain.disconnect(); onEnd?.(); };
     source.start();
-    return { source, gain };
+    return { source, gain, level, rate };
   }
   function fade({ source, gain }: Playing, time = OUT) {
     gain.gain.setTargetAtTime(0, ctx.currentTime, time);
@@ -77,8 +58,9 @@ export function createEngine(ctx: BaseAudioContext) {
       for (const { key, voice, gain = 1, rate = 1 } of want) {
         const p = held.get(key);
         if (!p) { held.set(key, play(voice, buses.effects, gain, rate)); continue; }
-        p.gain.gain.setTargetAtTime(gain, ctx.currentTime, IN);
-        p.source.playbackRate.setTargetAtTime(rate, ctx.currentTime, IN);
+        // A bancada chama isto a cada quadro: só agenda quando muda de fato.
+        if (Math.abs(gain - p.level) > 0.02) p.gain.gain.setTargetAtTime((p.level = gain), ctx.currentTime, IN);
+        if (Math.abs(rate - p.rate) > 0.01) p.source.playbackRate.setTargetAtTime((p.rate = rate), ctx.currentTime, IN);
       }
     },
     /** Toca uma vez. O terceiro ao mesmo tempo cala o mais velho. `stray`: de 0 a 1, o acaso que muda um pouco o tom. */
@@ -103,10 +85,10 @@ export function createEngine(ctx: BaseAudioContext) {
     },
     /** Quantas vozes soam, fora as que já estão sumindo. */
     voices: () => held.size + shots.length + back.size,
-    /** Prepara aos poucos, uma camada de cada vez, na ordem pedida. */
-    warm(voices: readonly Voice[]) { queue.push(...voices.filter((v) => !queue.includes(v))); timer ??= setTimeout(work, 0); },
-    /** Já dá para tocar sem esperar? Se não, entra na frente da fila. */
-    ready(voice: Voice): boolean { if (buffers.has(voice)) return true; if (queue[0] !== voice) queue.unshift(voice); timer ??= setTimeout(work, 0); return false; },
+    /** Pede os sons antes de precisar, na ordem. */
+    warm,
+    /** Já dá para tocar sem esperar? Se não, fica pedido. */
+    ready(voice: Voice): boolean { warm([voice]); return buffers.has(voice); },
   };
 }
 export type Engine = ReturnType<typeof createEngine>;

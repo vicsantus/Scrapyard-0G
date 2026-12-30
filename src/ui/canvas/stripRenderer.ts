@@ -1,21 +1,16 @@
 // O lado Desmontar: chassi, peças, fixadores e pistas. Só fillRect em pixel inteiro, como em workbenchRenderer.ts.
-import { type Fixador, OBJECTS, partOf, type Spot, type WireLook } from '../../engine/content/objects.ts';
+import { type Fixador, OBJECTS, partOf, type Spot } from '../../engine/content/objects.ts';
 import { inside, pirateLook, spotOf, trigger } from '../../engine/sim/salvage.ts';
 import { heat, WORK } from '../../engine/sim/work.ts';
 import { BENCH, type GameState, type PartId, partsOf } from '../../engine/types/schema.ts';
 import { grain, lookOf } from './looks.ts';
-import { type Color, PALETTE } from './palette.ts';
+import { PALETTE } from './palette.ts';
 import { type Sprite, toCanvas } from './sprites.ts';
 import { shake } from './effects.ts';
 import { chewedOf, headOf, pinOf, STEPS, wheelOf } from './fixings.ts';
+import { GLYPHS, WIRES } from './wires.ts';
 import { BLOCK, bresenham, type Pen, type Point, type Scene } from './workbenchRenderer.ts';
 
-/** Cor e listra de cada fio: a listra diz o mesmo que a cor. `beat`: a cada quantos pixels ela se repete. */
-const WIRES: Record<WireLook, { color: Color; stripe: Color; beat: number; on: number }> = {
-  red: { color: PALETTE.pin, stripe: PALETTE.pin, beat: 1, on: 0 }, blue: { color: PALETTE.tape, stripe: PALETTE.white, beat: 6, on: 2 }, earth: { color: PALETTE.ink, stripe: PALETTE.energy, beat: 8, on: 4 },
-  cyan: { color: PALETTE.fluid, stripe: PALETTE.fluid, beat: 1, on: 0 }, violet: { color: PALETTE.fused, stripe: PALETTE.white, beat: 5, on: 1 }, amber: { color: PALETTE.gold, stripe: PALETTE.crooked, beat: 8, on: 4 },
-  vein: { color: PALETTE.pirata, stripe: PALETTE.pirata, beat: 1, on: 0 }, fiber: { color: PALETTE.organica, stripe: PALETTE.baked, beat: 6, on: 2 }, nerve: { color: PALETTE.target, stripe: PALETTE.white, beat: 4, on: 2 },
-};
 /** Código que a IA presa pisca: curto, curto, longo. Não é ao acaso, e é essa a pista. */
 const CODE = [1, 0, 1, 0, 1, 1, 1, 0, 0, 0];
 const CRUST = 4;
@@ -68,17 +63,18 @@ export function drawStrip(pen: Pen, game: GameState, scene: Scene) {
 
   /** Um fio: sai da peça, faz uma curva e termina no ponto onde se corta. */
   function wire(f: Fixador & { kind: 'wire' }) {
-    const look = WIRES[f.role === 'pirate' ? pirateLook(game, f.id) : f.look], b = spotOf(game, partOf(f.id)), end = px(f.at), from = px({ x: Math.max(b.x + 0.2, Math.min(b.x + b.w - 0.2, f.at.x)), y: Math.max(b.y + 0.2, Math.min(b.y + b.h - 0.2, f.at.y)) });
+    const name = f.role === 'pirate' ? pirateLook(game, f.id) : f.look, look = WIRES[scene.contrast ? 'contrast' : 'color'][name], b = spotOf(game, partOf(f.id)), end = px(f.at), from = px({ x: Math.max(b.x + 0.2, Math.min(b.x + b.w - 0.2, f.at.x)), y: Math.max(b.y + 0.2, Math.min(b.y + b.h - 0.2, f.at.y)) });
     const bend = { x: end.x, y: from.y }, path = [...bresenham(from, bend), ...bresenham(bend, end).slice(1)];
     // O gatilho pirata passa por baixo da válvula: é o trajeto que o entrega, não a cor.
     if (f.role === 'pirate' && f.id === trigger(game)) { const hidden = bresenham(end, px({ x: 6.6, y: 4 })); dots(hidden, PALETTE.ink, 4); dots(hidden, PALETTE.plain, 2, (i) => i % 6 < 4); }
-    dots(path, PALETTE.ink, 5);
+    dots(path, look.rim, 5);
     dots(path, look.color, 3);
     dots(path, look.stripe, 3, (i) => i % look.beat < look.on);
     if (f.look === 'nerve' && blink(160)) dots(path, PALETTE.white, 1, (i) => (i + Math.floor(time / 60)) % 9 < 2);
-    fill(PALETTE.ink, end.x - 5, end.y - 5, 10, 10);
-    fill(PALETTE.plain, end.x - 4, end.y - 4, 8, 8);
-    fill(look.color, end.x - 2, end.y - 2, 4, 4);
+    // O terminal, com o símbolo do fio.
+    fill(PALETTE.ink, end.x - 6, end.y - 6, 12, 12);
+    fill(scene.contrast ? PALETTE.white : PALETTE.plain, end.x - 5, end.y - 5, 10, 10);
+    GLYPHS[name].split('|').forEach((row, y) => [...row].forEach((c, x) => c === '#' && fill(PALETTE.ink, end.x - 3 + x, end.y - 3 + y, 1, 1)));
   }
   /** Um desenho redondo com o meio em `c`. */
   const centered = (key: string, c: Point, make: () => Sprite, r: number) => image(key, Math.round(c.x) - r - 1, Math.round(c.y) - r - 1, () => toCanvas(make()));
@@ -116,7 +112,7 @@ export function drawStrip(pen: Pen, game: GameState, scene: Scene) {
   }
   for (const id of strip.open) {
     const f = fixadores.find((x) => x.id === id)!, c = px(f.at);
-    if (f.kind !== 'crust' && blink(400)) for (const [dx, dy] of [[-10, -10], [8, -10], [-10, 8], [8, 8]]) fill(PALETTE.target, c.x + dx, c.y + dy, 2, 2);
+    if (f.kind !== 'crust' && blink(400)) for (const [dx, dy] of [[-10, -10], [8, -10], [-10, 8], [8, 8]]) scene.hint ? fill(PALETTE.gold, c.x + dx - 1, c.y + dy - 1, 4, 4) : fill(PALETTE.target, c.x + dx, c.y + dy, 2, 2);
   }
 
   const { active } = strip;

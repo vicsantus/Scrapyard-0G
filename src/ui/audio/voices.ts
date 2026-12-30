@@ -37,10 +37,8 @@ function sift(x: Float32Array, kind: string, hz: number, q: number, rate: number
 }
 const SHAPE: Record<string, (turn: number) => number> = { sine: (p) => Math.sin(2 * Math.PI * p), triangle: (p) => 1 - 4 * Math.abs(p - 0.5), square: (p) => (p < 0.5 ? 0.7 : -0.7), saw: (p) => 2 * p - 1 };
 
-/** O trecho ainda vazio, para `paint` encher uma camada de cada vez. */
-export const blank = ({ seconds, rate = RATE }: Voice) => new Float32Array(Math.round(seconds * rate));
 /** Soma uma camada. No laço, tudo cabe um número inteiro de vezes, e a batida que passa do fim continua no começo. */
-export function paint(out: Float32Array, { seconds, layers, once, rate = RATE }: Voice, index: number) {
+function paint(out: Float32Array, { seconds, layers, once, rate = RATE }: Voice, index: number) {
   const l = layers[index], n = out.length, whole = (hz: number) => (once ? hz : Math.max(1, Math.round(hz * seconds)) / seconds), TAU = 2 * Math.PI;
   const noise = NOISE.includes(l.wave) ? sift(white(n, 7919 * (index + 1)), l.wave, l.hz, l.q ?? 0.8, rate) : null, shape = SHAPE[l.wave];
   const [beatHz, beat] = l.beat ?? [0, 0], [bendHz, bend] = l.bend ?? [0, 0], bt = l.every ? beatHz : whole(beatHz || 1), bd = l.every ? bendHz : whole(bendHz || 1);
@@ -73,19 +71,15 @@ export function paint(out: Float32Array, { seconds, layers, once, rate = RATE }:
     }
   }
 }
-/** Acerta a força: a média manda, e o pico só segura para não estourar. */
-export function level(out: Float32Array, { loud, once }: Voice): Float32Array {
+/** Calcula o trecho. A força média manda, e o pico só segura para não estourar. */
+export function render(voice: Voice): Float32Array {
+  const { seconds, loud, layers, once, rate = RATE } = voice, out = new Float32Array(Math.round(seconds * rate)), n = out.length;
+  layers.forEach((_, i) => paint(out, voice, i));
   let sum = 0, top = 1e-9;
   for (const v of out) { sum += v * v; top = Math.max(top, Math.abs(v)); }
-  const n = out.length, k = Math.min(loud / Math.sqrt(sum / n), 0.85 / top);
+  const k = Math.min(loud / Math.sqrt(sum / n), 0.85 / top);
   for (let i = 0; i < n; i++) out[i] *= once && n - 1 - i < 200 ? (k * (n - 1 - i)) / 200 : k;
   return out;
-}
-/** O trecho inteiro de uma vez. */
-export function render(voice: Voice): Float32Array {
-  const out = blank(voice);
-  voice.layers.forEach((_, i) => paint(out, voice, i));
-  return level(out, voice);
 }
 
 const loop = (seconds: number, loud: number, ...layers: Layer[]): Voice => ({ seconds, loud, layers });

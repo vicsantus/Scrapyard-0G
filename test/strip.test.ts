@@ -21,7 +21,7 @@ beforeEach(() => {
   const host: Host = {
     side: () => 'strip', tip: () => tip, steady: () => steady, game: () => game, view: () => (zoom ? near : view), tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id),
     setTool: (x) => void (tool = x), scroll: () => {}, pan: () => {}, menu: () => {}, say: (text) => void (said = text), holding: () => {},
-    zoom: () => zoom, setZoom: (id) => void (zoom = id),
+    zoom: () => zoom, setZoom: (id) => void (zoom = id), play: () => {}, open: () => true,
   };
   strip = createStrip(host, createHands(host));
 });

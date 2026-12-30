@@ -62,6 +62,12 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 29/12/2026 | A arte entra na etapa 5, vista reta de cima. Som continua na 6 |
 | 29/12/2026 | A arte é desenhada com a skill [pixels-for-ai](https://github.com/vicsantus/pixels-for-ai), sem assinar o PixelLab. As 4 peças da Pistola, do teste grátis, ficam |
 | 29/12/2026 | Criação guardada aparece feita das peças dela, em miniatura |
+| 30/12/2026 | Montar e ligar é divertido: o projeto segue. Mais objetos (uns 30) ficam para depois do protótipo |
+| 30/12/2026 | Só a peça em foco soa. Música gerada por código, calma, com volume próprio |
+| 30/12/2026 | **Guia passo a passo**, que trava o resto e desfaz o erro; depois, uma lição na primeira vez de cada gesto |
+| 30/12/2026 | No celular, o corte amplia a linha antes. Só o Cortador |
+| 30/12/2026 | A vibração começa desligada, e o som, ligado |
+| 30/12/2026 | A etapa 6 fecha com iPhone, Safari e Edge reais pendentes |
 
 ## Primeiro protótipo (só a bancada)
 

@@ -5,7 +5,7 @@ import { inside, spotOf } from '../../engine/sim/salvage.ts';
 import { benchSockets, type Seam, seamOf } from '../../engine/sim/weld.ts';
 import { assembly, position } from '../../engine/sim/worldState.ts';
 import { WORK } from '../../engine/sim/work.ts';
-import { AT, BENCH, type GameState, type Peca, type Placed, type TipoAcabamento, type Turns } from '../../engine/types/schema.ts';
+import { AT, BENCH, type GameState, type PartId, type Peca, type Placed, type TipoAcabamento, type Turns } from '../../engine/types/schema.ts';
 import type { StripScene } from '../input/strip.ts';
 import type { Side } from '../input/pointerController.ts';
 import { type Body, shake, specks } from './effects.ts';
@@ -64,7 +64,7 @@ export function bresenham(a: Point, b: Point): Point[] {
   }
   return out;
 }
-/** Um fio que cai no meio. Curva fixa: o balanço é da etapa 6. */
+/** Um fio que cai no meio. Curva fixa: não balança. */
 export function hanging(a: Point, b: Point): Point[] {
   const at = (i: number) => ({ x: a.x + ((b.x - a.x) * i) / 8, y: a.y + ((b.y - a.y) * i) / 8 + (i * (8 - i)) / 2 });
   return Array.from({ length: 8 }, (_, i) => bresenham(at(i), at(i + 1)).slice(i ? 1 : 0)).flat();
@@ -89,6 +89,10 @@ export interface Scene {
   air: CanvasImageSource | null;
   /** A pessoa pediu menos movimento: nada treme nem corre. */
   still: boolean;
+  /** O que o guia pede agora: peças para mover, e casas onde pôr. */
+  hint: { ids: readonly string[]; cells: readonly Point[] } | null;
+  /** Fios em preto e branco. */
+  contrast: boolean;
   top: number;
   selected: string | null;
   hand: Hand | null;
@@ -234,6 +238,15 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scale, view: View, s
     if (o.peca.id === scene.selected) frame(PALETTE.select, x, y, shelf.slot, shelf.slot, 2);
   }
 
+  // O que o guia aponta pisca; com menos movimento, fica aceso.
+  if (scene.hint && (scene.still || Math.floor(scene.time / 400) % 2 === 0)) {
+    for (const c of scene.hint.cells.map(px)) frame(PALETTE.gold, c.x, c.y, BLOCK, BLOCK, 2);
+    for (const id of scene.hint.ids) {
+      const o = game.stock.find((x) => x.peca.id === id), row = o ? Math.floor(o.slot / SHELF_COLS) - top : 0;
+      if (o && row >= 0 && row < shelf.rows) { const c = slotCorner(view, top, o.slot); frame(PALETTE.gold, c.x, c.y, shelf.slot, shelf.slot, 2); }
+      if (!o && !scene.strip.carried) { const b = spotOf(game, id as PartId), c = px(b); frame(PALETTE.gold, c.x, c.y, b.w * BLOCK, b.h * BLOCK, 2); }
+    }
+  }
   // O que está na mão passa por cima de tudo, prateleira inclusive.
   const { carried } = scene.strip;
   if (carried) { const b = spotOf(game, carried.part); part(inside(game, carried.part), 0, Math.round(carried.at.x - b.w * 16), Math.round(carried.at.y - b.h * 16)); }

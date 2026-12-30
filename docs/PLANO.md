@@ -11,7 +11,7 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 | 3 | Motor, sem tela (**feita em 28/12/2026**) | 1, 2 | montar por texto no terminal e receber nome, reações e preço |
 | 4 | Bancada (**feita em 30/12/2026**) | 3 | montar, soldar e ligar com mouse ou dedo |
 | 5 | Desmonte e arte (**feita em 30/12/2026**) | 4 | tirar as 24 peças dos 6 objetos à mão, com o desenho definitivo |
-| 6 | Som e acabamento | 5 | mostrar para alguém jogar sem explicação |
+| 6 | Som e acabamento (**código pronto em 30/12/2026**) | 5 | mostrar para alguém jogar sem explicação |
 
 As etapas 1 e 2 não dependem uma da outra e podem andar juntas.
 
@@ -168,7 +168,12 @@ De onde as peças vêm. A prateleira passa a começar vazia.
 
 Põe o som, ensina quem nunca jogou e testa em aparelho real. A arte passou para a etapa 5.
 
-**Em andamento.** Plano aprovado: [plano.md](etapas/etapa6/plano.md). Mudou em relação ao texto abaixo: começa pelo que incomodou Victor ao jogar; os primeiros minutos viram um guia passo a passo; iPhone, Safari e Edge reais ficam como pendência, porque não há aparelho.
+**Código pronto em 30/12/2026.** Plano aprovado: [plano.md](etapas/etapa6/plano.md). Mudou em relação ao texto abaixo: começa pelo que incomodou Victor ao jogar; os primeiros minutos viram um guia passo a passo; iPhone, Safari e Edge reais ficam como pendência, porque não há aparelho.
+
+**Falta conferir:**
+- Android: quadros por segundo em Opções, com o backup [doze-pecas.json](etapas/etapa6/doze-pecas.json) ligado; som, vibração e tela acesa; e a lista de armadilhas.
+- Alguém que nunca viu o jogo.
+- Quando houver aparelho: iPhone (aba e instalado), Safari e Edge.
 
 **Ler:** [pixel-art.md](regras/bancada/pixel-art.md), [sinais-atributos.md](regras/bancada/sinais-atributos.md), [mobile.md](regras/tecnico/mobile.md). Referência visual: [5 escolas](pesquisa/figuras/doc2-cinco-escolas.png) e [6 camadas](pesquisa/figuras/doc2-seis-camadas-da-peca.png).
 

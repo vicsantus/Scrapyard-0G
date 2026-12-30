@@ -74,8 +74,10 @@ test('inspeção: número exato, tesouro confirmado antes de abrir, e a réplica
 test('partida nova: abre na Pistola, com a prateleira vazia e os outros objetos fechados', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
+  await page.getByRole('switch', { name: 'Com guia: sim' }).click();
   await page.getByRole('button', { name: 'Começar' }).click();
   await expect(page.getByRole('button', { name: 'Ligar' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Guia' })).toBeHidden();
   const { x, y } = (await layout(page)).bench(3.5, 1.5);
   await page.mouse.click(x, y);
   await expect(page.getByRole('region', { name: t.parts['peca.02'] })).toContainText('1 parafuso, núcleo no encaixe');

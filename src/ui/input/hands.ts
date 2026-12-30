@@ -36,6 +36,10 @@ export interface Host {
   /** A linha de corte ampliada na tela, no dedo. */
   zoom(): FixadorId | null;
   setZoom(id: FixadorId | null): void;
+  /** O guia deixa mexer neste fixador ou nesta peça? */
+  open(id: string): boolean;
+  /** O que não muda a partida e mesmo assim faz som. */
+  play(cue: 'pick' | 'turn'): void;
 }
 
 /** `since`: quando pegou; no maçarico, a hora do último aviso do ponteiro. */
@@ -144,6 +148,7 @@ export function createHands(host: Host) {
   function rotate() {
     if (grip?.kind === 'part') {
       const { h } = box(g(), grip.hand);
+      host.play('turn');
       return void ([grip.hand, grip.grip] = [spin(g(), grip.hand), { x: h * BLOCK - grip.grip.y, y: grip.grip.x }]);
     }
     const id = host.selected();
@@ -215,10 +220,12 @@ export function createHands(host: Host) {
           if (tool !== 'hand') return;
           const id = pieceAt(a);
           if (!id) return void (grip = { ...base, kind: 'pan' });
+          if (!host.open(id)) return;
           const hand = take(g(), id);
           if (!hand) return host.say(t.game.pinned(nameOf(g(), id)));
           const all = box(g(), hand), { bench } = host.view(), loose = !g().bench.some((b) => b.id === id);
           host.select(null);
+          host.play('pick');
           return set({ ...base, kind: 'part', hand, grip: loose ? { x: all.w * 16, y: all.h * 16 } : { x: a.x - bench.x - all.x * BLOCK, y: a.y - bench.y - all.y * BLOCK } });
         }
         case 'move':

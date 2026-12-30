@@ -6,6 +6,11 @@ import { keep, loose, position, switchOn } from '../../engine/sim/worldState.ts'
 import { type FixadorId, type GameState, INSPECT, type Inspector, OBJECT_IDS, type PartId, partsOf, type Tip, TIPS } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { writeName } from '../../i18n/names.ts';
+import { runCues } from '../audio/cues.ts';
+import { createEar } from '../audio/ear.ts';
+import { gestureSound } from '../audio/gestures.ts';
+import { sound } from '../audio/sound.ts';
+import { soundsOf } from '../audio/voices.ts';
 import { createAir } from '../canvas/air.ts';
 import type { Body } from '../canvas/effects.ts';
 import { ventsOf } from '../canvas/looks.ts';
@@ -16,7 +21,11 @@ import { distance, tipPoint, toBlocks } from '../input/aim.ts';
 import { createHands, type Host, nameOf } from '../input/hands.ts';
 import { type Action, bindController, createController, type Side, SLOTS, type Tool } from '../input/pointerController.ts';
 import { createStrip } from '../input/strip.ts';
+import { judge, judgeLesson, type Knob, learnedNow, type LessonId, lessonOf, LESSONS, placeFor, stepOf, STEPS, type Ui } from './guide.ts';
+import { LessonCard, StepCard } from './Guide.tsx';
 import { Icon, type IconName } from './Icon.tsx';
+import { meter } from './meter.ts';
+import { highContrast } from './prefs.ts';
 import { Report } from './Report.tsx';
 import { frameAt, type Run } from './run.ts';
 import { isSteady } from './steady.ts';
@@ -24,6 +33,8 @@ import { type Anchor, Tag } from './Tag.tsx';
 
 /** `IDLE_MS`: sem gesto, a bancada fumega e pisca nesse passo, o da simulação; não precisa de 60 quadros. */
 const HOVER_MS = 350, SLOT = 36, SLOT_CSS = 44, IDLE_MS = 45;
+/** Peça tocada soa por este tempo: a etiqueta pode ficar aberta, o som não. `REST`: o volume da criação enquanto se lê o laudo. */
+const FOCUS_MS = 5000, REST = 0.35;
 
 /** Botão que se aperta no meio do trabalho das mãos. O navegador não gera click para o segundo dedo, e às vezes nem para o toque seguinte a um gesto de dois dedos.
  * detail 0 é teclado ou leitor de tela. */
@@ -43,6 +54,11 @@ interface Props {
   onChange: (change: (g: GameState) => GameState) => void;
   onMenu: () => void;
   onScale: (s: Scale) => void;
+  /** Esta partida está no guia, e que lições o aparelho já deu. */
+  guided: boolean;
+  learned: readonly LessonId[];
+  onGuideEnd: () => void;
+  onLearn: (lessons: readonly LessonId[]) => void;
 }
 
 /** O canvas ocupa a tela inteira, por baixo do notch. O CSS decide onde ficam a bancada e a prateleira; aqui se mede e se desenha. */
@@ -53,6 +69,8 @@ export function Bench(props: Props) {
   const [top, setTop] = useState(0), [holding, setHolding] = useState(false), [message, setMessage] = useState(''), [view, setView] = useState<View | null>(null);
   /** A alavanca puxada, e se os ticks já acabaram: aí o laudo abre. */
   const [run, setRun] = useState<Run | null>(null), [ended, setEnded] = useState(false), [missing, setMissing] = useState<string[]>([]);
+  /** O guia acabou de desfazer um erro; e as lições que a pessoa já leu, e fechou. */
+  const [undone, setUndone] = useState(false), [got, setGot] = useState<readonly LessonId[]>([]);
   const canvas = useRef<HTMLCanvasElement>(null), bench = useRef<HTMLDivElement>(null), shelf = useRef<HTMLDivElement>(null);
   const redraw = useRef(() => {}), remeasure = useRef(() => {}), turn = useRef(() => {}), scaleRef = useRef<Scale | null>(null);
 
@@ -63,6 +81,24 @@ export function Bench(props: Props) {
   const chosen = exists(selected) ? selected : null;
   /** A linha de corte ampliada. Solta, a ampliação fecha sozinha. */
   const zoomed = zoom && game?.salvage && fixadoresOf(game.salvage.object).some((f) => f.id === zoom) && !game.salvage.loose.includes(zoom) ? zoom : null;
+  const ui: Ui = { side, tool, tip, report: run !== null && ended }, step = props.guided && game ? stepOf(game, ui) : null, lesson = !props.guided && game && !run ? lessonOf(game, ui, props.learned) : null;
+  /** O guia só deixa apertar o que o passo pede, e largar o que está na mão. */
+  const can = (knob: Knob) => !step || step.may.includes(knob) || (knob === tool && tool !== 'hand');
+  /** Toda mudança da partida passa por aqui: no guia e nas lições, o erro é recusado e a partida continua como estava. Falso: nada mudou. */
+  const change = (f: (g: GameState) => GameState): boolean => {
+    let changed = false;
+    props.onChange((g) => {
+      const next = f(g), now = props.guided ? stepOf(g, ui) : null;
+      if (next === g) return g;
+      const { game: after, spoiled } = now ? judge(g, next, now) : judgeLesson(g, next, props.learned), lessons = now ? [] : learnedNow(g, after, props.learned);
+      changed = after !== g;
+      setUndone(spoiled);
+      if (spoiled) sound.cue(['error']);
+      if (lessons.length) props.onLearn(lessons);
+      return after;
+    });
+    return changed;
+  };
   const stop = () => (setRun(null), setEnded(false), setMessage(''));
   const pull = () =>
     props.onChange((g) => {
@@ -75,7 +111,7 @@ export function Bench(props: Props) {
       setRun({ before: g, result: on.result, start: performance.now() });
       return on.state;
     });
-  const pick = (next: Tool) => (setTool(tool === next ? 'hand' : next), setMessage(''), setReading(null), setFan(false), setSelected(null));
+  const pick = (next: Tool) => (setUndone(false), setTool(tool === next ? 'hand' : next), setMessage(''), setReading(null), setFan(false), setSelected(null));
   const turnOver = () => {
     const to: Side = side === 'strip' ? 'build' : 'strip';
     setSide(to);
@@ -84,13 +120,13 @@ export function Bench(props: Props) {
     setReading(null);
     setMessage('');
   };
-  const latest = useRef({ props, side, tool, tip, first, chosen, zoomed, scroll, run, ended, missing, pull, stop, pick, turnOver });
-  latest.current = { props, side, tool, tip, first, chosen, zoomed, scroll, run, ended, missing, pull, stop, pick, turnOver };
+  const latest = useRef({ props, step, change, can, side, tool, tip, first, chosen, reading, zoomed, scroll, run, ended, missing, pull, stop, pick, turnOver });
+  latest.current = { props, step, change, can, side, tool, tip, first, chosen, reading, zoomed, scroll, run, ended, missing, pull, stop, pick, turnOver };
 
   // Antes de pintar: num useEffect a bancada apareceria alguns quadros antes de ouvir a mão, e o primeiro toque se perderia.
   useLayoutEffect(() => {
-    const el = canvas.current!, ctx = el.getContext('2d', { alpha: false })!, steady = isSteady();
-    let scale = scaleRef.current, lens: Scale | null = null, now: View | null = null, pan: number | null = null, frame = 0, idle: Timer, hovered: string | undefined, hover: Timer;
+    const el = canvas.current!, ctx = el.getContext('2d', { alpha: false })!, steady = isSteady(), contrast = highContrast();
+    let scale = scaleRef.current, lens: Scale | null = null, now: View | null = null, pan: number | null = null, frame = 0, idle: Timer, hovered: string | undefined, hover: Timer, flowing = false;
     const measureView = () => {
       if (!scale || !bench.current || !shelf.current) return;
       const whole = el.getBoundingClientRect(), unit = (scale.k * whole.width) / el.width, b = bench.current.getBoundingClientRect(), s = shelf.current.getBoundingClientRect();
@@ -107,10 +143,40 @@ export function Bench(props: Props) {
     };
     const host: Host = {
       game: () => latest.current.props.game, view: () => now!, side: () => latest.current.side, tool: () => latest.current.tool, tip: () => latest.current.tip, steady: () => steady, top: () => latest.current.first, selected: () => latest.current.chosen,
-      change: (f) => latest.current.props.onChange(f), select: setSelected, setTool, scroll: (down) => latest.current.scroll(down), menu: () => latest.current.props.onMenu(), say: setMessage, holding: setHolding, zoom: () => latest.current.zoomed, setZoom,
+      change: (f) => void latest.current.change(f), select: setSelected, setTool, scroll: (down) => latest.current.scroll(down), menu: () => latest.current.props.onMenu(), say: setMessage, holding: setHolding, zoom: () => latest.current.zoomed, setZoom, play: (cue) => sound.cue([cue]),
+      open: (id) => { const { step: now, props: { game: g } } = latest.current, part = g?.stock.find((o) => o.peca.id === id)?.peca.blueprint_id ?? id; return !now || (now.fix as readonly string[]).includes(part) || (now.parts as readonly string[]).includes(part); },
       pan: (by) => { pan = (pan ?? 0) + by; measureView(); },
     };
     const hands = createHands(host), strip = createStrip(host, hands), onSide = () => (latest.current.side === 'strip' ? strip : hands);
+    const ear = createEar();
+    let ticked = -1, heard: Run | null = null, touched: { id: string; since: number } | null = null;
+    /** O que soa agora: a criação ligada, o gesto ou a peça em foco, nesta ordem. Verdadeiro: precisa de outro quadro para saber a hora de calar. */
+    const listen = (time: number, g: GameState, scene: ReturnType<typeof hands.scene> & { strip: ReturnType<typeof strip.scene> }): boolean => {
+      const { run: r, ended: over, side: at, chosen: id } = latest.current;
+      if (r) {
+        const f = frameAt(r, time), last = r.result.ticks_ate_resolucao, done = over || f.over;
+        if (r !== heard) [heard, ticked] = [r, -1];
+        if (ticked <= last) { sound.cue(runCues(r.result, ticked, f.tick, done)); ticked = done ? last + 1 : f.tick; }
+        const gain = done ? (r.result.falha ? 0 : REST) : 0.4 + (0.6 * f.tick) / last;
+        sound.sustain(gain ? soundsOf(r.result.vetor_resultante).map((x) => ({ ...x, gain })) : []);
+        return false;
+      }
+      const { doing, strain, clicks } = ear(g, { active: scene.strip.active, flame: scene.flame, bead: scene.bead, dial: scene.dial }, time);
+      if (clicks) sound.cue(['ratchet']);
+      if (doing) return sound.sustain(gestureSound(doing, strain)), true;
+      if (id !== (touched?.id ?? null)) touched = id ? { id, since: time } : null;
+      const focus = scene.strip.carried?.part ?? scene.hand?.parts[0].id ?? latest.current.reading?.id ?? hovered ?? (touched && time - touched.since < FOCUS_MS ? touched.id : undefined);
+      const peca = focus && (g.stock.find((o) => o.peca.id === focus)?.peca ?? (at === 'strip' && g.salvage && focus in OBJECTS[g.salvage.object].spots && !g.salvage.out.includes(focus as PartId) ? inside(g, focus as PartId) : undefined));
+      sound.sustain(peca ? soundsOf(peca.atributos_base) : []);
+      return !!peca && focus === touched?.id;
+    };
+    /** O que o passo do guia aponta no desenho. */
+    const hintOf = (g: GameState | null) => {
+      const { step: now, tool: using, side: at } = latest.current;
+      if (!now || !g || latest.current.run) return null;
+      const ids = using !== 'hand' ? [] : at === 'strip' ? now.parts : now.n === 12 ? g.stock.filter((o) => (now.parts as readonly string[]).includes(o.peca.blueprint_id) && !g.bench.some((b) => b.id === o.peca.id)).map((o) => o.peca.id) : [];
+      return { ids, cells: now.n === 12 ? placeFor(g) : [] };
+    };
     const air = createAir(), calm = matchMedia('(prefers-reduced-motion: reduce)');
     const draw = () => {
       frame = 0;
@@ -125,26 +191,30 @@ export function Bench(props: Props) {
       }
       const seen = live ? r.before : g, scene = { ...hands.scene(time), strip: strip.scene(time) }, bodies = seen ? bodiesOf(seen, at, [...(scene.hand?.parts.map((b) => b.id) ?? []), scene.strip.carried?.part ?? '']) : [];
       if (now) drawScene(ctx, lens ?? scale, now, {
-        game: seen, side: at, time, top: line, selected: id, ...scene, loose: free, bodies, air: air.update(bodies, time, calm.matches), still: calm.matches,
+        game: seen, side: at, time, top: line, selected: id, ...scene, loose: free, bodies, air: air.update(bodies, time, calm.matches), still: calm.matches, contrast, hint: hintOf(seen),
         lit: live ? f.reactions.flatMap((x) => x.pecas_envolvidas_ids) : [], gauge: live ? f.instability : null,
       });
+      meter.frame(time, performance.now() - time, flowing);
+      flowing = false;
       if (!now || !g) return;
-      if (onSide().tick(time) || live) request();
-      else if (bodies.length || air.update(bodies, time, calm.matches)) idle = setTimeout(request, IDLE_MS);
+      const sounding = active && listen(time, g, scene);
+      if (onSide().tick(time) || live) { flowing = true; request(); }
+      else if (sounding || bodies.length || air.update(bodies, time, calm.matches)) idle = setTimeout(request, IDLE_MS);
     };
     const request = () => void (frame ||= requestAnimationFrame(draw));
 
     /** A ferramenta de inspeção passou por aqui: mostra o número, e confirma o tesouro se for o caso. */
     const read = (a: Action & Point & { touch: boolean }, lifted: boolean) => {
-      const { props: { game: g, onChange }, side: at, tool: using } = latest.current, p = lifted ? tipPoint(a, a.touch, now!) : a, q = toBlocks(now!, p);
+      const { props: { game: g, onLearn }, change, side: at, tool: using } = latest.current, p = lifted ? tipPoint(a, a.touch, now!) : a, q = toBlocks(now!, p);
       if (!g || !isInspector(using)) return;
       const wire = using === 'geiger' && at === 'strip' && g.salvage ? OBJECTS[g.salvage.object].fixadores.find((f) => f.kind === 'wire' && f.role === 'pirate' && !g.salvage!.loose.includes(f.id) && distance(f.at, q) < 0.6) : undefined;
       const id = wire ? partOf(wire.id) : onSide().pieceAt(p);
       setReading(id ? { id, wire: wire?.id, x: p.x * now!.unit, y: p.y * now!.unit } : null);
-      if (id && !wire && at === 'strip' && g.salvage && id in OBJECTS[g.salvage.object].spots) onChange((s) => { const next = inspect(s, id as PartId, using); if (next !== s) setMessage(t.found[OBJECTS[s.salvage!.object].treasure.id]); return next; });
+      if (id && at === 'strip') onLearn(['inspect']);
+      if (id && !wire && at === 'strip' && g.salvage && id in OBJECTS[g.salvage.object].spots) change((s) => { const next = inspect(s, id as PartId, using); if (next !== s) setMessage(t.found[OBJECTS[s.salvage!.object].treasure.id]); return next; });
     };
     const act = (a: Action) => {
-      const { run: r, ended: done, side: at, tool: using, tip: bit } = latest.current;
+      const { run: r, ended: done, side: at, tool: using, tip: bit, can: may } = latest.current;
       // Com a alavanca puxada nada mais recebe entrada: qualquer toque pula para o laudo, e Esc fecha o laudo.
       if (r) return ['point', 'move', 'drop', 'release'].includes(a.type) ? undefined : !done ? setEnded(true) : a.type === 'escape' ? latest.current.stop() : undefined;
       const over = a.type === 'point' && using === 'hand' ? onSide().pieceAt(a) : undefined;
@@ -152,6 +222,7 @@ export function Bench(props: Props) {
         clearTimeout(hover);
         setPreview(null);
         hovered = over;
+        request(); // a peça em foco soa
         if (over) hover = setTimeout(() => setPreview(over), HOVER_MS);
       }
       if (isInspector(using)) {
@@ -161,13 +232,14 @@ export function Bench(props: Props) {
         if (a.type === 'press' || a.type === 'drop' || a.type === 'release') return;
       }
       if (a.type === 'point') return;
+      if (a.type === 'press' || a.type === 'slot') setUndone(false);
       if (latest.current.missing.length) setMissing([]);
       const busy = strip.busy();
       switch (a.type) {
-        case 'power': return busy || at !== 'build' ? undefined : latest.current.pull();
-        case 'flip': return busy ? undefined : latest.current.turnOver();
-        case 'tip': return busy || using !== 'wrench' ? undefined : setTip(TIPS[(TIPS.indexOf(bit) + 1) % TIPS.length]);
-        case 'slot': { const next = SLOTS[at][a.slot - 1]; return busy || (at === 'build' && next === 'polish') ? undefined : latest.current.pick(next); }
+        case 'power': return busy || at !== 'build' || !may('power') ? undefined : latest.current.pull();
+        case 'flip': return busy || !may('flip') ? undefined : latest.current.turnOver();
+        case 'tip': return busy || using !== 'wrench' || !may('tips') ? undefined : setTip(TIPS[(TIPS.indexOf(bit) + 1) % TIPS.length]);
+        case 'slot': { const next = SLOTS[at][a.slot - 1]; return busy || (at === 'build' && next === 'polish') || !may(next) ? undefined : latest.current.pick(next); }
       }
       if (a.type === 'escape' && !busy) setReading(null);
       onSide().act(a);
@@ -195,20 +267,27 @@ export function Bench(props: Props) {
       return { x: (x - r.left) / unit, y: (y - r.top) / unit, unit };
     };
     const unbind = bindController(el, createController(act, (x, y) => now !== null && (isInspector(latest.current.tool) || onSide().hits(x, y))), toLogical);
-    return () => (stopWatching(), places.disconnect(), unbind(), cancelAnimationFrame(frame), clearTimeout(idle), clearTimeout(hover));
+    return () => (stopWatching(), places.disconnect(), unbind(), sound.sustain([]), cancelAnimationFrame(frame), clearTimeout(idle), clearTimeout(hover));
   }, [active, game?.id]);
 
   useEffect(() => { if (zoom && !zoomed) setZoom(null); });
   useLayoutEffect(() => remeasure.current(), [zoomed]); // já: esperar o quadro deixaria o próximo toque com a medida velha
   useEffect(() => redraw.current());
-  useLayoutEffect(() => (setSide(sideOf(game)), setTool('hand'), setFan(false), setReading(null), setZoom(null), setSelected(null), setTop(0), setMissing([]), stop()), [game?.id]);
+  useLayoutEffect(() => (setSide(sideOf(game)), setTool('hand'), setFan(false), setReading(null), setZoom(null), setSelected(null), setTop(0), setMissing([]), setUndone(false), stop()), [game?.id]);
+  // A partida saiu do caminho do guia, por exemplo ao trocar de objeto: ele termina.
+  useEffect(() => { if (props.guided && game && !step) props.onGuideEnd(); });
 
   const shown = chosen ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run && !zoomed ? anchorOf(game, view, first, shown) : null;
   const hint = side === 'strip' || isInspector(tool) ? t.strip.hints[tool as keyof typeof t.strip.hints] : tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : tool === 'wrench' ? t.game.boltHint : t.game.hint;
   const other: Side = side === 'strip' ? 'build' : 'strip', choosing = side === 'strip' && !!game && !game.salvage;
+  const next = step?.next ?? (lesson && !got.includes(lesson.id) ? lesson.next : null), glow = (knob: Knob) => (next === knob ? 'next' : undefined);
   const slot = (id: Tool, key: number, off = false) => (
-    <button key={id} disabled={run !== null || off} aria-label={t.strip.tools[id]} title={`${t.strip.tools[id]} (${key})`} aria-pressed={tool === id} aria-keyshortcuts={String(key)} {...press(() => !off && pick(id))}><Icon name={id as IconName} /></button>
+    <button key={id} className={glow(id)} disabled={run !== null || off || !can(id)} aria-label={t.strip.tools[id]} title={`${t.strip.tools[id]} (${key})`} aria-pressed={tool === id} aria-keyshortcuts={String(key)} {...press(() => !off && pick(id))}><Icon name={id as IconName} /></button>
   );
+  /** As ponteiras e o leque abrem embaixo no celular: aí o cartão sobe. */
+  const high = (tool === 'wrench' && side === 'strip') || fan ? 'top' : '', coarse = matchMedia('(pointer: coarse)').matches;
+  const card = step ? <StepCard step={step} manner={{ touch: coarse, hold: isSteady(), near: zoomed !== null, tool }} undone={undone} onSkip={props.onGuideEnd} className={high} />
+    : lesson && !got.includes(lesson.id) ? <LessonCard lesson={lesson} undone={undone} onGot={() => setGot([...got, lesson.id])} onSkip={() => props.onLearn(LESSONS)} className={high} /> : null;
   const paged = total > rows, pages = `${Math.ceil(first / rows) + 1}/${Math.ceil(total / rows)}`;
   return (
     <>
@@ -222,20 +301,20 @@ export function Bench(props: Props) {
               <button key="menu" aria-label={t.game.menu} onClick={props.onMenu}><span className="long">{t.game.menu}</span><span className="brief">≡</span></button>
               <strong>{game.name}</strong>
               <span className="long">{t.common.day(game.day)}</span>
-              <button className="flip" aria-label={t.strip.flip(t.strip.side[other])} aria-keyshortcuts="M" disabled={run !== null || holding} {...press(turnOver)}><span className="long">{t.strip.side[other]}</span><span className="brief">{t.strip.short[other]}</span></button>
-              {side === 'build' && <button className="power" aria-keyshortcuts="Space" disabled={run !== null} {...press(pull)}>{t.game.power}</button>}
+              <button className={next === 'flip' ? 'flip next' : 'flip'} aria-label={t.strip.flip(t.strip.side[other])} aria-keyshortcuts="M" disabled={run !== null || holding || !can('flip')} {...press(turnOver)}><span className="long">{t.strip.side[other]}</span><span className="brief">{t.strip.short[other]}</span></button>
+              {side === 'build' && <button className={next === 'power' ? 'power next' : 'power'} aria-keyshortcuts="Space" disabled={run !== null || !can('power')} {...press(pull)}>{t.game.power}</button>}
             </header>
             <div className="bench" ref={bench} />
             {choosing && (
               <div className="chooser" role="group" aria-label={t.strip.choose}>
                 <h2>{t.strip.choose}</h2>
-                {OBJECT_IDS.map((n) => <button key={n} disabled={n > game.unlocked} title={n > game.unlocked ? t.strip.closed : undefined} onClick={() => (props.onChange((g) => bring(g, n)), setMessage(''))}>{t.objects[n]}</button>)}
+                {OBJECT_IDS.map((n) => <button key={n} disabled={n > game.unlocked} title={n > game.unlocked ? t.strip.closed : undefined} onClick={() => (change((g) => bring(g, n)), setMessage(''), setGot([]))}>{t.objects[n]}</button>)}
               </div>
             )}
             <p className={message ? 'status said' : 'status'} role="status">{message || hint}</p>
             {paged && <span className="count" aria-hidden="true">{pages}</span>}
             <div className="slots">
-              <button className="inspect" disabled={run !== null} aria-label={t.strip.inspect} aria-expanded={fan} aria-pressed={isInspector(tool)} {...press(() => (isInspector(tool) ? pick(tool) : setFan(!fan)))}><Icon name={isInspector(tool) ? tool : 'inspect'} /></button>
+              <button className={next && isInspector(next as Tool) ? 'inspect next' : 'inspect'} disabled={run !== null || !!step} aria-label={t.strip.inspect} aria-expanded={fan} aria-pressed={isInspector(tool)} {...press(() => (isInspector(tool) ? pick(tool) : setFan(!fan)))}><Icon name={isInspector(tool) ? tool : 'inspect'} /></button>
               {side === 'build' && (holding || game.bench.some((b) => b.id === chosen)) && (
                 <button className="rotate" aria-label={t.game.rotate} aria-keyshortcuts="R" {...press(() => turn.current())}>⟳</button>
               )}
@@ -243,7 +322,7 @@ export function Bench(props: Props) {
             </div>
             <div className={fan ? 'inspectors open' : 'inspectors'}>{INSPECT.map((id, i) => slot(id, i + 1))}</div>
             {tool === 'wrench' && side === 'strip' && (
-              <div className="tips" role="group">{TIPS.map((id) => <button key={id} aria-label={t.strip.tips[id]} title={`${t.strip.tips[id]} (T)`} aria-pressed={tip === id} aria-keyshortcuts="T" {...press(() => setTip(id))}><Icon name={id} /></button>)}</div>
+              <div className="tips" role="group">{TIPS.map((id) => <button key={id} className={next === 'tips' && id === 'tri' ? 'next' : undefined} disabled={!can('tips')} aria-label={t.strip.tips[id]} title={`${t.strip.tips[id]} (T)`} aria-pressed={tip === id} aria-keyshortcuts="T" {...press(() => setTip(id))}><Icon name={id} /></button>)}</div>
             )}
             <div className="side">
               <div className="shelf" ref={shelf} />
@@ -257,9 +336,16 @@ export function Bench(props: Props) {
                 )}
               </div>
             </div>
-            {run && ended && <Report run={run} onClose={stop} onKeep={() => (stop(), props.onChange((g) => { const next = keep(g); setMessage(t.game.shelved(nameOf(next, next.stock.at(-1)!.peca.id))); return next; }))} />}
+            {run && ended ? (
+              <Report run={run} onClose={stop} onKeep={() => {
+                const last = step?.n === STEPS;
+                stop();
+                change((g) => { const after = keep(g); setMessage(last ? t.guide.done : t.game.shelved(nameOf(after, after.stock.at(-1)!.peca.id))); return after; });
+                if (last) props.onGuideEnd();
+              }}>{card}</Report>
+            ) : card}
           </div>
-          {anchor && <Tag key={shown} game={game} id={shown!} anchor={anchor} preview={!chosen} onAct={(f, text) => (props.onChange(f), setSelected(null), setMessage(text))} />}
+          {anchor && <Tag key={shown} game={game} id={shown!} anchor={anchor} preview={!chosen} onAct={(f, text) => (change(f) && setMessage(text), setSelected(null))} />}
           {reading && isInspector(tool) && exists(reading.id) && <Readout game={game} tool={tool} reading={reading} />}
         </>
       )}

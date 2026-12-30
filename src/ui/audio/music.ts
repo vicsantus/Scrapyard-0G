@@ -23,7 +23,7 @@ const CLANK: Voice = { seconds: 3, loud: 0.03, once: true, layers: [{ wave: 'sin
 export const BACKGROUND = { air: AIR, clank: CLANK, bell: BELL, chords: CHORDS };
 
 /** Segundos entre duas chamadas de `tick`. */
-export const STEP = 0.1;
+export const STEP = 0.5;
 /** `tick`: chamar a cada `STEP` segundos, com o som ligado. */
 export function createBackground(engine: Engine, random: () => number, onChord?: (n: number) => void) {
   const between = (a: number, b: number) => a + (b - a) * random();

@@ -2,7 +2,7 @@
 
 Simulador 2D em pixel art de ferro-velho espacial. Desmonte sucata à mão, guarde as sobras, junte pedaços de coisas diferentes, ligue para ver o que virou e venda para quem valoriza aquilo. Roda no navegador e no celular, offline e sem servidor.
 
-O [plano](docs/PLANO.md) tem 6 etapas até o protótipo. As três primeiras estão feitas: as decisões, a base do projeto (menu, idiomas, save e backup) e o motor. A bancada e o desmonte já se jogam: tirar as 24 peças dos 6 objetos, montar, soldar, ligar e ver o laudo. Os desenhos definitivos já estão no jogo; falta o som. Endereço: <https://vicsantus.github.io/Scrapyard-0G/>.
+O [plano](docs/PLANO.md) tem 6 etapas até o protótipo. As cinco primeiras estão feitas, e a sexta tem o código pronto: dá para tirar as 24 peças dos 6 objetos, montar, soldar, ligar e ver o laudo, com desenho, som e um guia para quem começa. Falta conferir em aparelho real e com quem nunca jogou. Endereço: <https://vicsantus.github.io/Scrapyard-0G/>.
 
 ## Rodar
 
@@ -14,6 +14,8 @@ npm run dev
 ```
 
 `npm test` roda os testes do código e `npm run e2e` os do navegador, com o Chrome instalado.
+
+Para ouvir todos os sons, abra `/Scrapyard-0G/sons.html` com `npm run dev`. A página não vai para o site.
 
 Para montar uma engenhoca no terminal e ver nome, reações e preço, dê os números das peças. Sem números, sai a lista das 24.
 

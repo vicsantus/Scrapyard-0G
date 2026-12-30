@@ -102,9 +102,9 @@ A ação de ligar é uma alavanca física na moldura superior da bancada: testa 
 
 ## Acessibilidade obrigatória desde a primeira versão
 
-- Volumes separados (efeitos, ambiente, música) e intensidade da vibração.
+- Volumes separados (efeitos, ambiente, música) e intensidade da vibração. Feito na etapa 6.
 - Redução de tremores (troca o tremor por ícone pulsante).
-- Fios com listras e símbolos além da cor.
+- Fios com listras e símbolos além da cor: os 9 têm símbolo no terminal, sempre (`src/ui/canvas/wires.ts`). A opção "Fios em alto contraste" troca as cores por preto e branco, com um padrão para cada fio do chicote; vem ligada se o aparelho pede mais contraste.
 - Opção de segurar em vez de esfregar, e modo toca-seleciona → toca-encaixa.
 - Desligar a pressão de paciência dos clientes.
 

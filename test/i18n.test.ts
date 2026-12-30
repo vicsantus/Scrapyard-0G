@@ -69,3 +69,11 @@ describe('idiomas', () => {
     expect(files.flatMap((f) => loose(readFileSync(join(dir, f), 'utf8')).map((text) => `${f}: ${text}`))).toEqual([]);
   });
 });
+
+it('o guia chama cada botão pelo nome que ele tem na tela', () => {
+  for (const { guide: { steps, hold, touch, lessons }, strip: { tools, tips }, game } of [ptBR, en]) {
+    const named: [string, string][] = [[steps.wrench, tools.wrench], [steps.pliers, tools.pliers], [steps.pliersAgain, tools.pliers], [steps.cutter, tools.cutter], [steps.torch, tools.torch], [steps.power, game.power], [steps.tip, tips.tri.replace('Ponteira ', '')]];
+    for (const [text, name] of named) expect(text.toLowerCase()).toContain(name.toLowerCase());
+    for (const text of [...Object.values(steps), ...Object.values(hold), ...Object.values(touch), ...Object.values(lessons)]) expect(text.length, text).toBeLessThanOrEqual(82); // cabe no cartão do menor celular
+  }
+});

@@ -1,6 +1,6 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 a 5 estão feitas. A 6 (som e acabamento) está em andamento, com plano em `docs/etapas/etapa6/plano.md`: os consertos do que incomodou Victor estão prontos, e os sons esperam ele ouvir e aprovar.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 a 5 estão feitas. A 6 (som e acabamento) tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou.
 
 ## Código
 
@@ -13,7 +13,10 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 - Lado Desmontar: os 6 objetos em `src/engine/content/objects.ts`, ações em `src/engine/sim/salvage.ts`, números dos gestos no topo de `work.ts`, gestos em `src/ui/input/strip.ts`.
 - Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
 - Corte no celular: toque na costura amplia a tela. A conta em `src/ui/canvas/zoom.ts`, o gesto em `strip.ts` (`cutNear`).
-- Som: receitas em `src/ui/audio/voices.ts`, sem arquivo de áudio; quem toca em `synthEngine.ts`, música em `music.ts`. `npm run dev` e `/Scrapyard-0G/sons.html` tocam tudo; a página não vai para o site. Ainda não está ligado ao jogo.
+- Som: receitas em `src/ui/audio/voices.ts`, sem arquivo de áudio; quem toca em `synthEngine.ts`, música em `music.ts`. O que tocar sai de `cues.ts` (a partida antes e depois) e `ear.ts` (o gesto na cena): os gestos não sabem que existe som. `npm run dev` e `/Scrapyard-0G/sons.html` tocam tudo; a página não vai para o site.
+- Guia e lições: passos e o que cada um aceita em `src/ui/hud/guide.ts`. Toda mudança da partida na bancada passa por `change`, em `Bench.tsx`, que é onde o guia recusa o erro.
+- Preferências do aparelho em `prefs.ts` (volumes, vibração, contraste), `steady.ts` (Segurar) e `guide.ts`; nenhuma vai no save.
+- Depois de cada implementação, repita os passos de `.github/workflows/ci.yml` numa cópia limpa e em inglês: o que passa aqui já quebrou no GitHub.
 
 ## Como ler (economize contexto)
 
@@ -26,15 +29,15 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Preciso de | Arquivo | Tokens |
 |---|---|---|
 | Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 1.3k |
-| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 3.3k |
+| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 3.9k |
 | Atributos, faixas, socket e campo, solver, instabilidade | `motor/atributos-propagacao.md` | 3.5k |
 | 26 reações, gatilhos, peça fundida, criação virar peça | `motor/reacoes-fusao.md` | 3.3k |
 | Preço, função detectada, conflitos, pseudocódigo | `motor/avaliacao.md` | 2.9k |
 | 10 casos numéricos para teste do preço | `motor/avaliacao-exemplos.md` | 2.0k |
 | Nomes das criações (português) | `motor/nomes.md` | 2.9k |
 | Tipos e campos: Peca, Montagem, Avaliacao | `motor/dados.md` | 3.1k |
-| Micro-interações, ferramentas, defeitos, gestos, acessibilidade | `bancada/oficio.md` | 3.8k |
-| Desmonte: números dos gestos, fixadores dos 6 objetos, tesouros do protótipo | `bancada/desmonte.md` | 2.3k |
+| Micro-interações, ferramentas, defeitos, gestos, acessibilidade | `bancada/oficio.md` | 3.9k |
+| Desmonte: números dos gestos, guia e lições, fixadores dos 6 objetos, tesouros do protótipo | `bancada/desmonte.md` | 2.8k |
 | Tesouros, dilemas éticos, prateleira | `bancada/tesouros-estoque.md` | 2.2k |
 | Grade, rotação, camadas, cicatrizes, paleta | `bancada/pixel-art.md` | 1.1k |
 | Como cada atributo aparece e soa; o que cada ferramenta mede | `bancada/sinais-atributos.md` | 2.4k |
@@ -47,12 +50,12 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Manual e Vitrine | `metas/manual-vitrine.md` | 2.0k |
 | Tempo real, 8 setores, mala | `metas/prestigio-tempo.md` | 1.4k |
 | Eventos diários, peça viajante, card de resultado | `social/eventos-desafios.md` | 1.1k |
-| Módulos, Service Worker, GitHub Pages | `tecnico/arquitetura.md` | 1.8k |
+| Módulos, Service Worker, GitHub Pages | `tecnico/arquitetura.md` | 2.4k |
 | Idiomas (i18n), nomes em inglês | `tecnico/idiomas.md` | 1.7k |
 | Save, iPhone, migração, backup | `tecnico/save.md` | 1.4k |
 | Sorteio, sementes, relógios | `tecnico/prng-relogio.md` | 2.4k |
 | Formato do cartão, QR, importação | `tecnico/cartao.md` | 2.3k |
-| Esboços de tela, escala, computador, toque, áudio, armadilhas do celular | `tecnico/mobile.md` | 2.4k |
+| Esboços de tela, escala, computador, toque, corte ampliado, áudio, armadilhas do celular | `tecnico/mobile.md` | 3.3k |
 
 Fora das regras: `docs/ideias/` (conversas, GDD v0.1, 100 nomes, ideias futuras) e `docs/pesquisa/figuras/` (19 imagens, já transcritas em texto na pesquisa). Jogos de referência: `docs/pesquisa/1-motor/1-propagacao-e-reacoes.md`, `2-bancada/1.1-benchmarks.md` e `3-retencao/1-metas-procedurais.md`.
 
