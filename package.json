@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
-    "ligar": "node tools/ligar.ts"
+    "ligar": "node tools/ligar.ts",
+    "economia": "node tools/economia.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

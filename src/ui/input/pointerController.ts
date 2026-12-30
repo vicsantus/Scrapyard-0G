@@ -2,10 +2,11 @@ import { INSPECT, type Inspector } from '../../engine/types/schema.ts';
 
 /** Mouse, dedo e teclado viram a mesma lista de ações. Coordenadas em pixels lógicos. */
 export type Tool = 'hand' | Inspector | 'wrench' | 'polish' | 'cutter' | 'pliers' | 'torch' | 'patch';
-/** Os dois lados da bancada: o objeto e a montagem. */
-export type Side = 'strip' | 'build';
-/** As teclas 1 a 9, que são também os lugares da barra. Só 8 e 9 mudam com o lado. */
-export const SLOTS: Record<Side, readonly Tool[]> = { strip: [...INSPECT, 'wrench', 'polish', 'cutter', 'pliers'], build: [...INSPECT, 'wrench', 'polish', 'torch', 'patch'] };
+/** Os três lados da bancada, na ordem da tecla M: o cliente, o objeto e a montagem. */
+export const SIDES = ['counter', 'strip', 'build'] as const;
+export type Side = (typeof SIDES)[number];
+/** As teclas 1 a 9, que são também os lugares da barra. O Balcão só inspeciona; nos outros, 8 e 9 mudam com o lado. */
+export const SLOTS: Record<Side, readonly Tool[]> = { counter: INSPECT, strip: [...INSPECT, 'wrench', 'polish', 'cutter', 'pliers'], build: [...INSPECT, 'wrench', 'polish', 'torch', 'patch'] };
 interface At { x: number; y: number; touch: boolean; time: number }
 export type Action =
   /** `tap`: apertou e soltou sem sair do lugar. `hold`: apertou e esperou. `miss`: apertou onde não há nada. `point`: o mouse passou, sem apertar. */
@@ -16,7 +17,7 @@ export type Action =
   | { type: 'wheel'; x: number; y: number; down: boolean }
   /** De 1 a 9. */
   | { type: 'slot'; slot: number }
-  /** `cancel`: o aparelho interrompeu o gesto. `escape`: foi a pessoa, com ou sem algo na mão. `power`: a alavanca. `flip`: vira a bancada. `tip`: troca a ponteira. */
+  /** `cancel`: o aparelho interrompeu o gesto. `escape`: foi a pessoa, com ou sem algo na mão. `power`: a alavanca. `flip`: passa ao próximo lado. `tip`: troca a ponteira. */
   | { type: 'cancel' | 'escape' | 'rotate' | 'power' | 'flip' | 'tip' };
 
 /** `slop`: quanto o ponteiro anda até o toque virar arraste. `time`: ms, no relógio de performance.now(). */
@@ -114,7 +115,8 @@ export function bindController(canvas: HTMLCanvasElement, c: Controller, toLogic
   canvas.addEventListener('pointerup', (e) => c.up(read(e)), { signal });
   canvas.addEventListener('pointercancel', (e) => c.cancel(e.pointerId), { signal });
   canvas.addEventListener('lostpointercapture', (e) => c.cancel(e.pointerId), { signal });
-  canvas.addEventListener('pointerleave', (e) => c.move({ ...read(e), x: -1, y: -1 }), { signal }); // o mouse foi para um botão: não paira mais sobre nada
+  // O mouse foi para um botão: não paira mais sobre nada. O dedo sai toda vez que levanta, e isso apagaria o que ele acabou de medir.
+  canvas.addEventListener('pointerleave', (e) => e.pointerType !== 'touch' && c.move({ ...read(e), x: -1, y: -1 }), { signal });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
   canvas.addEventListener('wheel', (e) => (e.preventDefault(), c.wheel({ ...toLogical(e.clientX, e.clientY), down: e.deltaY > 0, time: e.timeStamp })), { signal, passive: false });
   window.addEventListener('keydown', (e) => {

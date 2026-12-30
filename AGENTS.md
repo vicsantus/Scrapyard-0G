@@ -1,16 +1,18 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O trabalho segue as 6 etapas de `docs/PLANO.md`; leia lá só a etapa atual. As etapas 1 a 5 estão feitas. A 6 (som e acabamento) tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O protótipo são as etapas 1 a 6, em `docs/PLANO.md`: as 5 primeiras estão feitas, e a 6 tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou. O resto do jogo são as etapas 7 a 17, em `docs/PLANO-FINAL.md`; leia lá só a etapa atual, que é a 7.
 
 ## Código
 
 - `npm run dev` abre o jogo. `npm test` roda o Vitest. `npm run e2e` faz o build e testa no Chrome instalado; no CI, também em Firefox e WebKit.
 - `npm run ligar -- 11 14 18` monta por texto e imprime o laudo; `--sortear 3` mede o equilíbrio. O uso está no topo de `tools/ligar.ts`.
+- `npm run economia` joga 60 dias com 5 jogadores de mentira e as ações de verdade, e diz se o dinheiro continua equilibrado. Mudou cliente, preço ou peça: rode.
 - O motor entra por `powerOn` em `src/engine/sim/workbench.ts`. `test/oracle.test.ts` compara com `docs/etapas/etapa1/conferir.mjs`: mudou número, mude nos dois.
 - `src/` segue os módulos de `tecnico/arquitetura.md`. `test/purity.test.ts` reprova `engine/` impura e import proibido.
 - Mudou o formato do save: suba `SAVE_VERSION` e escreva o passo em `src/persistence/migrations/registry.ts`.
 - Lado Montar: ações da partida em `src/engine/sim/worldState.ts`, números da solda no topo de `weld.ts`, gestos em `src/ui/input/hands.ts`.
 - Lado Desmontar: os 6 objetos em `src/engine/content/objects.ts`, ações em `src/engine/sim/salvage.ts`, números dos gestos no topo de `work.ts`, gestos em `src/ui/input/strip.ts`.
+- Lado Balcão: números e clientes em `src/engine/content/clients.ts`, visitas e barganha em `src/engine/sim/counter.ts`, fim do dia em `day.ts`, tela em `src/ui/hud/Counter.tsx`. O objeto do cliente é um `Salvage`: `withOffer` o põe no lugar do da bancada.
 - Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
 - Corte no celular: toque na costura amplia a tela. A conta em `src/ui/canvas/zoom.ts`, o gesto em `strip.ts` (`cutNear`).
 - Som: receitas em `src/ui/audio/voices.ts`, sem arquivo de áudio; quem toca em `synthEngine.ts`, música em `music.ts`. O que tocar sai de `cues.ts` (a partida antes e depois) e `ear.ts` (o gesto na cena): os gestos não sabem que existe som. `npm run dev` e `/Scrapyard-0G/sons.html` tocam tudo; a página não vai para o site.
@@ -28,7 +30,7 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 
 | Preciso de | Arquivo | Tokens |
 |---|---|---|
-| Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 1.3k |
+| Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 1.7k |
 | Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 3.9k |
 | Atributos, faixas, socket e campo, solver, instabilidade | `motor/atributos-propagacao.md` | 3.5k |
 | 26 reações, gatilhos, peça fundida, criação virar peça | `motor/reacoes-fusao.md` | 3.3k |
@@ -43,7 +45,7 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Como cada atributo aparece e soa; o que cada ferramenta mede | `bancada/sinais-atributos.md` | 2.4k |
 | 5 escolas: parafuso, fio, perigo | `conteudo/escolas.md` | 1.7k |
 | 6 objetos e 24 peças: atributos, valor, forma, sockets, origem | `conteudo/catalogo-pecas.md` | 4.8k |
-| 8 clientes e 5 perfis de preço | `conteudo/clientes-compradores.md` | 2.1k |
+| 8 clientes e 5 perfis de preço | `conteudo/clientes-compradores.md` | 2.4k |
 | Megaprojetos | `metas/megaprojetos.md` | 2.2k |
 | Crises de setor | `metas/crises.md` | 2.5k |
 | Relíquias | `metas/reliquias.md` | 1.2k |
@@ -57,7 +59,7 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Formato do cartão, QR, importação | `tecnico/cartao.md` | 2.3k |
 | Esboços de tela, escala, computador, toque, corte ampliado, áudio, armadilhas do celular | `tecnico/mobile.md` | 3.3k |
 
-Fora das regras: `docs/ideias/` (conversas, GDD v0.1, 100 nomes, ideias futuras) e `docs/pesquisa/figuras/` (19 imagens, já transcritas em texto na pesquisa). Jogos de referência: `docs/pesquisa/1-motor/1-propagacao-e-reacoes.md`, `2-bancada/1.1-benchmarks.md` e `3-retencao/1-metas-procedurais.md`.
+Fora das regras: `docs/ideias/` (conversas, GDD v0.1, 100 nomes, ideias futuras, prompts do dossiê 5) e `docs/pesquisa/figuras/` (19 imagens, já transcritas em texto na pesquisa). Jogos de referência: `docs/pesquisa/1-motor/1-propagacao-e-reacoes.md`, `2-bancada/1.1-benchmarks.md` e `3-retencao/1-metas-procedurais.md`.
 
 ## Sempre vale
 

@@ -11,7 +11,7 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 1 | Plataforma | D2: Godot 4 ou Unity · GDD, D4: Canvas 2D em PWA | Canvas 2D | Decisão de rodar no navegador; os princípios visuais do D2 ficam |
 | 2 | Escala dos atributos | GDD, D1, D2: 3 bipolares (-100 a +100) e 9 de 0 a 100 · D3: todos 0 a 100 · D4: 0 a 1023 | D1 no jogo; D4 só ao empacotar | Motor é do D1 |
 | 3 | Faixas | D1: 15/40/75 com histerese · D2: 1/34/67 | D1, inclusive nos sinais visuais | O que se vê tem de bater com o que o motor faz |
-| 4 | Compradores | D1: 5 perfis com números · D2: 8 clientes · D3: "12 arquétipos" sem lista | D1 para preço, D2 para o elenco; 12 fica como meta | Ver P1. Atenção: a colecionadora do D2 recusa defeito, e o colecionador do D1 paga mais por ele; o pirata do D2 quer silêncio, e o do D1 valoriza Barulho |
+| 4 | Compradores | D1: 5 perfis com números · D2: 8 clientes · D3: "12 arquétipos" sem lista | D1 para preço, D2 para o elenco: 8, e encerra | Decisão de Victor em 30/12/2026. Ligação em [clientes-compradores.md](conteudo/clientes-compradores.md). Atenção: a colecionadora do D2 recusa defeito, e o colecionador do D1 paga mais por ele; o pirata do D2 quer silêncio, e o do D1 valoriza Barulho |
 | 5 | Reações | D1: R01–R25 · D3: 66 pares + 18 raras, com nomes próprios (Choque Termo-Criogênico em Temp ≥ 55 e Umidade ≥ 55) | D1 é o catálogo, mais a R26 criada por Victor; os 66 pares são o tamanho do Manual | D3 não define as receitas |
 | 6 | Supercondutor | GDD: Frio + Energia · D1 (R03): Frio + Magnetismo | D1 | Motor é do D1 |
 | 7 | Curto e mutação | GDD: reações comuns · D1: falhas que fundem (R17, R19) | D1 | Idem |
@@ -25,7 +25,7 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 15 | Conta com vírgula | D1 e D3 usam `tanh`, potência e `exp` · D3 e D4 proíbem no motor | Proibição do D4 | Só `+ - × ÷`, com `tanhDet`, `sqrtDet` e `powInt` ([prng-relogio.md](tecnico/prng-relogio.md)) |
 | 16 | Orientação | D2: só paisagem, 480×270 · D4: adapta a retrato e paisagem | Os dois | Decisão de Victor |
 | 17 | Peça acima do dedo | D2: +20, +24 a 32 ou +28 px lógicos · D4: 48 a 64 CSS px | D4 | Toque é do D4 |
-| 18 | Ferramentas de inspeção | GDD, D2: 5 · D3: cita osciloscópio | As 5 | Ver P4 |
+| 18 | Ferramentas de inspeção | GDD, D2: 5 · D3: cita osciloscópio | As 5 | O osciloscópio é um modo do Estetoscópio ([oficio.md](bancada/oficio.md)) |
 | 19 | Mala | GDD: 5 peças · D3: 3 a 6 por setor | D3 | Progressão é do D3 |
 | 20 | Relógio atrasado | D3: pausa, tolerância de 5 min · D4: três relógios, crédito zero | D4 | Cobre o D3 e mais |
 | 21 | Data-base dos dias | D3: 2025-01-01 · D4: 2026-01-01 | D4 | Formato é do D4 |
@@ -134,33 +134,64 @@ Plano: [plano.md](../etapas/etapa6/plano.md). Prova: `npm test` e `npm run e2e`.
 
 **Para vigiar:** Victor ouviu os sons e aprovou, mas o teste às cegas dele teve só 4 tentativas (3 certas; Barulho baixo passou por Temperatura alta). Quadros por segundo no Android ainda não foram lidos.
 
+## Fechado no plano final (30/12/2026, aprovado por Victor)
+
+Plano: [PLANO-FINAL.md](../PLANO-FINAL.md). As decisões estão em [visao.md](visao.md).
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| P1 | Ligação dos 8 clientes com os 5 perfis de preço | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+| P2, L15 | Atributo negativo no cartão | [cartao.md](tecnico/cartao.md) |
+| P4 | Osciloscópio é um modo do Estetoscópio | [oficio.md](bancada/oficio.md) |
+| P5, L11 em parte | Lucro e custo do setor multiplicam depois da fórmula | [prestigio-tempo.md](metas/prestigio-tempo.md), [avaliacao.md](motor/avaliacao.md) |
+| P7 | Desafio em `?d=` | [cartao.md](tecnico/cartao.md) |
+
+**Para vigiar:** nos exemplos de [megaprojetos.md](metas/megaprojetos.md), 11 dos 13 subsistemas uma peça bruta sozinha já resolve. O gerador da etapa 11 tira os limites do nosso motor.
+
+## Fechado na etapa 7, até o Balcão jogável (30/12/2026)
+
+Plano: [plano.md](../etapas/etapa7/plano.md). Prova: `npm test` e `npm run economia`.
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| L2 | Os 32 pesos que faltavam, um peso para sucata, e `s_limpo` 0.25 do Bio-Contrabandista | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+| L11, em parte | Dinheiro inicial 150, luz 40 por dia, objeto a 1.1 × a soma dos valores-base | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+| Fora da lista | Barganha, paciência, o que cada cliente traz, recusa e nicho de cada um | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+
+| Jogador simulado, 60 dias | Dia 20 | Junta 4500, a taxa do setor 2 | Lotes do governo |
+|---|---|---|---|
+| Cuidadoso | 5739 cr | sempre, no dia 16 | 0 |
+| Misto | 3447 cr | sempre, no dia 25 | 0 |
+| Apressado | 1944 cr | em 88% das partidas, no dia 45 | 0 |
+| Preguiçoso, que só revende | 190 cr | nunca | 19 |
+| Atravessador, que barganha perfeito | 246 cr | nunca | 4 |
+
+**Para vigiar:** limites, paciência e o quanto cada um cede são palpite, e a simulação só garante que ninguém trava. A dívida quase não acontece; ela pesa a partir da etapa 12.
+
 ## Lacunas (não existem em nenhuma fonte)
 
+Cada uma fecha na etapa indicada do [plano final](../PLANO-FINAL.md).
+
 **Motor**
-- L2. 32 dos 40 `peso_funcao`; `s_limpo` do Bio-Contrabandista.
+- Nenhuma.
 
 **Conteúdo**
-- L8. Receitas das anomalias citadas nos megaprojetos do D3.
-- L9. Níveis de raridade e de `craftingTier`, lista de facções e biomas.
-- L10. Prazo de validade da gambiarra; números do pátio vivo.
+- L8 (11). Receitas das anomalias citadas nos megaprojetos do D3.
+- L9 (14). Níveis de raridade e de `craftingTier`, lista de facções e biomas.
+- L10 (8 e 15). Prazo de validade da gambiarra; números do pátio vivo.
 
 **Economia e metas**
-- L11. Onde entra o multiplicador de lucro do setor; dinheiro inicial; preço de sucata, ferramentas e upgrades; taxa elétrica base.
-- L12. Metas de pontos e especificações das 7 crises sem exemplo.
-- L13. Fórmula da licença mínima da peça viajante.
-- L14. Regras do leilão: rivais, lances e pistas.
+- L11 (12). Preço de ferramentas e upgrades.
+- L12 (13). Metas de pontos e especificações das 7 crises sem exemplo.
+- L13 (14). Fórmula da licença mínima da peça viajante.
+- L14 (14). Regras do leilão: rivais, lances e pistas.
 
 **Técnico**
-- L15. Atributo negativo nos 10 bits do cartão.
-- L16. Sobras congeladas no formato do D4.
+- L16 (14). Sobras congeladas no formato do D4.
 - L18. Save no iPhone: o D4 não traz as seções 1.2 e 1.3, só um link quebrado entre dois códigos. **Preenchido** com fontes oficiais em [save.md](tecnico/save.md).
 - L19. Idiomas: nenhuma fonte trata. Regras em [idiomas.md](tecnico/idiomas.md).
 - L20. 16 linhas dos prompts estão cortadas na margem do PDF do Gemini. Não afeta os dossiês.
 
 ## Propostas (aguardam aprovação de Victor; não são regra)
 
-- **P1. Cliente → perfil de preço.** Caminhoneiro = Engenheiro com `s_defeito` 0 · Colecionadora Purista = Colecionador com `s_defeito` +1.30 · Contrabandista = Pirata com Barulho negativo · Bio-Cultivadora = Bio-Contrabandista com `w_instab` 0 · Inspetor = Engenheiro, recusa Radiação > 0 e peça roubada · Novato = Fazendeiro com `s_defeito` 0, recusa Radiação ou Vivo > 50 · Cientista = Colecionador com Radiação e Gravidade reforçadas e +30% em anomalia · Revendedor = Engenheiro com Magnetismo reforçado.
-- **P2. Atributo no cartão.** Bipolar: `round((v + 100) * 5)`, de 0 a 1000 com 500 = zero. Os de 0 a 100: `round(v * 10)`.
-- **P4. Osciloscópio** = modo do Estetoscópio, liberado como upgrade. A barra continua com 5 ferramentas.
-- **P5. Setor no preço.** `preço de venda * lucro[setor]` e `preço da sucata * custo[setor]`, aplicados depois da fórmula.
-- **P7. Desafio** em `?d=<Base62>`, com cabeçalho do SCRAPBIN (`magic = 0xC`) e os campos de sobras do D3.
+Nenhuma pendente.

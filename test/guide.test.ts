@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { OBJECTS } from '../src/engine/content/objects.ts';
-import { bring, extract, free, inspect, loosen, polish, strip, trigger } from '../src/engine/sim/salvage.ts';
+import { extract, free, inspect, loosen, polish, strip, trigger } from '../src/engine/sim/salvage.ts';
 import { drop, join, keep, newGame, pin, position, shelve, spin, switchOn, take, tear } from '../src/engine/sim/worldState.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
 import { OBJECT_IDS, type FixadorId, type GameState, type ObjectId, type PartId, type TipoAcabamento } from '../src/engine/types/schema.ts';
 import { isGameState } from '../src/persistence/migrations/validator.ts';
+import { opened } from './helpers.ts';
 import { BLANK, cleanMemory, judge, judgeLesson, learnedNow, LESSONS, type LessonId, lessonOf, placeFor, stepOf, STEPS, type Ui } from '../src/ui/hud/guide.ts';
 
 const REST: Ui = { side: 'strip', tool: 'hand', tip: 'hex', report: false };
@@ -26,7 +27,7 @@ function walk(stop = WAY.length) {
     const now = stepOf(g, ui)!;
     expect(now.n).toBe(n);
     if (typeof act === 'function') { const next = act(g), v = judge(g, next, now); expect(next, `passo ${n}`).not.toBe(g); expect([v.spoiled, v.game !== g], `passo ${n}`).toEqual([false, true]); g = v.game; } else {
-      const knob = act.tool && act.tool !== 'hand' ? act.tool : act.tip ? 'tips' : act.side ? 'flip' : act.report ? 'power' : ui.tool;
+      const knob = act.tool && act.tool !== 'hand' ? act.tool : act.tip ? 'tips' : act.side ? act.side : act.report ? 'power' : ui.tool;
       expect([now.next, now.may.includes(knob)], `passo ${n}`).toEqual([knob, true]);
       ui = { ...ui, ...act };
     }
@@ -57,7 +58,8 @@ describe('guia', () => {
   });
   it('o que o passo não pede não acontece, sem parecer erro', () => {
     const other: [number, (g: GameState) => GameState][] = [[2, (g) => loosen(g, '03.1')], [2, (g) => loosen(g, '04.3')], [0, (g) => polish(g)], [0, (g) => inspect(g, 'peca.01', 'lens')], [8, (g) => shelve(g, id(g, 'peca.02'), 9)], [18, (g) => put(g, 'peca.02', 0, 0)], [18, (g) => pin(g, id(g, 'peca.04'))], [22, (g) => tear(g, id(g, 'peca.04'))], [22, (g) => keep(g)]];
-    for (const [cut, act] of other) { const { g, ui } = walk(cut), next = act(g); expect(next, `depois de ${cut}`).not.toBe(g); expect(judge(g, next, stepOf(g, ui)!), `depois de ${cut}`).toEqual({ game: g, spoiled: false }); }
+    // Com segredo, como a Pistola de um save antigo: na do programa do governo, polir e inspecionar já não mudam nada.
+    for (const [cut, act] of other) { const { g: plain, ui } = walk(cut), g = { ...plain, salvage: { ...plain.salvage!, secret: true } }, next = act(g); expect(next, `depois de ${cut}`).not.toBe(g); expect(judge(g, next, stepOf(g, ui)!), `depois de ${cut}`).toEqual({ game: g, spoiled: false }); }
   });
   it('a peça vai para a primeira vaga, mesmo solta lá embaixo, onde está o cartão', () => {
     const { g, ui } = walk(6), v = judge(g, extract(g, 'peca.02', 17), stepOf(g, ui)!);
@@ -82,11 +84,11 @@ describe('guia', () => {
     }
     expect(seen).toBeGreaterThan(10);
   });
-  it('partida que saiu do caminho não tem passo', () => { expect([stepOf({ ...newGame('g', 'x', 1), salvage: null }, REST), stepOf(bring({ ...newGame('g', 'x', 1), salvage: null, unlocked: 6 }, 2), REST)]).toEqual([null, null]); });
+  it('partida que saiu do caminho não tem passo', () => { expect([stepOf({ ...newGame('g', 'x', 1), salvage: null }, REST), stepOf(opened(2), REST)]).toEqual([null, null]); });
 });
 
 describe('lições', () => {
-  const open = (n: ObjectId): GameState => bring({ ...newGame('g', 'x', 1), salvage: null, unlocked: 6 }, n), all = (g: GameState) => [...new Set((['hand', 'wrench', 'polish', 'cutter', 'pliers', 'lens'] as const).map((tool) => lessonOf(g, { ...REST, tool }, [])?.id))];
+  const open = (n: ObjectId): GameState => opened(n), all = (g: GameState) => [...new Set((['hand', 'wrench', 'polish', 'cutter', 'pliers', 'lens'] as const).map((tool) => lessonOf(g, { ...REST, tool }, [])?.id))];
   it('cada objeto traz as dele, e a Pistola nenhuma', () => {
     expect(OBJECT_IDS.map((n) => all(open(n)).filter(Boolean).sort())).toEqual([[], ['alien', 'inspect', 'valve'], ['inspect', 'pipe'], ['inspect', 'pirate', 'valve'], ['crust', 'inspect', 'nerve', 'valve'], ['inspect', 'pins', 'valve']]);
     const learned: LessonId[] = ['inspect'];

@@ -483,12 +483,14 @@ teste('tanh, raiz e potência sem Math', () => {
   return `erro ${erro.toExponential(1)}`;
 });
 
+/** Um peso por função, na ordem de FUNCOES, e o da sucata. Os 32 que faltavam saíram da simulação da etapa 7. */
+const pesos = (...l) => Object.fromEntries([REF, ILU, GER, PRO, MUS, ARM, BIO, ART, 'SUCATA_INDEFINIDA'].map((f, i) => [f, l[i]]));
 export const COMPRADOR = {
-  fazendeiro: { pref: [-0.4, 0.35, 0, -0.95, 0.65, -0.65, -0.45, 0.3, 0, -0.35, -0.7, 0.5], instab: -0.7, defeito: 1.1, limpo: 1, linhagem: 0.05, peso: { [REF]: 1.3, [ILU]: 1.15, [ARM]: 0.55 } },
-  engenheiro: { pref: [-0.3, 0.6, -0.35, -0.3, -0.35, -0.7, -0.55, 0.25, 0.55, -0.6, -0.8, -0.55], instab: -0.8, defeito: 1.3, limpo: 1.5, linhagem: 0.1, peso: { [GER]: 1.35 } },
-  pirata: { pref: [0.45, 0.45, -0.45, 0.65, -0.35, 0.25, 0.4, 0.1, 0.45, 0.35, 0.15, -0.1], instab: 0.5, defeito: -0.45, limpo: 0, linhagem: 0.1, peso: { [ARM]: 1.4 } },
-  colecionador: { pref: [0, 0.1, 0.5, 0.55, 0.1, 0.3, 0.25, 0.55, 0.35, 0.25, 0.25, 0.75], instab: 0.35, defeito: -0.6, limpo: 0.25, linhagem: 0.55, peso: { [ART]: 1.45, [MUS]: 1.2 } },
-  bio: { pref: [0.15, 0.2, 0.1, 0.75, 0.5, 0.25, -0.1, 0.35, 0, 0.1, 0.65, 0.85], instab: 0.3, defeito: -0.3, limpo: 1, linhagem: 0.35, peso: { [BIO]: 1.35 } },
+  fazendeiro: { pref: [-0.4, 0.35, 0, -0.95, 0.65, -0.65, -0.45, 0.3, 0, -0.35, -0.7, 0.5], instab: -0.7, defeito: 1.1, limpo: 1, linhagem: 0.05, peso: pesos(1.3, 1.15, 1.1, 0.9, 0.85, 0.55, 1.3, 0.75, 1.15) },
+  engenheiro: { pref: [-0.3, 0.6, -0.35, -0.3, -0.35, -0.7, -0.55, 0.25, 0.55, -0.6, -0.8, -0.55], instab: -0.8, defeito: 1.3, limpo: 1.5, linhagem: 0.1, peso: pesos(1.15, 1.3, 1.35, 1.5, 1.05, 0.95, 0.8, 0.75, 1.2) },
+  pirata: { pref: [0.45, 0.45, -0.45, 0.65, -0.35, 0.25, 0.4, 0.1, 0.45, 0.35, 0.15, -0.1], instab: 0.5, defeito: -0.45, limpo: 0, linhagem: 0.1, peso: pesos(0.85, 0.95, 0.75, 0.75, 1.45, 1.4, 0.75, 0.85, 0.75) },
+  colecionador: { pref: [0, 0.1, 0.5, 0.55, 0.1, 0.3, 0.25, 0.55, 0.35, 0.25, 0.25, 0.75], instab: 0.35, defeito: -0.6, limpo: 0.25, linhagem: 0.55, peso: pesos(0.75, 0.8, 0.65, 0.75, 1.2, 0.75, 0.8, 1.45, 0.6) },
+  bio: { pref: [0.15, 0.2, 0.1, 0.75, 0.5, 0.25, -0.1, 0.35, 0, 0.1, 0.65, 0.85], instab: 0.3, defeito: -0.3, limpo: 0.25, linhagem: 0.35, peso: pesos(0.95, 1.05, 0.8, 0.75, 0.7, 0.9, 1.35, 0.95, 0.7) },
 };
 const cond = vetor({ temp: -75, umidade: 55, energia: -20, brilho: 15, fumaca: 5 });
 const canhao = vetor({ temp: 65, energia: 75, gravidade: -55, radiacao: 85, magnetismo: 70, barulho: 60, vibracao: 55 });

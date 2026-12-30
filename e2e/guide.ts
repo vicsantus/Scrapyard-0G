@@ -85,7 +85,7 @@ export async function walkGuide(page: Page, p: Pointer, { wrong = true, check = 
   for (const id of ['04.1', '04.2', '04.3'] as const) await tap(id);
   await clear(10);
   await press('Pinça'); await shelve(1.5, 1.5); await clear(11);
-  await press('Virar a bancada: Montar'); await clear(12);
+  await press('Montar'); await clear(12);
   // Na prateleira, na ordem em que saíram: Célula, Cano, Bobina.
   let l = await layout(page);
   await carry(l.slot(3), await place(2.5, 2.5)); await clear(12);

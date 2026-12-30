@@ -122,7 +122,7 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) {
     await check();
     await page.getByRole('button', { name: 'Termômetro' }).tap();
     await expect(page.getByRole('button', { name: 'Termômetro' })).toBeHidden(); // escolheu, o leque fecha
-    await page.getByRole('button', { name: 'Virar a bancada: Desmontar' }).tap();
+    await page.getByRole('button', { name: 'Desmontar' }).tap();
     await page.getByRole('button', { name: /Pistola/ }).tap();
     await page.getByRole('button', { name: 'Chave' }).tap();
     await expect(page.getByRole('button', { name: 'Ponteira tri-lobada' })).toBeVisible();

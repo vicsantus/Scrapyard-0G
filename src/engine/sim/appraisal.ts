@@ -1,7 +1,7 @@
 // O que a criação faz e quanto vale. Regra e pseudocódigo: docs/regras/motor/avaliacao.md
 import { USEFUL } from '../content/reactions.ts';
 import { clamp, compare, cosine, dot, powInt, sum, tanhDet } from '../math.ts';
-import { AT, ATTRS, type AtributoId, type Avaliacao, type ConflitoId, type DefectId, type FuncaoEmergente, type FuncaoUtil, type UtilId, type VetorAtributos12D } from '../types/schema.ts';
+import { AT, ATTRS, type AtributoId, type Avaliacao, type ConflitoId, type DefectId, type FuncaoEmergente, type FuncaoUtil, type Laudo, type Peca, type UtilId, type VetorAtributos12D } from '../types/schema.ts';
 import type { Bench } from './grid.ts';
 import { usefulOf, type Simulation } from './solver.ts';
 
@@ -51,18 +51,11 @@ export interface Buyer {
 /** Sem comprador: o preço de referência do laudo. */
 const REFERENCE: Buyer = { pref_atributos: ATTRS.map(() => 0), w_instab: 0, s_defeito: 1, s_limpo: 1, w_linhagem_extra: 0, peso_funcao: {} };
 
-export interface Entry {
-  vector: VetorAtributos12D; reactions: UtilId[];
-  parts: number; idle: number;
-  /** Soma dos valores-base. */
-  value: number;
-  /** Origens diferentes, peças fundidas e a maior profundidade. */
-  origins: number; fused: number; depth: number;
-  /** Soma dos pesos dos defeitos e dos descontos dos conflitos. */
-  flaws: number; discount: number;
-  instability: number;
+export interface Entry extends Laudo {
+  /** Soma dos pesos dos defeitos. */
+  flaws: number;
   /** Vetores das últimas vendas, da mais nova para a mais velha. */
-  sales?: VetorAtributos12D[];
+  sales?: readonly VetorAtributos12D[];
 }
 export type Priced = Omit<Avaliacao, 'conflitos' | 'pecas_ociosas_ids' | 'defeitos'>;
 
@@ -121,19 +114,32 @@ export function conflictsOf({ joints }: Pick<Bench, 'joints'>, states: readonly 
 /** Acabamentos ruins das juntas, que contam como defeito. */
 export const badJoints = (joints: Bench['joints']) => joints.flatMap((l): DefectId[] => (l.finish === 'SOLDA_LIMPA' ? [] : [l.finish]));
 
-export function appraise(bench: Bench, s: Simulation): Avaliacao {
+const flawsOf = (defects: readonly DefectId[]) => sum(defects.map((d) => FLAW[d]));
+/** Algum eixo-chave da função em 40 ou mais, no sinal certo: a peça ajuda, mesmo fora de reação. Sucata não tem eixo. */
+const serves = (main: FuncaoEmergente, v: VetorAtributos12D) => !!ARCHETYPES.find((a) => a.id === main)?.axes.some(([a, sign]) => v[a] * sign >= 40);
+
+/** A peça como o preço a vê. A criação traz o laudo de quando nasceu; as outras contam como uma montagem de uma peça só. */
+export function entryOf(peca: Peca, sales: readonly VetorAtributos12D[] = []): Entry {
+  const vector = peca.atributos_base, { linhagem: l } = peca, fused = peca.eh_fundida ? 1 : 0;
+  const laudo: Laudo = (!peca.eh_fundida && peca.laudo) || {
+    vector, reactions: [], parts: 1, idle: serves(detect(vector, [], fused).main, vector) ? 0 : 1, value: peca.valor_base,
+    origins: l.origens_dominantes.length, fused, depth: l.profundidade_recursiva, discount: 0, instability: peca.eh_fundida ? peca.volatilidade : 0,
+  };
+  return { ...laudo, flaws: flawsOf(peca.defeitos), sales };
+}
+
+/** O laudo da montagem ligada, e o que a criação guarda dele. */
+export function appraise(bench: Bench, s: Simulation): Avaliacao & { laudo: Laudo } {
   const { parts, joints } = bench, { states } = s.ticks.at(-1)!, vector = consolidate(states);
   const useful = usefulOf(s), reactions = useful.map((a) => a.reaction.id), fused = parts.filter((p) => p.eh_fundida).length;
-  const { main } = detect(vector, reactions, fused), axes = ARCHETYPES.find((a) => a.id === main)?.axes ?? [];
-  const idle = parts.filter((_, i) => !useful.some((a) => a.group.includes(i)) && !axes.some(([a, sign]) => states[i][a] * sign >= 40));
+  const { main } = detect(vector, reactions, fused), idle = parts.filter((_, i) => !useful.some((a) => a.group.includes(i)) && !serves(main, states[i]));
   const conflitos = conflictsOf(bench, states, reactions), defeitos = [...parts.flatMap((p) => p.defeitos), ...badJoints(joints)];
-  return {
-    ...price({
-      vector, reactions, parts: parts.length, idle: idle.length, value: sum(parts.map((p) => p.valor_base)),
-      origins: new Set(parts.flatMap((p) => p.linhagem.origens_dominantes.map((o) => o.origem))).size, fused,
-      depth: Math.max(...parts.map((p) => p.linhagem.profundidade_recursiva)),
-      flaws: sum(defeitos.map((d) => FLAW[d])), discount: sum(conflitos.map((c) => c.desconto)), instability: s.instability,
-    }),
-    conflitos, pecas_ociosas_ids: idle.map((p) => p.id), defeitos,
+  const laudo: Laudo = {
+    vector: vector.map((x) => x || 0), // o save não guarda -0
+    reactions, parts: parts.length, idle: idle.length, value: sum(parts.map((p) => p.valor_base)),
+    origins: new Set(parts.flatMap((p) => p.linhagem.origens_dominantes.map((o) => o.origem))).size, fused,
+    depth: Math.max(...parts.map((p) => p.linhagem.profundidade_recursiva)),
+    discount: sum(conflitos.map((c) => c.desconto)), instability: s.instability,
   };
+  return { ...price({ ...laudo, flaws: flawsOf(defeitos) }), conflitos, pecas_ociosas_ids: idle.map((p) => p.id), defeitos, laudo };
 }

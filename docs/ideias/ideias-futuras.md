@@ -1,6 +1,6 @@
 # Ideias futuras
 
-Ideias das conversas que nenhum dossiê desenvolveu. Status decidido por Victor em 27/12/2026: **planejadas para depois da bancada**. Nenhuma tem regra nem número; antes de fazer uma delas, é preciso projetá-la.
+Ideias das conversas que nenhum dossiê desenvolveu. Victor decidiu em 30/12/2026 que **entram todas no [plano final](../PLANO-FINAL.md)**, menos as esteiras e o cinturão de sucata: funcionários só fazem o que o jogador já domina. Nenhuma tem regra nem número; cada uma é projetada no plano da etapa dela.
 
 Fontes: [conversa-claude.md](conversa-claude.md) (C) e [conversa-gemini.md](conversa-gemini.md) (G).
 
@@ -47,7 +47,7 @@ Fontes: [conversa-claude.md](conversa-claude.md) (C) e [conversa-gemini.md](conv
 
 ## Pesquisa que nunca foi feita
 
-O primeiro prompt do Gemini (G) pedia um dossiê de mundo real que não chegou a ser rodado. Pode render perigos, nomes e contratos:
+O primeiro prompt do Gemini (G) pedia um dossiê de mundo real que não chegou a ser rodado. Foi refeito em [prompt-dossie-5.md](prompt-dossie-5.md), que Victor roda antes da etapa 8. Os assuntos:
 
 - Subsistemas de satélites, foguetes e estações e como se degradam no espaço.
 - Síndrome de Kessler, órbitas cemitério, pontos de Lagrange, custo de Delta-v para rebocar destroços.

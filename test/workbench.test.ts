@@ -3,7 +3,7 @@ import { FAILURES } from '../src/engine/content/reactions.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
 import { powerOn } from '../src/engine/sim/workbench.ts';
 import { ANOMALIES, AT, type Conexao, type Peca, type PecaFundida, type Posicionada, type Resultado, type TipoAcabamento } from '../src/engine/types/schema.ts';
-import { arrangements, randomArrangement, randomBuild, stream } from '../tools/arrangements.ts';
+import { arrangements, part, randomArrangement, randomBuild, stream } from '../tools/arrangements.ts';
 import { at, fake, row } from './helpers.ts';
 import { oracle } from './oracle.ts';
 
@@ -41,7 +41,7 @@ describe('ligar', () => {
   it('PULSANTE existe com peças do catálogo, e dá 15 a mais de instabilidade', () => {
     const rng = stream('pulse');
     for (let k = 0; k < 400; k++) {
-      const build = randomArrangement([24, 7, 1, 17, 18], rng), r = build && on(build);
+      const build = randomArrangement([24, 7, 1, 17, 18].map(part), rng), r = build && on(build);
       if (r?.status_simulacao !== 'PULSANTE') continue;
       expect([r.ticks_ate_resolucao, r.historico_instabilidade.length, r.falha]).toEqual([20, 21, null]);
       expect(r.avaliacao).not.toBeNull();
@@ -56,7 +56,7 @@ describe('fusão', () => {
     for (const f of FAILURES) {
       const ids: number[] = oracle.MOSTRA[f.id], rng = stream(f.id);
       let r: Resultado | undefined;
-      const builds = ids.length === 2 ? arrangements(ids) : Array.from({ length: 600 }, () => randomArrangement(ids, rng));
+      const builds = ids.length === 2 ? arrangements(ids) : Array.from({ length: 600 }, () => randomArrangement(ids.map(part), rng));
       for (const b of builds) if (b && (r = on(b)).falha === f.id) break;
       const p = r!.peca as PecaFundida;
       expect([r!.falha, r!.status_simulacao, r!.instabilidade_final, r!.avaliacao], f.id).toEqual([f.id, 'FALHA_FUSAO', 100, null]);

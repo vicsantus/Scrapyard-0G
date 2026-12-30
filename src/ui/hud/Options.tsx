@@ -55,6 +55,8 @@ export function Options({ scale, onLang, onReview }: { scale: Scale | null; onLa
       <p id="hold" className="muted">{t.options.holdText}</p>
       <div className="row"><button role="switch" aria-checked={contrast} aria-describedby="contrast" onClick={() => change({ contrast: !contrast })}>{t.options.contrast}: {yes(contrast)}</button></div>
       <p id="contrast" className="muted">{t.options.contrastText}</p>
+      <div className="row"><button role="switch" aria-checked={mine.patience} aria-describedby="patience" onClick={() => change({ patience: !mine.patience })}>{t.options.patience}: {yes(mine.patience)}</button></div>
+      <p id="patience" className="muted">{t.options.patienceText}</p>
       <div className="row"><button disabled={!onReview} aria-describedby="again" onClick={() => onReview?.()}>{t.guide.again}</button></div>
       <p id="again" className="muted">{t.guide.againText}</p>
       <h2>{t.options.device}</h2>

@@ -9,7 +9,8 @@ Computador e celular têm a mesma importância (decisão de 27/12/2026). No celu
 | Área | Desktop | Celular |
 |---|---|---|
 | Bancada | 8×6 blocos, à esquerda da prateleira | 8×6 blocos |
-| Balcão / cliente | canto superior esquerdo, ou pelo sino | tela ou gaveta própria |
+| Balcão | terceiro lado da bancada, no lugar dos 8×6 blocos | igual |
+| Escritório | tela própria, com Manual, rádio e contratos | igual |
 | Prateleira | lateral direita, com filtro por escola | deitado, lateral direita; em pé, embaixo da bancada. Sempre à vista |
 | Ferramentas | embaixo da bancada: 5 de inspeção à esquerda, 4 do modo à direita | deitado, 2 colunas à esquerda; em pé, borda de baixo |
 

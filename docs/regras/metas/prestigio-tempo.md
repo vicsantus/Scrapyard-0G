@@ -45,7 +45,9 @@ Paga a taxa de migração e recomeça em lugar mais hostil e lucrativo.
 | S7 | Porto Sombra (Nebulosa de Fumaça) | 6 | 6.91× | 12.33× | 322500 Cr | D5 | Fumaça densa, contrabando e peças com linhagem prévia (2–4 donos). | Ocultação: 2 atributos chegam velados (??) até inspeção tátil com lupa/osciloscópio. | Mercado negro remunera memória de linhagem (+12% por geração de fusão) e D4–D5. |
 | S8 | Horizonte de Anomalias (Anel Primordial) | 6 | 9.53× | 18.75× | 757900 Cr | D5 | Todos os 12 atributos voláteis; alta frequência alienígena e de Relíquias. | Reação em Cadeia: fusões D3+ podem disparar 2 reações emergentes simultâneas. | Mecenas galácticos encomendam Megaprojetos de 5 subsistemas acima de 60000 Cr. |
 
-A fonte não diz onde o multiplicador de lucro entra na fórmula de preço; ver proposta em [divergencias.md](../divergencias.md).
+**No preço** (aprovado em 30/12/2026): `preço de venda * lucro[setor]` e `preço da sucata * custo[setor]`, aplicados depois da [fórmula](../motor/avaliacao.md). Um setor deve durar de 15 a 20 dias de jogo.
+
+Núcleo Vitrificado Frio, Amortecedor de Eddy e Quitina Radiotrófica não existem no catálogo de reações: viram alvos do nosso motor na etapa 11 (L8).
 
 ---
 Origem: [retenção](../../pesquisa/3-retencao/2-retencao.md) · [setores](../../pesquisa/3-retencao/4.2-crises-e-setores.md)

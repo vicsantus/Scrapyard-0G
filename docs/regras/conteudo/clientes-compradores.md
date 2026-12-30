@@ -1,6 +1,6 @@
 # Clientes do balcão e compradores do motor
 
-São duas listas diferentes nas fontes. Os **8 clientes** têm personalidade e trazem sucata; os **5 perfis** têm os números da fórmula de preço. Nenhuma fonte liga uma à outra: a ligação sugerida está em [divergencias.md](../divergencias.md) como proposta.
+São duas listas diferentes nas fontes. Os **8 clientes** têm personalidade e trazem sucata; os **5 perfis** têm os números da fórmula de preço. Nenhuma fonte liga uma à outra: a ligação abaixo foi aprovada por Victor em 30/12/2026. São 8 clientes, e encerra: a meta de 12 do dossiê 3 caiu.
 
 ## Os 8 clientes do balcão
 
@@ -15,7 +15,53 @@ São duas listas diferentes nas fontes. Os **8 clientes** têm personalidade e t
 | 7 | Cientista Excêntrico de Borda | Alta Tecnologia Alienígena instável e Relíquias perigosas. | Radiação alta (≥60), Gravidade extrema (±70), Vibração e anomalias raras. | Paga prêmio extra (+30%) por anomalias instáveis, IAs presas ativas e marcas de arco elétrico/mutação que assustam outros clientes (ecoando Dredge). | Imprevisível (variância alta ±8% no preço, como o Old Man de Recettear); paga fortunas por combinações bizarras e retorna propondo encomendas experimentais. |
 | 8 | Revendedor Rival / Falsificador | Réplicas maquiadas, sucata adulterada e peças com defeitos escondidos sob tinta fresca. | Magnetismo alto, Temperatura estável e peças limpas fáceis de revender. | Tolera remendos internos invisíveis, mas exige exterior impecável (sem risco visível) para passar adiante. | Barganha agressiva e cínica: começa pedindo preços absurdos e testa se você pula a lupa/balança; se você expor uma falsificação com provas, ele respeita sua técnica e passa a oferecer lotes genuínos de alto giro. |
 
-Barganha: cada cliente combina preço inicial, variância e quanto cede por rodada. Referência com números: [figura do Recettear](../../pesquisa/2-bancada/1.1-benchmarks.md).
+## No balcão
+
+Fechado na etapa 7. No código: `src/engine/content/clients.ts` (números), `sim/counter.ts` e `sim/day.ts` (regras).
+
+- **Dia:** três visitas, na ordem compra, vende, compra, sem repetir cliente. O sino chama cada uma. No Dia 1 vem só o Contrabandista, comprando.
+- **Uma coisa por visita:** fechou, vai embora.
+- **O que trazem:** só objeto já liberado. Metade vem com segredo. O pedido é 1.1 × a soma dos valores-base, ±10%.
+- **Barganha:** o jogador propõe o valor, e o cliente responde com uma de 4 expressões e uma fala. Até 3 ofertas. A cada recusa ele cede um pouco. Referência: [figura do Recettear](../../pesquisa/2-bancada/1.1-benchmarks.md).
+- **Paciência:** cada ferramenta (uma vez por objeto) e cada oferta gastam um ponto; oferta absurda, dois. O último ponto é das ofertas: a ferramenta é recusada. O relógio não conta. Há opção de desligar, e aí só valem as 3 ofertas.
+- **Dívida:** a luz custa 40 créditos por dia. O que falta vira dívida, e metade de cada venda a paga. Sem objeto, sem criação, com menos de 4 peças e sem dinheiro para a Pistola mais barata, chega um lote grátis e sem segredo do programa de reciclagem.
+
+| Expressão | Vendendo a ele | Comprando dele |
+|---|---|---|
+| Olhos brilhando | abaixo de 90% do limite: fechou, e dava para pedir mais | mais de 10% acima do mínimo |
+| Sorriso | até o limite: fechou | do mínimo para cima: fechou |
+| Suspiro | até 15% acima | até 15% abaixo |
+| Raiva | mais que isso | menos que isso |
+
+**Limite** de quem compra: preço do motor com o perfil dele × "paga até" × (1 + o que já cedeu). O Cientista varia ±8%, sorteado com a visita, e paga 30% a mais por peça fundida ou por criação que leva uma. **Mínimo** de quem vende: pedido × (0.95 - o que já cedeu). **Objeto fechado** vale 0.6 × a soma dos valores-base × "paga até", e não satura o mercado.
+
+| Cliente | Paga até | Cede (2ª, 3ª oferta) | Paciência | Traz | Recusa |
+|---|---|---|---|---|---|
+| Caminhoneiro | 1.00 | 4%, 2% | 3 | 2, 3 | Barulho ou Vibração ≥ 85 |
+| Colecionadora | 1.20 | 0%, 0% | 4 | 6 | qualquer defeito |
+| Contrabandista | 1.00 | 5%, 5% | 3 | 1, 4 | |
+| Bio-Cultivadora | 0.95 | 5%, 3% | 7 | 4, 5 | |
+| Inspetor | 1.00 | 3%, 0% | 5 | todos | Radiação ≥ 15 |
+| Novato | 0.90 | 10%, 10% | 6 | todos | Radiação ou Vivo > 50 |
+| Cientista | 1.05 | 5%, 0% | 5 | 5, 6 | |
+| Revendedor | 0.95 | 0%, 10% | 5 | 1, 2, 3 | |
+
+A recusa lê os 12 atributos do laudo, e não os 3 que ficam na peça guardada: senão mudaria em 30% das criações. Peça sem laudo conta como uma montagem de uma peça só, com a regra normal de peça ociosa: das 24, 8 não fazem nada sozinhas e valem metade.
+
+## De cliente para perfil de preço
+
+Os pesos e gostos à parte dão um nicho a cada um. Sem eles, em criações limpas, a Colecionadora era a melhor em 44% e o Cientista em nenhuma, e o Caminhoneiro empatava com o Inspetor. `npm run economia` cobra que cada um seja o melhor em 5% a 35%, nas limpas e no misto.
+
+| Cliente | Perfil | Diferenças |
+|---|---|---|
+| Caminhoneiro | Engenheiro | `s_defeito` 0, `s_limpo` 0 · Refrigeração 1.05, Iluminação 1.50, Sucata 1.35 |
+| Colecionadora Purista | Colecionador | `s_defeito` 1.30, `s_limpo` 1, `w_instab` 0 · Brilho 0.80, Vivo 0.30, Radiação 0.20 · Iluminação 0.75, Música 1.00, Arte 1.25 |
+| Contrabandista | Pirata | Barulho -0.40 |
+| Bio-Cultivadora | Bio-Contrabandista | `w_instab` 0 |
+| Inspetor | Engenheiro | `s_limpo` 2.50 · Refrigeração 0.95, Iluminação 1.20, Gerador 1.50, Propulsor 1.35, Música 1.55, Sucata 1.10 |
+| Novato | Fazendeiro | `s_defeito` 0 |
+| Cientista | Colecionador | `w_instab` 0.90, `s_limpo` 0 · Radiação 0.90, Gravidade 0.80, Vibração 0.60 · Refrigeração 0.55, Iluminação 0.65, Gerador 0.55, Propulsor 0.60 |
+| Revendedor | Engenheiro | `s_limpo` 2 · Magnetismo 0.90 · Refrigeração 1.00, Iluminação 1.25 |
 
 ## Os 5 perfis de preço
 
@@ -42,18 +88,18 @@ Gravidade negativa favorece empuxo; positiva, atração. Com Radiação ≥ 75, 
 |---|---|---|---|---|---|
 | `w_instab` | -0.70 | -0.80 | +0.50 | +0.35 | +0.30 |
 | `s_defeito` (> 0 pune, < 0 premia) | +1.10 | +1.30 | -0.45 | -0.60 | -0.30 |
-| `s_limpo` | 1.00 † | 1.50 | 0.00 | 0.25 | falta |
+| `s_limpo` | 1.00 † | 1.50 | 0.00 | 0.25 | 0.25 |
 | `w_linhagem_extra` | 0.05 † | 0.10 † | 0.10 † | 0.55 | 0.35 † |
 
-`peso_funcao` conhecido (faltam os outros 32 dos 40):
+`peso_funcao`. Os 8 com † ou vindos da fonte são de antes; os outros 32 e a coluna Sucata saíram da simulação da etapa 7. Iguais em `conferir.mjs`.
 
-| Perfil | Pesos |
-|---|---|
-| Fazendeiro | REFRIGERACAO 1.30 † · ILUMINACAO 1.15 † · ARMA_IMPROVISADA 0.55 |
-| Engenheiro | GERADOR_ENERGIA 1.35 † |
-| Pirata | ARMA_IMPROVISADA 1.40 |
-| Colecionador | ARTE_BIZARRA 1.45 † · MUSICA_ALERTA 1.20 † |
-| Bio-Contrabandista | BIOCULTIVO_SUPORTE 1.35 † |
+| Perfil | Refrig. | Ilum. | Gerador | Propulsor | Música | Arma | Biocultivo | Arte | Sucata |
+|---|---|---|---|---|---|---|---|---|---|
+| Fazendeiro | 1.30 † | 1.15 † | 1.10 | 0.90 | 0.85 | 0.55 | 1.30 | 0.75 | 1.15 |
+| Engenheiro | 1.15 | 1.30 | 1.35 † | 1.50 | 1.05 | 0.95 | 0.80 | 0.75 | 1.20 |
+| Pirata | 0.85 | 0.95 | 0.75 | 0.75 | 1.45 | 1.40 | 0.75 | 0.85 | 0.75 |
+| Colecionador | 0.75 | 0.80 | 0.65 | 0.75 | 1.20 † | 0.75 | 0.80 | 1.45 † | 0.60 |
+| Bio-Contrabandista | 0.95 | 1.05 | 0.80 | 0.75 | 0.70 | 0.90 | 1.35 † | 0.95 | 0.70 |
 
 † Deduzido dos 10 exemplos numéricos do dossiê 1, supondo valores em passos de 0.05. Não está escrito na fonte, mas reproduz os preços publicados.
 

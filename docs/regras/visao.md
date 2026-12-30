@@ -68,6 +68,24 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 30/12/2026 | No celular, o corte amplia a linha antes. Só o Cortador |
 | 30/12/2026 | A vibração começa desligada, e o som, ligado |
 | 30/12/2026 | A etapa 6 fecha com iPhone, Safari e Edge reais pendentes |
+| 30/12/2026 | O resto do jogo entra num **plano final**, etapas 7 a 17, com todas as ideias futuras. Depois, só polimento |
+| 30/12/2026 | Objeto para desmontar **só comprando**, de clientes e lotes. Sem dinheiro, chega um lote grátis do programa de reciclagem do governo |
+| 30/12/2026 | **Barganha:** propor o valor e ler a cara do cliente, em até 3 rodadas |
+| 30/12/2026 | **Paciência** do cliente cai por ação (ferramenta ou oferta), nunca por relógio |
+| 30/12/2026 | Conta sem dinheiro **vira dívida**: a luz é cortada e parte de cada venda paga. Não há falência |
+| 30/12/2026 | O jogo tem **final**, que muda com a reputação (honesto, contrabandista ou colecionador), e a oficina continua aberta |
+| 30/12/2026 | **Funcionários** só fazem o que o jogador já domina, em objetos comuns, e a mania deixa marca. Esteiras ficam de fora |
+| 30/12/2026 | **Guincho** visto de cima: planejar a força e o combustível, puxar e frear |
+| 30/12/2026 | Objetos novos em 4 lotes de 6, pelo caminho, até 30 |
+| 30/12/2026 | O **tesouro varia** a cada objeto, e nem sempre há. As pistas mostram sempre a verdade |
+| 30/12/2026 | **8 clientes**, e encerra: a meta de 12 cai |
+| 30/12/2026 | Naves funcionais entram como **encomenda**, na bancada de sempre |
+| 30/12/2026 | O **Balcão** é o terceiro lado da bancada. Manual, rádio e contratos ficam numa tela nova, o **Escritório** |
+| 30/12/2026 | Cada comprador leva **uma coisa por visita**, e o dia vem na ordem compra, vende, compra. O **sino** chama cada cliente |
+| 30/12/2026 | Os clientes só trazem objeto **já liberado**: terminar um libera o próximo |
+| 30/12/2026 | Peça solta segue a regra de **peça ociosa** do laudo: a que não faz nada sozinha vale metade |
+| 30/12/2026 | Cada cliente é o melhor comprador em 5% a 35% das criações |
+| 30/12/2026 | Pesquisa que faltava (mundo real e objetos novos): Victor roda no Gemini, com [dois prompts](../ideias/prompt-dossie-5.md) |
 
 ## Primeiro protótipo (só a bancada)
 
@@ -85,14 +103,14 @@ Fica fora: clientes, pátio, crises, social e história.
 
 ## Fases futuras
 
-Fazem parte do jogo, mas **depois da bancada**, e ainda não têm regra nem número. A arquitetura não deve impedi-las. Texto completo em [ideias-futuras.md](../ideias/ideias-futuras.md).
+Entram no [plano final](../PLANO-FINAL.md), cada uma na etapa em que encaixa. Ainda não têm regra nem número: ganham no plano da etapa. Texto completo em [ideias-futuras.md](../ideias/ideias-futuras.md).
 
-- **Buscar:** guincho com combustível e massa; pátio visto de cima.
-- **Preparar:** descontaminação; bancada de testes elétrica.
-- **Transformar:** prensa e fundição, com pureza da liga.
-- **Manter:** energia e oxigênio limitados; ferramentas que se desgastam.
-- **Negócio:** mercado que reage a guerras; leilão às cegas; papelada verdadeira ou falsa; fiscalização surpresa; funcionários com manias.
-- **História:** nave dos sonhos restaurada ao longo do jogo; caixas-pretas; IA de nave que vira funcionária.
+- **Buscar** (15): guincho com combustível e massa; pátio visto de cima.
+- **Preparar** (9): descontaminação; bancada de testes elétrica.
+- **Transformar** (12): prensa e fundição, com pureza da liga.
+- **Manter** (12): energia e oxigênio limitados; ferramentas que se desgastam.
+- **Negócio:** papelada verdadeira ou falsa e fiscalização surpresa (8); mercado que reage a guerras (13); leilão às cegas (14); funcionários com manias (15).
+- **História** (16): nave dos sonhos restaurada ao longo do jogo; caixas-pretas; IA de nave que vira funcionária (15).
 
 ---
 Origem: [GDD v0.1](../ideias/gdd-v0.1.md) · [conversa com o Claude](../ideias/conversa-claude.md) · [conversa com o Gemini](../ideias/conversa-gemini.md)

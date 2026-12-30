@@ -6,7 +6,7 @@ Como as 24 peças saem dos 6 objetos. Aprovado na etapa 5. Os números dos gesto
 
 - O objeto ocupa o lado **Desmontar** da bancada, nos 8×6 blocos. `M` vira para o lado **Montar**. Cada lado fica como estava.
 - As 4 peças ficam no chassi, presas por **fixadores**. Peça com todos soltos sai para a prateleira.
-- Depois das quatro, a bancada mostra os 6 objetos para escolher. A partida começa na Pistola; terminar um libera o próximo; o liberado volta sem limite.
+- Depois das quatro, a bancada mostra os 6 objetos para escolher. A partida começa na Pistola; terminar um libera o próximo; o liberado volta sem limite. **Muda na etapa 7:** o objeto passa a ser comprado no Balcão, e a Pistola do começo vem do programa de reciclagem do governo.
 - A peça nasce ao sair, já com os defeitos que ganhou.
 
 ## Gestos
@@ -73,4 +73,4 @@ Um por objeto, na regra 2+1 de [tesouros-estoque.md](tesouros-estoque.md). Só c
 - Tesouro vale 1.5 × o valor-base, arredondado: o save só aceita valor inteiro.
 - **A réplica vale metade sempre.** A ferramenta só revela, senão compensaria não olhar. Quem não olhou descobre no laudo.
 - **A confirmação é um aviso, não um número.** A agulha treme e a linha de leitura diz o que foi achado. O número mostrado é o verdadeiro, e em 6 das 12 combinações ele é zero.
-- Os outros 18 tesouros do catálogo ficam para depois do protótipo.
+- **Muda nas etapas 7 e 8:** o tesouro varia a cada objeto comprado, e nem sempre há. As pistas mostram sempre a verdade. Os outros 18 tesouros do catálogo entram na 8.

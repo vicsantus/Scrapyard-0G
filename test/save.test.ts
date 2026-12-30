@@ -1,12 +1,18 @@
 import { crc32 as nodeCrc32 } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { visitOf } from '../src/engine/content/clients.ts';
 import { whole } from '../src/engine/content/objects.ts';
+import { newPart } from '../src/engine/content/parts.ts';
+import { Sfc32Stream } from '../src/engine/rng/prng.ts';
+import { trigger, valveCenter } from '../src/engine/sim/salvage.ts';
 import { newGame, shelve } from '../src/engine/sim/worldState.ts';
 import { deleteGame, listGames, loadGame, saveGame } from '../src/persistence/idb/atomicStore.ts';
 import { MIGRATIONS, SAVE_VERSION, seal, type SaveEnvelope } from '../src/persistence/migrations/registry.ts';
+import { isGameState } from '../src/persistence/migrations/validator.ts';
+import type { GameState, Peca } from '../src/engine/types/schema.ts';
 import { crc32 } from '../src/sharing/binary/crc32.ts';
 import { fakeIdb } from './fakeIdb.ts';
-import { stocked } from './helpers.ts';
+import { fake, opened, stocked } from './helpers.ts';
 
 let box: ReturnType<typeof fakeIdb>['box'];
 beforeEach(() => {
@@ -18,6 +24,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 const game = { ...stocked('g1', 'Oficina São João', 42), salvage: whole(1) };
 const copy = (key: string) => box.stored.get(key) as SaveEnvelope<typeof game>;
+/** O que a versão 4 trouxe, numa partida que não tinha dinheiro nem Balcão. */
+const COUNTER = { money: 150, debt: 0, client: null, visits: [], queue: [], sales: [], met: [], today: { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 }, lineageLedger: [] };
+/** A mesma partida como a versão 3 gravava. */
+const older = (g: GameState) => { const { money, debt, client, visits, queue, sales, met, today, lineageLedger, salvage, ...rest } = g, { seed, secret, ...object } = salvage!; return { ...rest, salvage: object }; };
 /** A partida com a primeira peça na vaga `30 + x`: um estado diferente para cada número. */
 const at = (x: number) => shelve(game, 'p1', 30 + x);
 
@@ -74,17 +84,54 @@ describe('migração', () => {
   afterEach(() => void Object.assign(MIGRATIONS, real));
 
   it('save da versão 1, com o bloco de teste, abre com a bancada e a prateleira vazias', async () => {
-    const { nextId, stock, bench, joints, salvage, opened: _, unlocked, ...rest } = game;
+    const { nextId, stock, bench, joints, salvage, opened: _, unlocked, ...rest } = older(game);
     box.stored.set('g1:A', seal({ ...rest, testBlock: { x: 3, y: 2, turns: 0 } }, 1, 1, 1));
     const opened = (await loadGame('g1')).game;
-    expect(opened).toEqual({ ...rest, nextId: 1, stock: [], bench: [], joints: [], salvage, opened: 1, unlocked: 1 });
+    expect(opened).toEqual({ ...rest, nextId: 1, stock: [], bench: [], joints: [], salvage: whole(1, 1, true), opened: 1, unlocked: 1, ...COUNTER });
     expect(await listGames()).toMatchObject([{ id: 'g1', name: game.name, day: 1 }]);
   });
 
   it('save da versão 2 guarda peças, bancada e juntas, e ganha a Pistola para desmontar', async () => {
-    const { salvage, opened, unlocked, ...rest } = at(3);
+    const { salvage, opened, unlocked, ...rest } = older(at(3));
     box.stored.set('g1:A', seal(rest, 1, 1, 2));
-    expect((await loadGame('g1')).game).toEqual({ ...rest, salvage: { object: 1, loose: [], stripped: [], out: [], marks: [], found: false, polished: false }, opened: 1, unlocked: 1 });
+    expect((await loadGame('g1')).game).toEqual({ ...rest, salvage: whole(1, 1, true), opened: 1, unlocked: 1, ...COUNTER });
+  });
+
+  it('save da versão 3 ganha dinheiro e fila, e o objeto aberto mantém o fio-gatilho, a válvula e o segredo', async () => {
+    const now = opened(4, 7, at(3)), before = older({ ...now, salvage: { ...now.salvage!, loose: ['13.1'], found: true } });
+    box.stored.set('g1:A', seal(before, 1, 1, 3));
+    const next = (await loadGame('g1')).game;
+    expect(next).toEqual({ ...before, salvage: { ...before.salvage, seed: 7, secret: true }, ...COUNTER });
+    // A chave de antes era v1|bench|<semente>|<peça>|<quantos abriu>.
+    const rng = Sfc32Stream.fromDomain('v1|bench|42|peca.16|7');
+    expect(trigger(next)).toBe(['16.1', '16.2', '16.3'][rng.nextInt(3)]);
+    expect(valveCenter(next, '16.4')).toBe((35 + Sfc32Stream.fromDomain('v1|bench|42|peca.16|7').nextInt(51)) / 100);
+  });
+
+  it('criação e fusão da versão 3 entram no livro de linhagem, e o save abre', async () => {
+    const s = game.stock[0].peca, baked = { ...s, blueprint_id: 'BAKED', id: 'p30' } as Peca, fused = { ...fake('p31', { temp: 40, brilho: 30 }, { volatilidade: 20 }) };
+    const extra = [baked, fused].map((peca, i) => ({ peca, slot: 30 + i, day: 1, pinned: false }));
+    box.stored.set('g1:A', seal(older({ ...game, nextId: 40, stock: [...game.stock, ...extra] }), 1, 1, 3));
+    const ledger = (await loadGame('g1')).game.lineageLedger;
+    expect(ledger).toEqual([
+      { id: 'p30', kind: 'BAKED', name: baked.nome, day: 1, origin: 'ORIG_ORBITAL', parents: [] },
+      { id: 'p31', kind: 'FUSED', name: fused.nome, day: 1, origin: 'ORIG_SONDA', parents: [], anomaly: 'ANOM_SINGUL' },
+    ]);
+  });
+
+  it('dinheiro, visita, venda e laudo inventados são recusados', () => {
+    const visit = visitOf('novato'), made = newPart('peca.01', 'p1'), laudo = { vector: made.atributos_base, reactions: ['R12' as const], parts: 2, idle: 0, value: 115, origins: 2, fused: 0, depth: 0, discount: 0.05, instability: 12 };
+    const baked = { ...made, blueprint_id: 'BAKED' as const, laudo }, withPart = (peca: object) => ({ ...game, stock: [{ ...game.stock[0], peca }], bench: [], joints: [] });
+    const ok: object[] = [game, { ...game, client: visit }, { ...game, visits: [visit, { ...visitOf('caminhoneiro'), kind: 'sell', offer: whole(2, 3), ask: 340 }], unlocked: 2 }, { ...game, queue: [{ ...whole(1, 3), found: true, secret: true }] }, withPart(baked)];
+    for (const g of ok) expect(isGameState(g), JSON.stringify(g).slice(0, 200)).toBe(true);
+    const bad: object[] = [
+      { ...game, money: -1 }, { ...game, money: 1.5 }, { ...game, debt: NaN }, { ...game, client: { ...visit, client: 'rei' } }, { ...game, client: { ...visit, patience: -1 } }, { ...game, client: { ...visit, round: 3 } }, { ...game, client: { ...visit, mood: 300 } },
+      { ...game, client: { ...visit, kind: 'sell' } }, { ...game, client: visit, visits: [visit] }, { ...game, visits: undefined }, { ...game, client: { ...visit, usedTools: ['torch'] } },
+      { ...game, queue: [{ ...whole(1), loose: ['02.1'] }] }, { ...game, unlocked: 1, queue: [whole(2)] }, { ...game, salvage: { ...whole(1), seed: 0 } }, { ...game, salvage: { ...whole(1), secret: 'sim' } },
+      { ...game, sales: [[1, 2]] }, { ...game, sales: Array(13).fill(made.atributos_base) }, { ...game, met: ['novato', 'novato'] }, { ...game, met: ['rei'] }, { ...game, today: { earned: 1 } },
+      { ...game, lineageLedger: [{ id: 'p1' }] }, withPart({ ...made, laudo }), withPart({ ...baked, laudo: { ...laudo, value: -5 } }), withPart({ ...baked, laudo: { ...laudo, vector: [1] } }), withPart({ ...baked, laudo: { ...laudo, reactions: ['R99'] } }), withPart({ ...baked, laudo: { ...laudo, idle: 3 } }),
+    ];
+    for (const g of bad) expect(isGameState(g), JSON.stringify(g, (k, v) => (k === 'stock' ? undefined : v)).slice(0, 300)).toBe(false);
   });
 
   it('abre o save antigo, guarda a cópia pre-v antes de gravar e só uma vez', async () => {

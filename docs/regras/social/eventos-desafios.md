@@ -56,7 +56,7 @@ Limite aceito: quem editar o código consegue forjar uma peça. O CRC32 só pega
 
 ## Desafio por link
 
-O jogador congela **5 a 8 sobras**, fixa comprador, setor e crise, monta a própria versão e envia o link com a pontuação a bater. Quem abre joga em bancada isolada com o mesmo lixo e pode responder com o cartão da criação vencedora. Chamada: "🏆 Consegue bater 14.850 Cr com o mesmo lixo?".
+O jogador congela **5 a 8 sobras**, fixa comprador, setor e crise, monta a própria versão e envia o link (`?d=`) com a pontuação a bater. Quem abre joga em bancada isolada com o mesmo lixo e pode responder com o cartão da criação vencedora. Chamada: "🏆 Consegue bater 14.850 Cr com o mesmo lixo?".
 
 Só o dossiê 3 define os campos das sobras congeladas; ver o layout em [cartao.md](../tecnico/cartao.md).
 

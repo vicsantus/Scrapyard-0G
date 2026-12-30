@@ -1,25 +1,26 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fixadoresOf, OBJECTS } from '../src/engine/content/objects.ts';
-import { bring, extract, free, loosen, trigger, valveCenter } from '../src/engine/sim/salvage.ts';
+import { extract, free, loosen, trigger, valveCenter } from '../src/engine/sim/salvage.ts';
 import { newGame } from '../src/engine/sim/worldState.ts';
 import { type FixadorId, type GameState, type ObjectId, type PartId, partsOf, type Tip } from '../src/engine/types/schema.ts';
 import { t } from '../src/i18n/index.ts';
 import { slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
 import { createHands, type Host } from '../src/ui/input/hands.ts';
-import type { Tool } from '../src/ui/input/pointerController.ts';
+import type { Side, Tool } from '../src/ui/input/pointerController.ts';
 import { createStrip } from '../src/ui/input/strip.ts';
+import { opened } from './helpers.ts';
 
 const view: View = { w: 600, h: 270, unit: 4 / 3, bench: { x: 100, y: 40 }, shelf: { x: 370, y: 40, slot: 36, rows: 4 } };
 /** A costura ampliada num celular em pé: 3 vezes. */
 const near: View = { w: 90, h: 185, unit: 4, bench: { x: -20, y: 60 }, shelf: { x: 91, y: 0, slot: 36, rows: 0 } };
 let game: GameState, tool: Tool, tip: Tip, steady: boolean, selected: string | null, said: string, now: number, touch: boolean;
-let strip: ReturnType<typeof createStrip>, zoom: FixadorId | null;
-const open = (n: ObjectId) => { game = bring({ ...newGame('g', 'x', 1), salvage: null, unlocked: 6 }, n); };
+let strip: ReturnType<typeof createStrip>, zoom: FixadorId | null, side: Side;
+const open = (n: ObjectId) => { game = opened(n); };
 beforeEach(() => {
   open(1);
-  [tool, tip, steady, selected, said, now, touch, zoom] = ['hand', 'hex', false, null, '', 0, false, null];
+  [tool, tip, steady, selected, said, now, touch, zoom, side] = ['hand', 'hex', false, null, '', 0, false, null, 'strip'];
   const host: Host = {
-    side: () => 'strip', tip: () => tip, steady: () => steady, game: () => game, view: () => (zoom ? near : view), tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id),
+    side: () => side, tip: () => tip, steady: () => steady, game: () => game, view: () => (zoom ? near : view), tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id),
     setTool: (x) => void (tool = x), scroll: () => {}, pan: () => {}, menu: () => {}, say: (text) => void (said = text), holding: () => {},
     zoom: () => zoom, setZoom: (id) => void (zoom = id), play: () => {}, open: () => true,
   };
@@ -381,4 +382,44 @@ it('os 6 objetos saem inteiros só com o motor na ordem da tabela', () => {
     }
     expect([game.salvage, said]).toEqual([null, t.strip.finished(t.objects[n])]);
   }
+});
+
+describe('no Balcão, o objeto é do cliente', () => {
+  it('nenhuma ferramenta solta, corta nem acalma nada, com ou sem "Segurar"', () => {
+    for (const n of [1, 2, 3, 4, 5, 6] as ObjectId[]) for (steady of [false, true]) for (tool of ['hand', 'wrench', 'cutter', 'pliers', 'polish', 'lens'] as Tool[]) {
+      open(n);
+      side = 'counter';
+      const before = game;
+      for (const f of fixadoresOf(n)) { const p = spot(f.at.x, f.at.y); send('press', p); send('grab', p); send('move', { x: p.x + 20, y: p.y }); wait(200); send('drop', p); send('release', p); send('tap', p); }
+      expect(game).toBe(before);
+      expect(strip.busy()).toBe(false);
+    }
+  });
+  it('ir ao Balcão e voltar não desfaz o parafuso girado pela metade', () => {
+    const c = at('03.1'), mine = game;
+    tool = 'wrench';
+    sweep(line(c, { x: c.x, y: c.y - 2.1 }), 1.5);
+    const half = strip.scene(now).turned.get('03.1');
+    expect(half).toBeGreaterThan(0.3);
+    side = 'counter';
+    game = opened(3, 8);
+    expect(strip.scene(now)).toMatchObject({ active: null, open: [] });
+    expect(strip.scene(now).turned.size).toBe(0);
+    side = 'strip';
+    game = mine;
+    expect(strip.scene(now).turned.get('03.1')).toBe(half);
+  });
+  it('tocar mostra a peça, e a prateleira continua arrumável, mesmo passando por cima do objeto', () => {
+    game = { ...extract(['02.1', '02.2'].reduce((s, id) => loosen(s, id as FixadorId), game), 'peca.02'), salvage: opened(2).salvage };
+    side = 'counter';
+    send('tap', spot(1.5, 2.5));
+    expect(selected).toBe('peca.05');
+    send('press', slot(0));
+    send('grab', slot(0));
+    send('move', spot(2, 2));
+    send('move', slot(3));
+    send('drop', slot(3));
+    send('release', slot(3));
+    expect([game.stock[0].slot, strip.busy()]).toEqual([3, false]);
+  });
 });

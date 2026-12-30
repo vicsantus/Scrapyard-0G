@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { whole } from '../src/engine/content/objects.ts';
 import { newPart } from '../src/engine/content/parts.ts';
 import { bring, extract, inspect, loosen, polish, strip } from '../src/engine/sim/salvage.ts';
 import { drop, join, keep, newGame, pin, receive, shelve, spin, switchOn, take, tear, untie } from '../src/engine/sim/worldState.ts';
@@ -6,9 +7,9 @@ import { powerOn } from '../src/engine/sim/workbench.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
 import type { FixadorId, GameState, ObjectId, TipoAcabamento } from '../src/engine/types/schema.ts';
 import { diffCues, runCues } from '../src/ui/audio/cues.ts';
-import { at, stocked } from './helpers.ts';
+import { at, opened, stocked } from './helpers.ts';
 
-const open = (n: ObjectId): GameState => bring({ ...newGame('g', 'x', 1), salvage: null, unlocked: 6 }, n);
+const open = (n: ObjectId): GameState => opened(n);
 const put = (s: GameState, n: number, x: number, y: number) => drop(s, take(s, `p${n}`)!, x, y);
 const joined = (s: GameState, finish: TipoAcabamento) => { const [c] = facingJoints([at(4, 2, 2), at(1, 3, 2)]); return join(s, { id: c.peca_a_id, socket: c.socket_a_id }, { id: c.peca_b_id, socket: c.socket_b_id }, finish); };
 
@@ -30,7 +31,7 @@ describe('o que mudou na partida, em som', () => {
     let s: GameState = { ...open(4), salvage: { ...open(4).salvage!, loose: ['13.1', '13.2', '14.1', '15.1', '16.1', '16.2', '16.3', '16.4'], out: [] } };
     const cues = (['peca.13', 'peca.14', 'peca.15', 'peca.16'] as const).map((p) => { const next = extract(s, p), c = diffCues(s, next); s = next; return c; });
     expect(cues).toEqual([['shelve'], ['shelve'], ['shelve'], ['shelve', 'finished']]);
-    expect(diffCues(s, bring(s, 2))).toEqual(['bring']);
+    expect(diffCues(s, bring({ ...s, queue: [whole(2, 9)] }, 0))).toEqual(['bring']);
   });
   it('montar: soltar, encaixar, girar, juntar, arrancar e guardar', () => {
     const s = stocked('g', 'x', 1), one = put(s, 4, 2, 2), far = put(one, 1, 5, 5), two = put(one, 1, 3, 2);

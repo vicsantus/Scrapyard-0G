@@ -22,7 +22,7 @@ for (const n of OBJECT_IDS) {
       await page.keyboard.press('Escape');
     }
     await expect(page.getByRole('group', { name: t.strip.choose })).toBeVisible();
-    await page.getByRole('button', { name: t.objects[n] }).click(); // o mesmo volta
+    await page.getByRole('button', { name: t.objects[1] }).click(); // o que esperava na fila
     await expect(page.getByRole('group', { name: t.strip.choose })).toBeHidden();
   });
 }
@@ -71,7 +71,7 @@ test('inspeção: número exato, tesouro confirmado antes de abrir, e a réplica
   await expect(page.getByRole('region', { name: t.parts['peca.10'] })).toContainText(t.treasures.REPLICA);
 });
 
-test('partida nova: abre na Pistola, com a prateleira vazia e os outros objetos fechados', async ({ page }) => {
+test('partida nova: abre na Pistola, com a prateleira vazia, e M passa pelos três lados', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await page.getByRole('switch', { name: 'Com guia: sim' }).click();
@@ -85,6 +85,9 @@ test('partida nova: abre na Pistola, com a prateleira vazia e os outros objetos 
   await expect(page.getByRole('button', { name: 'Ligar' })).toBeVisible();
   await page.keyboard.press('m');
   await expect(page.getByRole('button', { name: 'Ligar' })).toBeHidden();
+  await expect(page.getByRole('button', { name: t.counter.bell })).toBeVisible();
+  await page.keyboard.press('m');
+  await expect(status(page)).toHaveText(t.strip.hints.hand);
 });
 
 /** Quanto de cada PNG de art/ está nesta captura, com o canto dele em `corner`: de 0 a 1 dos pixels opacos, nas cores certas. */

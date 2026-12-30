@@ -1,8 +1,8 @@
-import type { GameState } from '../../engine/types/schema.ts';
+import type { GameState, LineageRecord, Owned } from '../../engine/types/schema.ts';
 import { crc32 } from '../../sharing/binary/crc32.ts';
 import { isGameState } from './validator.ts';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** O envelope não muda de forma entre versões: é por ele que uma versão velha reconhece um save mais novo. */
 export interface SaveEnvelope<T = unknown> { saveVersion: number; revision: number; savedAtUtcMs: number; crc32: number; payload: T }
@@ -24,6 +24,14 @@ export const MIGRATIONS: Record<number, (payload: Payload) => Payload> = {
   1: ({ testBlock, ...rest }) => ({ ...rest, nextId: 1, stock: [], bench: [], joints: [] }),
   // Entra o lado Desmontar, com a Pistola. O que estava na prateleira e na bancada continua.
   2: (rest) => ({ ...rest, salvage: { object: 1, loose: [], stripped: [], out: [], marks: [], found: false, polished: false }, opened: 1, unlocked: 1 }),
+  // Entra o Balcão. O objeto aberto fica com o número que já decidia os fios e as válvulas dele, e com o segredo. O dia de hoje não tem visitas.
+  3: (rest) => ({
+    ...rest, salvage: rest.salvage && { ...rest.salvage, seed: rest.opened, secret: true },
+    money: 150, debt: 0, client: null, visits: [], queue: [], sales: [], met: [], today: { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 },
+    lineageLedger: (rest.stock as Owned[]).flatMap(({ peca: p, day }): LineageRecord[] => (p.blueprint_id !== 'BAKED' && p.blueprint_id !== 'FUSED' ? [] : [
+      { id: p.id, kind: p.blueprint_id, name: p.nome, day, origin: p.linhagem.origens_dominantes[0].origem, parents: [], ...(p.eh_fundida && { anomaly: p.tag_anomalia }) },
+    ])),
+  }),
 };
 
 const sum = (version: number, revision: number, savedAt: number, payload: unknown) =>

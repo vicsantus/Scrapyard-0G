@@ -1,5 +1,5 @@
 // O objeto na bancada: soltar fixador, marcar erro, inspecionar, polir e tirar peça. Ação recusada devolve o próprio estado. Regra: docs/regras/bancada/desmonte.md
-import { fixadoresOf, type Fixador, OBJECTS, OPPOSITE, partOf, whole, type WireLook } from '../content/objects.ts';
+import { fixadoresOf, type Fixador, OBJECTS, OPPOSITE, partOf, type Treasure, type WireLook } from '../content/objects.ts';
 import { newPart } from '../content/parts.ts';
 import { clamp } from '../math.ts';
 import { Sfc32Stream } from '../rng/prng.ts';
@@ -13,10 +13,12 @@ const LOOKS: readonly WireLook[] = ['red', 'blue', 'amber'];
 const find = (s: GameState, id: FixadorId): Fixador | undefined => s.salvage ? OBJECTS[s.salvage.object].fixadores.find((f) => f.id === id) : undefined;
 const change = (s: GameState, more: Partial<Salvage>): GameState => ({ ...s, salvage: { ...s.salvage!, ...more } });
 /** Muda de um objeto para o outro, e é o mesmo ao recarregar. */
-const draw = (s: GameState, id: FixadorId) => Sfc32Stream.fromDomain(`v1|bench|${s.worldSeed}|${partOf(id)}|${s.opened}`);
+const draw = (s: GameState, id: FixadorId) => Sfc32Stream.fromDomain(`v1|bench|${s.worldSeed}|${partOf(id)}|${s.salvage!.seed}`);
+/** O segredo deste objeto; null se ele veio sem nenhum. */
+export const treasureOf = (o: Salvage | null): Treasure | null => (o?.secret ? OBJECTS[o.object].treasure : null);
 
-/** Traz um objeto já liberado, se a bancada está vazia. */
-export const bring = (s: GameState, object: ObjectId): GameState => (s.salvage || object > s.unlocked ? s : { ...s, salvage: whole(object), opened: s.opened + 1 });
+/** Traz da fila o objeto da posição `at`, se a bancada está vazia. */
+export const bring = (s: GameState, at: number): GameState => (s.salvage || !s.queue[at] ? s : { ...s, salvage: s.queue[at], queue: s.queue.filter((_, i) => i !== at) });
 
 /** Qual dos três fios piratas é o gatilho deste objeto. */
 export const trigger = (s: GameState): FixadorId => PIRATE[draw(s, '16.1').nextInt(3)];
@@ -72,14 +74,14 @@ export function strip(s: GameState, id: FixadorId): GameState {
 }
 /** A crosta do tesouro saiu. Ela não prende a peça. */
 export function polish(s: GameState, hurt = false): GameState {
-  const o = s.salvage, treasure = o && OBJECTS[o.object].treasure;
+  const o = s.salvage, treasure = treasureOf(o);
   if (!o || !treasure?.crust || o.polished || o.out.includes(treasure.part)) return s;
   return change(s, { polished: true, marks: hurt ? [...o.marks, { part: treasure.part, defect: 'RISCO_LIXA' }] : o.marks });
 }
 /** A ferramenta passou pela peça. Só muda quando confirma o tesouro. */
 export function inspect(s: GameState, part: PartId, tool: Inspector): GameState {
-  const o = s.salvage, treasure = o && OBJECTS[o.object].treasure;
-  return !o || o.found || part !== treasure!.part || o.out.includes(part) || !treasure!.tools.includes(tool) ? s : change(s, { found: true });
+  const o = s.salvage, treasure = treasureOf(o);
+  return !o || o.found || part !== treasure?.part || o.out.includes(part) || !treasure.tools.includes(tool) ? s : change(s, { found: true });
 }
 
 /** O que cada ferramenta de inspeção mede, com número exato. Só o que a peça tem. */
@@ -99,12 +101,12 @@ const OWN: Partial<Record<PartId, typeof EFFECT>> = { 'peca.14': { PARAFUSO_ESPA
 
 /** A peça como está agora, ainda no objeto. É a mesma que nasce ao sair. */
 export function inside(s: GameState, part: PartId, id = ''): PecaInteira {
-  const o = s.salvage!, { treasure } = OBJECTS[o.object], base = newPart(part, id), defeitos = o.marks.filter((m) => m.part === part).map((m) => m.defect), attrs = [...base.atributos_base];
+  const o = s.salvage!, treasure = treasureOf(o), base = newPart(part, id), defeitos = o.marks.filter((m) => m.part === part).map((m) => m.defect), attrs = [...base.atributos_base];
   for (const d of defeitos) for (const [a, f] of Object.entries({ ...EFFECT[d], ...OWN[part]?.[d] }) as [AtributoId, (v: number) => number][]) {
     if (attrs[AT[a]]) attrs[AT[a]] = Math.round(clamp(f(attrs[AT[a]]), AT[a] < 3 ? -100 : 0, 100));
   }
   const peca = { ...base, atributos_base: attrs, defeitos };
-  if (part !== treasure.part) return peca;
+  if (part !== treasure?.part) return peca;
   // A réplica vale metade sempre: se desmascarar é que baixasse o valor, compensaria não olhar.
   if (treasure.id === 'REPLICA') return { ...peca, valor_base: Math.round(base.valor_base * FAKE), tesouro: { id: treasure.id, revelado: o.found } };
   return o.found && !defeitos.length && (!treasure.crust || o.polished) ? { ...peca, valor_base: Math.round(base.valor_base * RICH), tesouro: { id: treasure.id, revelado: true } } : peca;

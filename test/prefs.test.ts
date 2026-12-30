@@ -4,10 +4,11 @@ import { SHOTS } from '../src/ui/audio/voices.ts';
 import { clean, DEFAULTS } from '../src/ui/hud/prefs.ts';
 
 describe('preferências do aparelho', () => {
-  it('som ligado em volume médio, vibração desligada, contraste conforme o aparelho', () => expect(DEFAULTS).toEqual({ effects: 80, ambience: 50, music: 40, buzz: 'off', contrast: null }));
+  it('som ligado em volume médio, vibração desligada, contraste conforme o aparelho', () => expect(DEFAULTS).toEqual({ effects: 80, ambience: 50, music: 40, buzz: 'off', contrast: null, patience: true }));
   it('o que veio estragado do armazenamento volta ao padrão, campo a campo', () => {
     expect([null, 'x', 7, []].map(clean)).toEqual([DEFAULTS, DEFAULTS, DEFAULTS, DEFAULTS]);
     expect(clean({ effects: 200, ambience: -5, music: 'alto', buzz: 'muito', contrast: 1, outro: 1 })).toEqual({ ...DEFAULTS, effects: 100, ambience: 0 });
+    expect([clean({ patience: false }).patience, clean({ patience: 'não' }).patience]).toEqual([false, true]);
     expect(clean({ effects: 0, music: 12.4, buzz: 'strong', contrast: false })).toEqual({ ...DEFAULTS, effects: 0, music: 12, buzz: 'strong', contrast: false });
   });
 });

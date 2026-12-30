@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { newPart } from '../src/engine/content/parts.ts';
-import { fixadoresOf, OBJECTS, partOf } from '../src/engine/content/objects.ts';
+import { fixadoresOf, OBJECTS, partOf, whole } from '../src/engine/content/objects.ts';
 import { lay } from '../src/engine/sim/grid.ts';
 import { bring, extract, faultOf, free, inside, inspect, locked, loosen, pirateLook, polish, strip, trigger, valveCenter } from '../src/engine/sim/salvage.ts';
 import { newGame, switchOn } from '../src/engine/sim/worldState.ts';
 import { AT, ATTRS, BENCH, type DefectId, type FixadorId, FIXADOR_IDS, type GameState, INSPECT, type Inspector, OBJECT_IDS, type ObjectId, type PartId, partsOf, type TesouroId } from '../src/engine/types/schema.ts';
 import { isGameState } from '../src/persistence/migrations/validator.ts';
 import { stream } from '../tools/arrangements.ts';
+import { opened } from './helpers.ts';
 
 const fresh = newGame('abc', 'Oficina', 12345);
 /** A partida com o objeto `n` aberto, inteiro. */
-const open = (n: ObjectId): GameState => bring({ ...fresh, salvage: null, unlocked: 6 }, n);
+const open = (n: ObjectId): GameState => opened(n, 2, fresh);
 const peca = (n: number) => `peca.${String(n).padStart(2, '0')}` as PartId;
 /** Solta tudo o que prende a peça, na ordem certa. */
 function release(s: GameState, part: PartId): GameState {
@@ -58,16 +59,20 @@ describe('tirar as peças', () => {
       }
       expect([s.salvage, s.unlocked]).toEqual([null, Math.min(6, n + 1)]);
       if (n < 6) {
-        expect(bring(s, (n + 2) as ObjectId)).toBe(s); // ainda bloqueado
-        s = bring(s, (n + 1) as ObjectId);
-        expect([s.salvage!.object, s.opened]).toEqual([n + 1, n + 1]);
+        s = bring({ ...s, queue: [whole((n + 1) as ObjectId, n + 1, true)] }, 0);
+        expect([s.salvage!.object, s.salvage!.seed, s.queue]).toEqual([n + 1, n + 1, []]);
       }
     }
     expect(s.stock.map((o) => o.peca.blueprint_id).sort()).toEqual(Array.from({ length: 24 }, (_, i) => peca(i + 1)));
     expect(s.stock.every((o) => !o.peca.defeitos.length)).toBe(true);
-    expect(bring(s, 1).salvage!.object).toBe(1); // o liberado volta
   });
-  it('com um objeto aberto, não se traz outro', () => { const s = open(2); expect(bring(s, 1)).toBe(s); });
+  it('traz da fila o objeto escolhido; com um aberto, ou fora da fila, nada', () => {
+    const queue = [whole(1, 5), whole(2, 6)], s: GameState = { ...fresh, salvage: null, queue };
+    expect(bring(s, 1)).toEqual({ ...s, salvage: queue[1], queue: [queue[0]] });
+    expect(bring(s, 2)).toBe(s);
+    const busy = { ...open(2), queue };
+    expect(bring(busy, 0)).toBe(busy);
+  });
   it('a peça vai para a vaga pedida, se estiver livre', () => {
     const s = extract(release(open(2), peca(5)), peca(5), 9), again = extract(release(s, peca(6)), peca(6), 9);
     expect(again.stock.map((o) => o.slot)).toEqual([9, 0]);
@@ -107,8 +112,8 @@ describe('ordem', () => {
   });
   it('fio pirata: o gatilho muda de um objeto para o outro, é o mesmo ao recarregar, e a cor não o entrega', () => {
     const found = new Set<string>(), looks = new Set<string>();
-    for (let opened = 0; opened < 40; opened++) {
-      const s = bring({ ...fresh, salvage: null, unlocked: 6, opened }, 4), id = trigger(s);
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = opened(4, seed, fresh), id = trigger(s);
       expect(trigger(structuredClone(s))).toBe(id);
       found.add(id);
       looks.add(pirateLook(s, id));
@@ -120,7 +125,7 @@ describe('ordem', () => {
     expect([found.size, looks.size]).toEqual([3, 3]);
   });
   it('a faixa da válvula cabe no curso e muda com o objeto', () => {
-    const centers = Array.from({ length: 30 }, (_, opened) => valveCenter(bring({ ...fresh, salvage: null, unlocked: 6, opened }, 2), '06.1'));
+    const centers = Array.from({ length: 30 }, (_, k) => valveCenter(opened(2, k + 1, fresh), '06.1'));
     expect(centers.every((c) => c >= 0.35 && c <= 0.85)).toBe(true);
     expect(new Set(centers).size).toBeGreaterThan(10);
   });
@@ -188,6 +193,13 @@ describe('tesouros', () => {
       expect(inspect(s, part, tool) !== s, `${part} com ${tool}`).toBe(right);
     }
   });
+  it('sem segredo, ferramenta e polidor não acham nada, e a peça é a comum, até o Compressor', () => {
+    for (const n of OBJECT_IDS) {
+      const s: GameState = { ...fresh, unlocked: 6, salvage: whole(n, 3, false) }, { part, tools } = OBJECTS[n].treasure;
+      expect([inspect(s, part, tools[0]), polish(s)]).toEqual([s, s]);
+      expect(inside(s, part, 'x')).toEqual(newPart(part, 'x'));
+    }
+  });
   it('a réplica vale metade sempre; a ferramenta só revela, e o laudo também', () => {
     const blind = extract(release(open(3), 'peca.10'), 'peca.10'), seen = extract(release(inspect(open(3), 'peca.10', 'lens'), 'peca.10'), 'peca.10');
     expect(blind.stock[0].peca).toMatchObject({ valor_base: 25, tesouro: { id: 'REPLICA', revelado: false } });
@@ -207,7 +219,7 @@ it('300 desmontes sorteados: nenhuma peça some, duplica ou reprova no validador
   const rng = stream('salvage'), pick = <T,>(l: readonly T[]) => l[rng.nextInt(l.length)];
   let done = 0, scarred = 0, rich = 0;
   for (let k = 0; k < 300; k++) {
-    let s = bring({ ...fresh, salvage: null, unlocked: 6, opened: k }, pick(OBJECT_IDS));
+    let s = opened(pick(OBJECT_IDS), k + 1, fresh);
     const { object } = s.salvage!, parts = partsOf(object), ids = fixadoresOf(object).map((f) => f.id);
     for (let step = 0; step < 120 && s.salvage; step++) {
       const id = pick(ids), part = pick(parts), kind = rng.nextInt(10);

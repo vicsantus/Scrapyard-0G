@@ -1,6 +1,6 @@
 // O lado Desmontar: chassi, peças, fixadores e pistas. Só fillRect em pixel inteiro, como em workbenchRenderer.ts.
-import { type Fixador, OBJECTS, partOf, type Spot } from '../../engine/content/objects.ts';
-import { inside, pirateLook, spotOf, trigger } from '../../engine/sim/salvage.ts';
+import { type Fixador, OBJECTS, partOf, type Spot, type Treasure } from '../../engine/content/objects.ts';
+import { inside, pirateLook, spotOf, treasureOf, trigger } from '../../engine/sim/salvage.ts';
 import { heat, WORK } from '../../engine/sim/work.ts';
 import { BENCH, type GameState, type PartId, partsOf } from '../../engine/types/schema.ts';
 import { grain, lookOf } from './looks.ts';
@@ -20,7 +20,7 @@ export function drawStrip(pen: Pen, game: GameState, scene: Scene) {
   if (!o) return;
   const origin = px({ x: 0, y: 0 });
   picture(`objects/${o.object}`, origin.x, origin.y);
-  const { fixadores, treasure } = OBJECTS[o.object], left = (id: Fixador['id']) => !o.loose.includes(id);
+  const { fixadores } = OBJECTS[o.object], treasure = treasureOf(o), left = (id: Fixador['id']) => !o.loose.includes(id);
   const blink = (ms: number) => Math.floor(time / ms) % 2 === 0;
 
   for (const id of partsOf(o.object)) {
@@ -29,12 +29,12 @@ export function drawStrip(pen: Pen, game: GameState, scene: Scene) {
     const lift = strip.active?.lift && fixadores.some((f) => f.id === strip.active!.id && partOf(f.id) === id) ? Math.round(strip.active.lift * BLOCK) : 0;
     const living = fixadores.find((f) => f.kind === 'living' && partOf(f.id) === id && left(f.id)), beat = living && Math.floor(time / 300) % 4 === 0 ? 1 : 0;
     const peca = inside(game, id), { dx, dy } = still || strip.active ? { dx: 0, dy: 0 } : shake(peca.atributos_base, time);
-    const prize = id === treasure.part, twitch = prize && treasure.id === 'SIMBIONTE' && Math.floor(time / 90) % 11 < 2 ? 1 : 0; // pista: treme fora do compasso da vida
+    const prize = id === treasure?.part, twitch = prize && treasure!.id === 'SIMBIONTE' && Math.floor(time / 90) % 11 < 2 ? 1 : 0; // pista: treme fora do compasso da vida
     part(peca, 0, at.x + dx + twitch, at.y - lift - beat + dy, { plugs: false, halo: id === selected ? '#fff0b0' : prize && o.found && blink(500) ? '#ffc93d' : living ? '#c9577f' : null });
     const crust = fixadores.find((f) => f.kind === 'crust' && partOf(f.id) === id && left(f.id));
     if (crust) scab(crust.id, at, lookOf(peca, 0, false));
-    if (id === treasure.part && treasure.crust && !o.polished) scab(id, at, lookOf(peca, 0, false));
-    if (prize) clues(at);
+    if (prize && treasure!.crust && !o.polished) scab(id, at, lookOf(peca, 0, false));
+    if (prize) clues(at, treasure!);
   }
 
   // Antes dos fixadores: fumaça e faísca não podem esconder o que se aperta.
@@ -51,7 +51,7 @@ export function drawStrip(pen: Pen, game: GameState, scene: Scene) {
     }
   }
   /** As duas pistas do tesouro, sempre à vista de quem procura, até na crosta. Posições no desenho de cada peça, em pixels. */
-  function clues({ x, y }: Point) {
+  function clues({ x, y }: Point, treasure: Treasure) {
     const spark = (dx: number, dy: number, on: boolean) => on && (fill(PALETTE.white, x + dx - 2, y + dy, 5, 1), fill(PALETTE.white, x + dx, y + dy - 2, 1, 5));
     if (treasure.id === 'LIGA_RARA') { fill('#fff0b0', x + 52, y + 5, 2, 2); fill('#ffc93d', x + 54, y + 6, 1, 2); if (!o!.polished) fill(PALETTE.edge, x + 22, y + 21, 18, 4); }
     if (treasure.id === 'IA_PRESA') { fill(CODE[Math.floor(time / 220) % CODE.length] ? '#4cc3f0' : '#173a5c', x + 20, y + 6, 3, 3); fill(blink(700) ? '#ff6a3a' : '#c6322f', x + 12, y + 25, 8, 1); }

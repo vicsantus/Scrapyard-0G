@@ -1,9 +1,10 @@
 import { type MouseEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fixadoresOf, OBJECTS, partOf } from '../../engine/content/objects.ts';
+import { equip, inspectOffer, withOffer } from '../../engine/sim/counter.ts';
 import { lay } from '../../engine/sim/grid.ts';
-import { bring, inside, inspect, measure, spotOf, trigger } from '../../engine/sim/salvage.ts';
+import { bring, inside, inspect, measure, spotOf, treasureOf, trigger } from '../../engine/sim/salvage.ts';
 import { keep, loose, position, switchOn } from '../../engine/sim/worldState.ts';
-import { type FixadorId, type GameState, INSPECT, type Inspector, OBJECT_IDS, type PartId, partsOf, type Tip, TIPS } from '../../engine/types/schema.ts';
+import { type FixadorId, type GameState, INSPECT, type Inspector, type PartId, partsOf, type Tip, TIPS } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { writeName } from '../../i18n/names.ts';
 import { runCues } from '../audio/cues.ts';
@@ -19,13 +20,15 @@ import { zoomOn } from '../canvas/zoom.ts';
 import { BENCH_W, BLOCK, drawScene, type Point, SHELF_COLS, slotCorner, type View } from '../canvas/workbenchRenderer.ts';
 import { distance, tipPoint, toBlocks } from '../input/aim.ts';
 import { createHands, type Host, nameOf } from '../input/hands.ts';
-import { type Action, bindController, createController, type Side, SLOTS, type Tool } from '../input/pointerController.ts';
+import { type Action, bindController, createController, type Side, SIDES, SLOTS, type Tool } from '../input/pointerController.ts';
 import { createStrip } from '../input/strip.ts';
 import { judge, judgeLesson, type Knob, learnedNow, type LessonId, lessonOf, LESSONS, placeFor, stepOf, STEPS, type Ui } from './guide.ts';
 import { LessonCard, StepCard } from './Guide.tsx';
+import type { Ask } from './Confirm.tsx';
+import { Counter, credits } from './Counter.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { meter } from './meter.ts';
-import { highContrast } from './prefs.ts';
+import { highContrast, prefs } from './prefs.ts';
 import { Report } from './Report.tsx';
 import { frameAt, type Run } from './run.ts';
 import { isSteady } from './steady.ts';
@@ -41,8 +44,10 @@ const FOCUS_MS = 5000, REST = 0.35;
 const press = (run: () => void) => ({ onPointerDown: (e: PointerEvent) => e.button === 0 && run(), onClick: (e: MouseEvent) => e.detail === 0 && run() });
 type Timer = ReturnType<typeof setTimeout> | undefined;
 const isInspector = (tool: Tool): tool is Inspector => (INSPECT as readonly Tool[]).includes(tool);
-/** Onde a partida abre: no objeto, a não ser que haja montagem à espera. */
-const sideOf = (g: GameState | null): Side => (g && (g.bench.length || (!g.salvage && g.stock.length)) ? 'build' : 'strip');
+/** Onde a partida abre: com o cliente que espera, na montagem, no objeto ou, sem nada disso, no Balcão. */
+const sideOf = (g: GameState | null): Side => (!g ? 'strip' : g.client ? 'counter' : g.bench.length || (!g.salvage && g.stock.length) ? 'build' : g.salvage || g.queue.length ? 'strip' : 'counter');
+/** O que está na bancada deste lado: no Balcão, o objeto do cliente. */
+const seenFrom = <G extends GameState | null>(g: G, side: Side) => (g && side === 'counter' ? withOffer(g) : g) as G;
 
 /** O que a ferramenta de inspeção está lendo: uma peça ou um fio, e onde mostrar, em px CSS. */
 interface Reading { id: string; wire?: FixadorId; x: number; y: number }
@@ -54,6 +59,7 @@ interface Props {
   onChange: (change: (g: GameState) => GameState) => void;
   onMenu: () => void;
   onScale: (s: Scale) => void;
+  onAsk: (ask: Ask) => void;
   /** Esta partida está no guia, e que lições o aparelho já deu. */
   guided: boolean;
   learned: readonly LessonId[];
@@ -77,7 +83,7 @@ export function Bench(props: Props) {
   /** Sempre uma linha vazia embaixo, para arrumar. */
   const rows = view?.shelf.rows ?? 1, total = Math.floor(Math.max(0, ...(game?.stock.map((o) => o.slot) ?? [])) / SHELF_COLS) + 2, first = Math.min(top, Math.max(0, total - rows));
   const scroll = (down: boolean) => setTop(Math.max(0, Math.min(total - rows, first + (down ? rows : -rows))));
-  const exists = (id: string | null) => !!id && !!game && (game.stock.some((o) => o.peca.id === id) || (side === 'strip' && !!game.salvage && id in OBJECTS[game.salvage.object].spots && !game.salvage.out.includes(id as PartId)));
+  const table = seenFrom(game, side)?.salvage, exists = (id: string | null) => !!id && !!game && (game.stock.some((o) => o.peca.id === id) || (side !== 'build' && !!table && id in OBJECTS[table.object].spots && !table.out.includes(id as PartId)));
   const chosen = exists(selected) ? selected : null;
   /** A linha de corte ampliada. Solta, a ampliação fecha sozinha. */
   const zoomed = zoom && game?.salvage && fixadoresOf(game.salvage.object).some((f) => f.id === zoom) && !game.salvage.loose.includes(zoom) ? zoom : null;
@@ -111,11 +117,26 @@ export function Bench(props: Props) {
       setRun({ before: g, result: on.result, start: performance.now() });
       return on.state;
     });
-  const pick = (next: Tool) => (setUndone(false), setTool(tool === next ? 'hand' : next), setMessage(''), setReading(null), setFan(false), setSelected(null));
-  const turnOver = () => {
-    const to: Side = side === 'strip' ? 'build' : 'strip';
+  const pick = (next: Tool) => {
+    setMessage('');
+    if (side === 'counter' && tool !== next && isInspector(next)) {
+      // A ferramenta gasta a paciência de quem espera, e o último ponto é das ofertas.
+      let tired = false;
+      change((g) => { const on = equip(g, next, prefs().patience); tired = !on; return on ?? g; });
+      if (tired) return setFan(false), setMessage(t.counter.tired);
+    }
+    setUndone(false);
+    setTool(tool === next ? 'hand' : next);
+    setReading(null);
+    setFan(false);
+    setSelected(null);
+  };
+  /** `to`: o lado pedido; sem ele, o próximo. */
+  const turnOver = (to: Side = SIDES[(SIDES.indexOf(side) + 1) % SIDES.length]) => {
+    if (to === side || !can(to)) return;
     setSide(to);
-    if (!SLOTS[to].includes(tool) || tool === 'polish') setTool('hand');
+    // No Balcão a ferramenta custa paciência: quem chega lá com uma na mão a larga.
+    if (!SLOTS[to].includes(tool) || tool === 'polish' || to === 'counter' || side === 'counter') setTool('hand');
     setSelected(null);
     setReading(null);
     setMessage('');
@@ -142,12 +163,12 @@ export function Bench(props: Props) {
       if (JSON.stringify(next) !== JSON.stringify(now)) setView((now = next));
     };
     const host: Host = {
-      game: () => latest.current.props.game, view: () => now!, side: () => latest.current.side, tool: () => latest.current.tool, tip: () => latest.current.tip, steady: () => steady, top: () => latest.current.first, selected: () => latest.current.chosen,
+      game: () => seenFrom(latest.current.props.game, latest.current.side), view: () => now!, side: () => latest.current.side, tool: () => latest.current.tool, tip: () => latest.current.tip, steady: () => steady, top: () => latest.current.first, selected: () => latest.current.chosen,
       change: (f) => void latest.current.change(f), select: setSelected, setTool, scroll: (down) => latest.current.scroll(down), menu: () => latest.current.props.onMenu(), say: setMessage, holding: setHolding, zoom: () => latest.current.zoomed, setZoom, play: (cue) => sound.cue([cue]),
       open: (id) => { const { step: now, props: { game: g } } = latest.current, part = g?.stock.find((o) => o.peca.id === id)?.peca.blueprint_id ?? id; return !now || (now.fix as readonly string[]).includes(part) || (now.parts as readonly string[]).includes(part); },
       pan: (by) => { pan = (pan ?? 0) + by; measureView(); },
     };
-    const hands = createHands(host), strip = createStrip(host, hands), onSide = () => (latest.current.side === 'strip' ? strip : hands);
+    const hands = createHands(host), strip = createStrip(host, hands), onSide = () => (latest.current.side === 'build' ? hands : strip);
     const ear = createEar();
     let ticked = -1, heard: Run | null = null, touched: { id: string; since: number } | null = null;
     /** O que soa agora: a criação ligada, o gesto ou a peça em foco, nesta ordem. Verdadeiro: precisa de outro quadro para saber a hora de calar. */
@@ -166,7 +187,7 @@ export function Bench(props: Props) {
       if (doing) return sound.sustain(gestureSound(doing, strain)), true;
       if (id !== (touched?.id ?? null)) touched = id ? { id, since: time } : null;
       const focus = scene.strip.carried?.part ?? scene.hand?.parts[0].id ?? latest.current.reading?.id ?? hovered ?? (touched && time - touched.since < FOCUS_MS ? touched.id : undefined);
-      const peca = focus && (g.stock.find((o) => o.peca.id === focus)?.peca ?? (at === 'strip' && g.salvage && focus in OBJECTS[g.salvage.object].spots && !g.salvage.out.includes(focus as PartId) ? inside(g, focus as PartId) : undefined));
+      const peca = focus && (g.stock.find((o) => o.peca.id === focus)?.peca ?? (at !== 'build' && g.salvage && focus in OBJECTS[g.salvage.object].spots && !g.salvage.out.includes(focus as PartId) ? inside(g, focus as PartId) : undefined));
       sound.sustain(peca ? soundsOf(peca.atributos_base) : []);
       return !!peca && focus === touched?.id;
     };
@@ -183,7 +204,7 @@ export function Bench(props: Props) {
       clearTimeout(idle);
       if (!scale) return;
       measureView();
-      const time = performance.now(), { props: { game: g }, side: at, first: line, chosen: id, run: r, ended: over, missing: free } = latest.current, f = r && frameAt(r, time), live = f && !over;
+      const time = performance.now(), { props: { game: whole }, side: at, first: line, chosen: id, run: r, ended: over, missing: free } = latest.current, f = r && frameAt(r, time), live = f && !over, g = seenFrom(whole, at);
       if (live) {
         if (f.over) setEnded(true);
         const names = [...new Set(f.reactions.map((x) => t.reactions[x.reacao_id]))].join(', ');
@@ -205,13 +226,13 @@ export function Bench(props: Props) {
 
     /** A ferramenta de inspeção passou por aqui: mostra o número, e confirma o tesouro se for o caso. */
     const read = (a: Action & Point & { touch: boolean }, lifted: boolean) => {
-      const { props: { game: g, onLearn }, change, side: at, tool: using } = latest.current, p = lifted ? tipPoint(a, a.touch, now!) : a, q = toBlocks(now!, p);
+      const { props: { game: whole, onLearn }, change, side: at, tool: using } = latest.current, g = seenFrom(whole, at), p = lifted ? tipPoint(a, a.touch, now!) : a, q = toBlocks(now!, p);
       if (!g || !isInspector(using)) return;
-      const wire = using === 'geiger' && at === 'strip' && g.salvage ? OBJECTS[g.salvage.object].fixadores.find((f) => f.kind === 'wire' && f.role === 'pirate' && !g.salvage!.loose.includes(f.id) && distance(f.at, q) < 0.6) : undefined;
+      const wire = using === 'geiger' && at !== 'build' && g.salvage ? OBJECTS[g.salvage.object].fixadores.find((f) => f.kind === 'wire' && f.role === 'pirate' && !g.salvage!.loose.includes(f.id) && distance(f.at, q) < 0.6) : undefined;
       const id = wire ? partOf(wire.id) : onSide().pieceAt(p);
       setReading(id ? { id, wire: wire?.id, x: p.x * now!.unit, y: p.y * now!.unit } : null);
       if (id && at === 'strip') onLearn(['inspect']);
-      if (id && !wire && at === 'strip' && g.salvage && id in OBJECTS[g.salvage.object].spots) change((s) => { const next = inspect(s, id as PartId, using); if (next !== s) setMessage(t.found[OBJECTS[s.salvage!.object].treasure.id]); return next; });
+      if (id && !wire && at !== 'build' && g.salvage && id in OBJECTS[g.salvage.object].spots) change((s) => { const next = (at === 'counter' ? inspectOffer : inspect)(s, id as PartId, using); if (next !== s) setMessage(t.found[treasureOf(g.salvage)!.id]); return next; });
     };
     const act = (a: Action) => {
       const { run: r, ended: done, side: at, tool: using, tip: bit, can: may } = latest.current;
@@ -237,9 +258,9 @@ export function Bench(props: Props) {
       const busy = strip.busy();
       switch (a.type) {
         case 'power': return busy || at !== 'build' || !may('power') ? undefined : latest.current.pull();
-        case 'flip': return busy || !may('flip') ? undefined : latest.current.turnOver();
+        case 'flip': return busy ? undefined : latest.current.turnOver();
         case 'tip': return busy || using !== 'wrench' || !may('tips') ? undefined : setTip(TIPS[(TIPS.indexOf(bit) + 1) % TIPS.length]);
-        case 'slot': { const next = SLOTS[at][a.slot - 1]; return busy || (at === 'build' && next === 'polish') || !may(next) ? undefined : latest.current.pick(next); }
+        case 'slot': { const next = SLOTS[at][a.slot - 1]; return busy || !next || (at === 'counter' && latest.current.props.game?.client?.kind !== 'sell') || (at === 'build' && next === 'polish') || !may(next) ? undefined : latest.current.pick(next); }
       }
       if (a.type === 'escape' && !busy) setReading(null);
       onSide().act(a);
@@ -274,15 +295,18 @@ export function Bench(props: Props) {
   useLayoutEffect(() => remeasure.current(), [zoomed]); // já: esperar o quadro deixaria o próximo toque com a medida velha
   useEffect(() => redraw.current());
   useLayoutEffect(() => (setSide(sideOf(game)), setTool('hand'), setFan(false), setReading(null), setZoom(null), setSelected(null), setTop(0), setMissing([]), setUndone(false), stop()), [game?.id]);
+  // Outro cliente, outra paciência: a ferramenta paga ao anterior volta para a barra.
+  useLayoutEffect(() => { if (side === 'counter') setTool('hand'), setReading(null); }, [game?.day, game?.client?.client]);
   // A partida saiu do caminho do guia, por exemplo ao trocar de objeto: ele termina.
   useEffect(() => { if (props.guided && game && !step) props.onGuideEnd(); });
 
-  const shown = chosen ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run && !zoomed ? anchorOf(game, view, first, shown) : null;
-  const hint = side === 'strip' || isInspector(tool) ? t.strip.hints[tool as keyof typeof t.strip.hints] : tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : tool === 'wrench' ? t.game.boltHint : t.game.hint;
-  const other: Side = side === 'strip' ? 'build' : 'strip', choosing = side === 'strip' && !!game && !game.salvage;
+  // Com um comprador no balcão, a peça tocada é a que se mostra a ele: o painel já diz o nome dela.
+  const showing = side === 'counter' && game?.client?.kind === 'buy', shown = (showing ? null : chosen) ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run && !zoomed ? anchorOf(seenFrom(game, side), view, first, shown) : null;
+  const hint = side === 'counter' && tool === 'hand' ? (game?.client?.kind === 'sell' ? t.counter.look : '') : side !== 'build' || isInspector(tool) ? t.strip.hints[tool as keyof typeof t.strip.hints] : tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : tool === 'wrench' ? t.game.boltHint : t.game.hint;
+  const choosing = side === 'strip' && !!game && !game.salvage, looking = side !== 'counter' || game?.client?.kind === 'sell';
   const next = step?.next ?? (lesson && !got.includes(lesson.id) ? lesson.next : null), glow = (knob: Knob) => (next === knob ? 'next' : undefined);
   const slot = (id: Tool, key: number, off = false) => (
-    <button key={id} className={glow(id)} disabled={run !== null || off || !can(id)} aria-label={t.strip.tools[id]} title={`${t.strip.tools[id]} (${key})`} aria-pressed={tool === id} aria-keyshortcuts={String(key)} {...press(() => !off && pick(id))}><Icon name={id as IconName} /></button>
+    <button key={id} className={glow(id)} disabled={run !== null || off || !looking || !can(id)} aria-label={t.strip.tools[id]} title={`${t.strip.tools[id]} (${key})`} aria-pressed={tool === id} aria-keyshortcuts={String(key)} {...press(() => !off && pick(id))}><Icon name={id as IconName} /></button>
   );
   /** As ponteiras e o leque abrem embaixo no celular: aí o cartão sobe. */
   const high = (tool === 'wrench' && side === 'strip') || fan ? 'top' : '', coarse = matchMedia('(pointer: coarse)').matches;
@@ -291,7 +315,7 @@ export function Bench(props: Props) {
   const paged = total > rows, pages = `${Math.ceil(first / rows) + 1}/${Math.ceil(total / rows)}`;
   return (
     <>
-      <canvas ref={canvas} aria-hidden="true" style={{ cursor: tool === 'hand' ? undefined : 'crosshair' }} />
+      <canvas ref={canvas} className={game?.debt ? 'dim' : undefined} aria-hidden="true" style={{ cursor: tool === 'hand' ? undefined : 'crosshair' }} />
       {active && game && (
         <>
           <div className={zoomed ? 'hud near' : 'hud'} onMouseDown={(e) => e.preventDefault() /* o clique não prende o foco no botão, e Espaço continua sendo a alavanca */}>
@@ -299,22 +323,27 @@ export function Bench(props: Props) {
               {/* No dedo vale o soltar: num toque demorado o click não vem, e quando vem acerta o Menu, que volta a este lugar. */}
               {zoomed && <button key="back" className="back" onTouchEnd={(e) => (e.preventDefault(), setZoom(null))} onClick={() => setZoom(null)}>{t.common.back}</button>}
               <button key="menu" aria-label={t.game.menu} onClick={props.onMenu}><span className="long">{t.game.menu}</span><span className="brief">≡</span></button>
-              <strong>{game.name}</strong>
+              <strong className="long">{game.name}</strong>
               <span className="long">{t.common.day(game.day)}</span>
-              <button className={next === 'flip' ? 'flip next' : 'flip'} aria-label={t.strip.flip(t.strip.side[other])} aria-keyshortcuts="M" disabled={run !== null || holding || !can('flip')} {...press(turnOver)}><span className="long">{t.strip.side[other]}</span><span className="brief">{t.strip.short[other]}</span></button>
+              <span className="money"><span className="sr-only">{t.counter.money(credits(game.money))}</span><span aria-hidden="true"><span className="long">{t.report.credits(credits(game.money))}</span><span className="brief">{credits(game.money)}</span></span>{game.debt > 0 && <span className="error"><span className="sr-only">{t.counter.debt(credits(game.debt))}</span><span aria-hidden="true"> −{credits(game.debt)}</span></span>}</span>
+              <span className="sides" role="group" aria-label={t.strip.sides}>
+                {SIDES.map((id) => <button key={id} className={glow(id)} aria-label={t.strip.side[id]} title={`${t.strip.side[id]} (M)`} aria-pressed={side === id} aria-keyshortcuts="M" disabled={run !== null || holding || !can(id)} {...press(() => turnOver(id))}><span className="long">{t.strip.side[id]}</span><span className="brief">{t.strip.short[id]}</span></button>)}
+              </span>
               {side === 'build' && <button className={next === 'power' ? 'power next' : 'power'} aria-keyshortcuts="Space" disabled={run !== null || !can('power')} {...press(pull)}>{t.game.power}</button>}
             </header>
             <div className="bench" ref={bench} />
             {choosing && (
               <div className="chooser" role="group" aria-label={t.strip.choose}>
-                <h2>{t.strip.choose}</h2>
-                {OBJECT_IDS.map((n) => <button key={n} disabled={n > game.unlocked} title={n > game.unlocked ? t.strip.closed : undefined} onClick={() => (change((g) => bring(g, n)), setMessage(''), setGot([]))}>{t.objects[n]}</button>)}
+                <h2>{game.queue.length ? t.strip.choose : t.strip.noQueue}</h2>
+                {game.queue.map((o, i) => <button key={o.seed} onClick={() => (change((g) => bring(g, i)), setMessage(''), setGot([]))}>{t.objects[o.object]}</button>)}
+                {!game.queue.length && <button className="primary" onClick={() => turnOver('counter')}>{t.strip.side.counter}</button>}
               </div>
             )}
+            {side === 'counter' && <Counter game={game} shown={chosen} onShow={setSelected} onChange={change} onSay={setMessage} onAsk={props.onAsk} />}
             <p className={message ? 'status said' : 'status'} role="status">{message || hint}</p>
             {paged && <span className="count" aria-hidden="true">{pages}</span>}
             <div className="slots">
-              <button className={next && isInspector(next as Tool) ? 'inspect next' : 'inspect'} disabled={run !== null || !!step} aria-label={t.strip.inspect} aria-expanded={fan} aria-pressed={isInspector(tool)} {...press(() => (isInspector(tool) ? pick(tool) : setFan(!fan)))}><Icon name={isInspector(tool) ? tool : 'inspect'} /></button>
+              <button className={next && isInspector(next as Tool) ? 'inspect next' : 'inspect'} disabled={run !== null || !!step || !looking} aria-label={t.strip.inspect} aria-expanded={fan} aria-pressed={isInspector(tool)} {...press(() => (isInspector(tool) ? pick(tool) : setFan(!fan)))}><Icon name={isInspector(tool) ? tool : 'inspect'} /></button>
               {side === 'build' && (holding || game.bench.some((b) => b.id === chosen)) && (
                 <button className="rotate" aria-label={t.game.rotate} aria-keyshortcuts="R" {...press(() => turn.current())}>⟳</button>
               )}
@@ -345,8 +374,8 @@ export function Bench(props: Props) {
               }}>{card}</Report>
             ) : card}
           </div>
-          {anchor && <Tag key={shown} game={game} id={shown!} anchor={anchor} preview={!chosen} onAct={(f, text) => (change(f) && setMessage(text), setSelected(null))} />}
-          {reading && isInspector(tool) && exists(reading.id) && <Readout game={game} tool={tool} reading={reading} />}
+          {anchor && <Tag key={shown} game={seenFrom(game, side)} id={shown!} anchor={anchor} preview={!chosen} onAct={(f, text) => (change(f) && setMessage(text), setSelected(null))} />}
+          {reading && isInspector(tool) && exists(reading.id) && <Readout game={seenFrom(game, side)} tool={tool} reading={reading} />}
         </>
       )}
     </>
@@ -355,7 +384,7 @@ export function Bench(props: Props) {
 
 /** As peças à vista na bancada, menos as que estão na mão. São elas que soltam fumaça e faísca. */
 function bodiesOf(g: GameState, side: Side, carried: readonly string[]): Body[] {
-  if (side === 'strip') return g.salvage ? partsOf(g.salvage.object).filter((id) => !g.salvage!.out.includes(id) && !carried.includes(id)).map((id) => { const peca = inside(g, id); return { id, ...spotOf(g, id), attrs: peca.atributos_base, vents: ventsOf(peca, 0) }; }) : [];
+  if (side !== 'build') return g.salvage ? partsOf(g.salvage.object).filter((id) => !g.salvage!.out.includes(id) && !carried.includes(id)).map((id) => { const peca = inside(g, id); return { id, ...spotOf(g, id), attrs: peca.atributos_base, vents: ventsOf(peca, 0) }; }) : [];
   return g.bench.filter((b) => !carried.includes(b.id)).map((b) => {
     const q = position(g, b), { cells } = lay(q), z = cells.at(-1)!;
     return { id: b.id, x: b.x, y: b.y, w: z.x - b.x + 1, h: z.y - b.y + 1, attrs: q.peca.atributos_base, vents: ventsOf(q.peca, b.turns) };
@@ -364,9 +393,9 @@ function bodiesOf(g: GameState, side: Side, carried: readonly string[]): Body[] 
 
 /** O mostrador da ferramenta: o número exato do que ela mede. O achado vem à parte, e o número continua o verdadeiro. */
 function Readout({ game, tool, reading: { id, wire, x, y } }: { game: GameState; tool: Inspector; reading: Reading }) {
-  const owned = game.stock.find((o) => o.peca.id === id)?.peca, peca = owned ?? inside(game, id as PartId), treasure = game.salvage && OBJECTS[game.salvage.object].treasure;
+  const owned = game.stock.find((o) => o.peca.id === id)?.peca, peca = owned ?? inside(game, id as PartId), treasure = treasureOf(game.salvage);
   const values = measure(peca.atributos_base, tool).map(([a, v]) => `${t.attributes[a]} ${v.toLocaleString(lang, { maximumFractionDigits: 0 })}`).join(', ') || t.strip.nothing;
-  const found = !owned && !wire && !!game.salvage?.found && treasure!.part === id && treasure!.tools.includes(tool);
+  const found = !owned && !wire && !!game.salvage?.found && treasure?.part === id && treasure.tools.includes(tool);
   return (
     <output className={found ? 'readout found' : 'readout'} style={{ left: Math.max(4, Math.min(x + 14, innerWidth - 180)), top: Math.max(4, y - 60) }}>
       <strong>{writeName(peca.nome, lang)}</strong>

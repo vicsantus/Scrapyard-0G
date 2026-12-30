@@ -1,4 +1,4 @@
-import type { AtributoId, Avaliacao, ChavePeca, ConflitoId, DefectId, FixadorKind, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, StatusSimulacao, TesouroId, Tip, TipoAcabamento, Why } from '../engine/types/schema.ts';
+import type { AtributoId, Avaliacao, ChavePeca, ClientId, ConflitoId, DefectId, FixadorKind, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, Refusal, StatusSimulacao, TesouroId, Tip, TipoAcabamento, Why } from '../engine/types/schema.ts';
 
 /** O português é a referência: o tipo dele cobra no build a chave que faltar nos outros idiomas. */
 export const ptBR = {
@@ -63,10 +63,10 @@ export const ptBR = {
   },
   /** O lado Desmontar. */
   strip: {
-    side: { strip: 'Desmontar', build: 'Montar' },
+    side: { counter: 'Balcão', strip: 'Desmontar', build: 'Montar' },
     /** Em tela estreita. */
-    short: { strip: 'Desm.', build: 'Mont.' },
-    flip: (to: string) => `Virar a bancada: ${to}`,
+    short: { counter: 'B', strip: 'D', build: 'M' },
+    sides: 'Lados da bancada',
     inspect: 'Inspecionar',
     tools: {
       hand: 'Mão', thermo: 'Termômetro', geiger: 'Geiger', stetho: 'Estetoscópio', lens: 'Lupa', scale: 'Balança', wrench: 'Chave', polish: 'Polidor', cutter: 'Cortador', pliers: 'Pinça', torch: 'Maçarico', patch: 'Remendo',
@@ -106,12 +106,57 @@ export const ptBR = {
     } satisfies Record<Why, string>,
     finished: (object: string) => `${object}: desmontada por inteiro.`,
     choose: 'O que desmontar agora?',
-    closed: 'Termine o anterior para liberar',
+    noQueue: 'Nenhum objeto para desmontar. Compre um no Balcão.',
     /** O que cada ferramenta lê quando não há nada para ler. */
     nothing: 'nada',
     live: 'este é o gatilho',
     dead: 'sem corrente',
   },
+  /** O lado Balcão. */
+  counter: {
+    money: (n: string) => `Você tem ${n} créditos`,
+    debt: (n: string) => `Dívida de ${n} créditos`,
+    waiting: (n: number) => (n === 1 ? 'Alguém espera lá fora.' : `${n} clientes esperam lá fora.`),
+    empty: 'Ninguém mais vem hoje.',
+    bell: 'Tocar o sino',
+    close: 'Fechar oficina',
+    patience: (n: number) => `Paciência: ${n}`,
+    round: (n: number, of: number) => `Oferta ${n} de ${of}`,
+    tired: 'A paciência está no fim. Faça uma oferta.',
+    asks: (n: string) => `Pede ${n} cr`,
+    you: 'Sua oferta',
+    less: 'Menos',
+    more: 'Mais',
+    offer: 'Oferecer',
+    accept: (n: string) => `Aceitar ${n}`,
+    refuse: 'Dispensar',
+    show: 'Toque numa peça da prateleira para mostrar.',
+    look: 'Olhe bem antes de pagar: cada ferramenta cansa o cliente.',
+    closed: 'Objeto fechado',
+    pinned: 'Está travada com o pino.',
+    poor: 'Falta dinheiro para isso.',
+    sold: (what: string, n: string) => `Vendido: ${what}, por ${n} cr.`,
+    bought: (what: string, n: string) => `Comprado: ${what}, por ${n} cr. Está no lado Desmontar.`,
+    gone: (who: string) => `${who} foi embora.`,
+    /** O resumo do dia. */
+    day: { earned: 'Vendas', spent: 'Compras', debtPaid: 'Pago da dívida', light: 'Conta de luz', owed: 'Vira dívida', debt: 'Dívida', left: 'Fica com você' },
+    stillHere: 'O cliente que está no balcão vai embora.',
+    morning: (day: number) => `Dia ${day}. A luz está paga.`,
+    dark: (day: number) => `Dia ${day}. Faltou para a luz: metade de cada venda paga a dívida.`,
+    help: (what: string) => `O programa de reciclagem deixou um lote grátis na bancada: ${what}.`,
+  },
+  refusals: { NOISY: 'Barulho ou vibração demais.', FLAWED: 'Tem defeito.', RADIATION: 'Radiação demais.', ALIVE: 'Vivo demais.' } satisfies Record<Refusal, string>,
+  /** `buy`: quer comprar. `sell`: trouxe um objeto. As outras são as 4 caras. */
+  clients: {
+    caminhoneiro: { name: 'Caminhoneiro', buy: 'Rápido, que a carga vence. O que tem aí?', sell: 'Isto veio sobrando na carreta. Leva?', bright: 'Fechado! Achei que ia pagar mais.', smile: 'Justo. Pode embrulhar.', sigh: 'Aí aperta meu frete. Melhora isso.', angry: 'Tá me tirando? Tenho estrada pela frente!' },
+    colecionadora: { name: 'Colecionadora', buy: 'Mostre-me algo sem um risco sequer.', sell: 'Uma relíquia. Trate com respeito.', bright: 'Um achado! E por tão pouco.', smile: 'Aceitável. Ficarei com ela.', sigh: 'Não chego a tanto, e não costumo ceder.', angry: 'Que falta de respeito.' },
+    contrabandista: { name: 'Contrabandista', buy: 'Fala baixo. Tem algo com potência?', sell: 'Isso aí? Peça boa. Não pergunte de onde.', bright: 'Fechou! Eu nunca estive aqui.', smile: 'Feito. Esconde a nota.', sigh: 'Hmm... chega mais perto do meu preço.', angry: 'Ficou maluco? Vão ouvir você lá fora!' },
+    cultivadora: { name: 'Bio-Cultivadora', buy: 'Tem algo vivo? Ou pelo menos úmido?', sell: 'Este adoeceu na estufa. Cuide bem dele.', bright: 'Que generosidade! Vai crescer lindo.', smile: 'Combinado. Obrigada pelo cuidado.', sigh: 'Quase. A colheita foi fraca este mês.', angry: 'Puxa... por esse valor, não dá mesmo.' },
+    inspetor: { name: 'Inspetor', buy: 'Vistoria de rotina. O que está à venda?', sell: 'Lote apreendido, já liberado. Assine aqui.', bright: 'Abaixo da tabela. Vou registrar.', smile: 'Dentro da norma. Aprovado.', sigh: 'Acima da tabela. Revise o valor.', angry: 'Isso é quase uma infração.' },
+    novato: { name: 'Novato', buy: 'Oi! Queria algo que funcione, e baratinho.', sell: 'Achei isto num monte de lixo. Presta?', bright: 'Sério? Nossa, valeu!', smile: 'Fechou! É meu primeiro negócio.', sigh: 'Ai... não dá um jeitinho?', angry: 'Tudo isso?! Eu nem tenho tanto dinheiro.' },
+    cientista: { name: 'Cientista', buy: 'Quero o que ninguém mais ousa ligar.', sell: 'Cuidado, talvez ainda esteja medindo você.', bright: 'Esplêndido! Os outros não sabem o que perdem.', smile: 'Os números fecham. Levo.', sigh: 'Interessante, mas a verba não alcança.', angry: 'Sua hipótese de preço está errada!' },
+    revendedor: { name: 'Revendedor', buy: 'Quero coisa limpa, que saia rápido da loja.', sell: 'Original, viu? Pode olhar à vontade.', bright: 'Já vendi por mais, na minha cabeça.', smile: 'Dá para o meu lucro. Fechado.', sigh: 'Assim eu não ganho nada. Baixa mais.', angry: 'Você acha que eu nasci ontem?' },
+  } satisfies Record<ClientId, Record<'name' | 'buy' | 'sell' | 'bright' | 'smile' | 'sigh' | 'angry', string>>,
   treasures: {
     LIGA_RARA: 'Liga rara', IA_PRESA: 'IA presa', REPLICA: 'Réplica', CONTRABANDO: 'Contrabando', SIMBIONTE: 'Organismo simbiótico', BRASAO: 'Brasão dinástico',
   } satisfies Record<TesouroId, string>,
@@ -170,7 +215,7 @@ export const ptBR = {
       pliersAgain: 'A Bobina está presa por 3 fios. Pegue a Pinça.',
       wires: 'Toque nos fios para cortar. O terra, amarelo e preto, sai por último.',
       shelveCoil: 'Arraste a Bobina até a prateleira.',
-      flip: 'Já dá para montar algo. Vire a bancada.',
+      flip: 'Já dá para montar algo. Vá para o lado Montar.',
       place: 'Arraste a Bobina para a bancada, e o Cano para a casa que pisca.',
       torch: 'Encaixaram. Pegue o Maçarico para prender as duas.',
       weld: 'Siga a linha pontilhada em ritmo firme: a chama certa é dourada.',
@@ -221,6 +266,8 @@ export const ptBR = {
     buzzLevels: { off: 'Desligada', weak: 'Fraca', strong: 'Forte' },
     contrast: 'Fios em alto contraste',
     contrastText: 'Fios em preto e branco, cada um com seu padrão e seu símbolo.',
+    patience: 'Clientes com paciência',
+    patienceText: 'Cada ferramenta e cada oferta cansam o cliente. Desligada, ele espera, e só vale o limite de 3 ofertas.',
     device: 'Este aparelho',
     installed: 'Instalado',
     persisted: 'Protegido da limpeza automática',
@@ -310,6 +357,7 @@ export const ptBR = {
     newPart: 'Peça nova',
     loose: 'Soltaram-se inteiras',
     price: 'Preço de referência',
+    buyers: 'Quem você conhece pagaria',
     baseValue: 'Valor-base',
     credits: (n: string) => `${n} cr`,
     times: (n: string) => `${n} × o valor-base`,

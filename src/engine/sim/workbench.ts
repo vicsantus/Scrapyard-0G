@@ -2,7 +2,7 @@
 import { rectangle, socket } from '../content/parts.ts';
 import { FAILURES } from '../content/reactions.ts';
 import { sum } from '../math.ts';
-import { AT, ATTRS, type Montagem, type PecaFundida, type PecaInteira, type Resultado, type VetorAtributos12D } from '../types/schema.ts';
+import { AT, ATTRS, type Avaliacao, type Montagem, type PecaFundida, type PecaInteira, type Resultado, type VetorAtributos12D } from '../types/schema.ts';
 import { appraise, badJoints, consolidate, softCap } from './appraisal.ts';
 import { bakedSize, prepare, problem, type Bench } from './grid.ts';
 import { mergeLineage } from './lineage.ts';
@@ -47,7 +47,7 @@ function bake(bench: Bench, s: Simulation, vector: VetorAtributos12D, a: ReturnT
   const { parts } = bench, linhagem = mergeLineage(parts);
   const strong = ATTRS.map((_, i) => i).filter((i) => Math.abs(vector[i]) >= 15).sort((x, y) => Math.abs(vector[y]) - Math.abs(vector[x])).slice(0, 3);
   return {
-    ...newBody(bench, parts.map((_, i) => i), vector.map((x, i) => (strong.includes(i) ? x : 0)), id), blueprint_id: 'BAKED', eh_fundida: false, linhagem,
+    ...newBody(bench, parts.map((_, i) => i), vector.map((x, i) => (strong.includes(i) ? x : 0)), id), blueprint_id: 'BAKED', eh_fundida: false, linhagem, laudo: a.laudo,
     nome: chooseName(drawNucleus(a.funcao_primaria, linhagem.hash_linhagem), {
       vector, reactions: a.bonus_reacoes.map((b) => b.reacao_id), instability: s.instability, tape: a.defeitos.filter((d) => d === 'GAMBIARRA').length,
       fused: parts.filter((p) => p.eh_fundida).length, depth: Math.max(...parts.map((p) => p.linhagem.profundidade_recursiva)), parts: parts.length,
@@ -61,8 +61,10 @@ export function powerOn(m: Montagem, id: string): Resultado {
   const wrong = problem(m);
   if (wrong) throw new Error(wrong);
   const bench = prepare(m), s = simulate(bench), last = s.ticks.at(-1)!, vector = consolidate(last.states), melted = s.status === 'FALHA_FUSAO';
-  const avaliacao = melted ? null : appraise(bench, s);
+  const all = melted ? null : appraise(bench, s);
   const reactions = (t: typeof last) => t.active.map((a) => ({ reacao_id: a.reaction.id, pecas_envolvidas_ids: a.group.map((i) => bench.parts[i].id) }));
+  let avaliacao: Avaliacao | null = null;
+  if (all) { const { laudo: _, ...rest } = all; avaliacao = rest; }
   return {
     status_simulacao: s.status,
     ticks_ate_resolucao: s.ticks.length,
@@ -73,7 +75,7 @@ export function powerOn(m: Montagem, id: string): Resultado {
     historico_reacoes: s.ticks.map(reactions),
     falha: s.cause,
     avaliacao,
-    peca: avaliacao ? bake(bench, s, vector, avaliacao, id) : fuse(bench, s, id),
+    peca: all ? bake(bench, s, vector, all, id) : fuse(bench, s, id),
     soltas: melted ? bench.parts.filter((_, i) => !s.fused.includes(i)) : [],
   };
 }

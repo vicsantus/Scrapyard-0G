@@ -148,7 +148,7 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
   const last = game ? { id: game.id, name: game.name, savedAt: 0 } : games.find((g) => !g.problem);
   return (
     <>
-      <Bench game={game} active={screen === 'game'} onChange={(f) => live.current && change(f(live.current))} onMenu={() => go('menu')} onScale={setScale}
+      <Bench game={game} active={screen === 'game'} onChange={(f) => live.current && change(f(live.current))} onMenu={() => go('menu')} onScale={setScale} onAsk={setAsk}
         guided={!!game && memory.game === game.id} learned={memory.learned} onGuideEnd={() => remember((m) => ({ ...m, game: null }))}
         onLearn={(l) => l.some((x) => !memory.learned.includes(x)) && remember((m) => ({ ...m, learned: [...new Set([...m.learned, ...l])] }))} />
       {screen !== 'game' && (

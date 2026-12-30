@@ -1,8 +1,9 @@
 // A partida e tudo o que a mão faz nela. Cada ação devolve outro estado, ou o próprio quando não vale: quem chama sabe que nada mudou.
+import { ECONOMY, visitOf } from '../content/clients.ts';
 import { whole } from '../content/objects.ts';
 import { compare } from '../math.ts';
 import { Sfc32Stream } from '../rng/prng.ts';
-import { BENCH, type Canal, type Conexao, type DefectId, type GameState, type Montagem, type Owned, type Peca, type Placed, type Posicionada, type Resultado, type TipoAcabamento, type Turns } from '../types/schema.ts';
+import { BENCH, type Canal, type Conexao, type DaySummary, type DefectId, type GameState, type LineageRecord, type Montagem, type Owned, type Peca, type Placed, type Posicionada, type Resultado, type TipoAcabamento, type Turns } from '../types/schema.ts';
 import { lay } from './grid.ts';
 import { benchSockets, type End, seamOf, WELD } from './weld.ts';
 import { powerOn } from './workbench.ts';
@@ -19,9 +20,13 @@ const freeSlot = (stock: readonly Owned[]) => {
 export const receive = (s: GameState, peca: Peca, slot?: number): GameState =>
   ({ ...s, nextId: s.nextId + 1, stock: [...s.stock, { peca, slot: slot === undefined || s.stock.some((o) => o.slot === slot) ? freeSlot(s.stock) : slot, day: s.day, pinned: false }] });
 
-/** A prateleira começa vazia, e a Pistola espera na bancada. */
+export const NO_TRADE: DaySummary = { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 };
+/** A prateleira começa vazia, a Pistola do programa do governo espera na bancada, e o Contrabandista, atrás do sino. */
 export function newGame(id: string, name: string, worldSeed: number): GameState {
-  return { id, name, worldSeed, world: Sfc32Stream.fromDomain(`v1|world|${worldSeed}`).snapshot(), day: 1, nextId: 1, stock: [], bench: [], joints: [], salvage: whole(1), opened: 1, unlocked: 1 };
+  return {
+    id, name, worldSeed, world: Sfc32Stream.fromDomain(`v1|world|${worldSeed}`).snapshot(), day: 1, nextId: 1, stock: [], bench: [], joints: [], salvage: whole(1), opened: 1, unlocked: 1,
+    money: ECONOMY.start, debt: 0, client: null, visits: [visitOf('contrabandista')], queue: [], sales: [], met: [], today: NO_TRADE, lineageLedger: [],
+  };
 }
 
 const partOf = (s: GameState, id: string) => s.stock.find((o) => o.peca.id === id)!.peca;
@@ -150,6 +155,13 @@ function unmask(s: GameState): GameState {
   return s.stock.some(hidden) ? { ...s, stock: s.stock.map((o) => (hidden(o) ? { ...o, peca: { ...o.peca, tesouro: { ...o.peca.tesouro!, revelado: true } } } : o)) } : s;
 }
 
+/** Troca as peças que saíram pela que nasceu delas, e anota no livro de linhagem. */
+function born(s: GameState, peca: Peca, gone: (id: string) => boolean): GameState {
+  const parents = s.stock.filter((o) => gone(o.peca.id)).map(({ peca: p }) => (p.blueprint_id === 'BAKED' || p.blueprint_id === 'FUSED' ? p.id : p.blueprint_id));
+  const record: LineageRecord = { id: peca.id, kind: peca.eh_fundida ? 'FUSED' : 'BAKED', name: peca.nome, day: s.day, origin: peca.linhagem.origens_dominantes[0].origem, parents, ...(peca.eh_fundida && { anomaly: peca.tag_anomalia }) };
+  return receive({ ...s, joints: [], stock: s.stock.filter((o) => !gone(o.peca.id)), lineageLedger: [...s.lineageLedger, record] }, peca);
+}
+
 /** Puxa a alavanca; null se falta prender alguma peça. A fusão já muda o estado. O que fica estável só vira peça em `keep`. */
 export function switchOn(s: GameState): { state: GameState; result: Resultado } | null {
   if (!s.bench.length || loose(s).length) return null;
@@ -157,12 +169,12 @@ export function switchOn(s: GameState): { state: GameState; result: Resultado } 
   const result = ignite(s);
   if (!result.falha) return { state: s, result };
   const safe = s.bench.filter((b) => result.soltas.some((p) => p.id === b.id)), gone = (id: string) => onBench(s, id) && !safe.some((b) => b.id === id);
-  return { state: receive({ ...s, bench: safe, joints: [], stock: s.stock.filter((o) => !gone(o.peca.id)) }, result.peca), result };
+  return { state: born({ ...s, bench: safe }, result.peca, gone), result };
 }
 
 /** Guarda como peça a criação que está ligada na bancada. */
 export function keep(s: GameState): GameState {
   const on = switchOn(s);
   if (!on || on.result.falha) return s;
-  return receive({ ...s, bench: [], joints: [], stock: s.stock.filter((o) => !onBench(s, o.peca.id)) }, on.result.peca);
+  return born({ ...s, bench: [] }, on.result.peca, (id) => onBench(s, id));
 }

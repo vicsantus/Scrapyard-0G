@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react';
+import { clientPrice, refusalOf } from '../../engine/sim/counter.ts';
 import { ATTRS, type Peca, type VetorAtributos12D } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { writeName } from '../../i18n/names.ts';
@@ -27,12 +28,15 @@ export function Report({ run, onKeep, onClose, children }: { run: Run; onKeep: (
         [w.idle, names(idle)],
       ]
     : [[w.newPart, attributes(r.peca.atributos_base)], [w.baseValue, w.credits(number(r.peca.valor_base, 0))], [w.loose, names(r.soltas)]];
+  // Do que paga mais ao que paga menos; quem recusa, no fim, com o motivo. O humor do Cientista só se sabe na hora.
+  const buyers = before.met.map((id) => ({ id, no: refusalOf(id, r.peca), pays: clientPrice(id, r.peca, before.sales) })).sort((x, y) => Number(!!x.no) - Number(!!y.no) || y.pays - x.pays);
   return (
     <section ref={box} className="report" role="dialog" aria-label={w.title} tabIndex={-1}>
       {children}
       <h2>{name}</h2>
       <p className="muted">{r.falha ? w.fusedBy(t.reactions[r.falha]) : t.status[r.status_simulacao]} · {w.ticks(r.ticks_ate_resolucao)} · {w.instability(number(r.instabilidade_final, 0))}</p>
       {a && <p className="total">{w.price}: <strong>{w.credits(number(a.preco_final_creditos))}</strong></p>}
+      {buyers.length > 0 && <dl aria-label={w.buyers} className="buyers"><div><dt className="muted">{w.buyers}</dt></div>{buyers.map(({ id, no, pays }) => <div key={id}><dt>{t.clients[id].name}</dt><dd>{no ? t.refusals[no] : `${id === 'cientista' ? '~' : ''}${w.credits(number(pays, 0))}`}</dd></div>)}</dl>}
       <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {a && (
         <dl>

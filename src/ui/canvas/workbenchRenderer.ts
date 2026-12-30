@@ -186,7 +186,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scale, view: View, s
   ctx.imageSmoothingEnabled = false; // cada redimensionamento religa
   picture('bench', bench.x, bench.y);
   if (!game) return;
-  if (scene.side === 'strip') drawStrip(pen, game, scene);
+  if (scene.side !== 'build') drawStrip(pen, game, scene);
 
   const building = scene.side === 'build', away = new Set(hand?.parts.map((b) => b.id)), find = (id: string) => game.stock.find((o) => o.peca.id === id)!.peca;
   if (building && hand?.ghost) for (const c of hand.ghost.flatMap((b) => lay(position(game, b)).cells).map(px)) frame(PALETTE.target, c.x, c.y, BLOCK, BLOCK, 2);

@@ -99,5 +99,5 @@ export const OBJECTS: Record<ObjectId, Junk> = {
 export const OPPOSITE: Partial<Record<FixadorId, FixadorId>> = { '21.1': '21.4', '21.4': '21.1', '21.2': '21.3', '21.3': '21.2' };
 export const fixadoresOf = (object: ObjectId, part?: PartId) => OBJECTS[object].fixadores.filter((f) => !part || partOf(f.id) === part);
 export const partOf = (id: FixadorId) => `peca.${id.slice(0, 2)}` as PartId;
-/** Um objeto recém-trazido, inteiro. */
-export const whole = (object: ObjectId): Salvage => ({ object, loose: [], stripped: [], out: [], marks: [], found: false, polished: false });
+/** Um objeto inteiro. O do programa do governo não tem segredo. */
+export const whole = (object: ObjectId, seed = 1, secret = false): Salvage => ({ object, seed, secret, loose: [], stripped: [], out: [], marks: [], found: false, polished: false });

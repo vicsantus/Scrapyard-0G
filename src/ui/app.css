@@ -178,7 +178,26 @@ dd { text-align: right; }
 .report .total { font-size: 1rem; }
 .report .total strong { color: var(--accent); }
 .report .actions { position: sticky; bottom: -0.75rem; margin: 0 -0.75rem -0.75rem; padding: 0.5rem 0.75rem; background: var(--panel); }
-.flip { margin-left: auto; }
+.sides { margin-left: auto; display: flex; gap: 2px; }
+.money { font-variant-numeric: tabular-nums; }
+canvas.dim { opacity: 0.78; } /* a luz foi cortada */
+
+/* O Balcão. Quem compra ocupa o lugar da bancada, com a prateleira à vista; quem vende deixa a bancada para o objeto dele e fica no lugar da prateleira. */
+.client { z-index: 1; min-height: 0; display: grid; align-content: start; gap: 0.5rem; padding: 0.5rem; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; background: var(--panel); border: 2px solid var(--line); }
+.client.home, .client.buying { grid-area: bench; align-content: center; justify-items: center; }
+.client.selling { grid-area: side; width: 0; min-width: 100%; border-color: var(--accent); }
+.client .row { justify-content: center; }
+.hud:has(.selling) :is(.pages, .count) { display: none; } /* são da prateleira, que ele cobre */
+.speech { display: flex; gap: 0.75rem; align-items: center; justify-self: stretch; }
+.speech > div { flex: 1; min-width: 0; }
+.portrait { flex: none; width: 64px; height: 64px; }
+.who { display: flex; justify-content: space-between; gap: 0.25rem; }
+.asks { color: var(--accent); white-space: nowrap; }
+.pips { color: var(--accent); letter-spacing: 1px; }
+.pips .muted { letter-spacing: 0; font-size: 0.8125rem; }
+.what { text-align: center; }
+.haggle output { min-width: 4.5ch; text-align: center; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.haggle { flex-wrap: nowrap; }
 .rotate { touch-action: none; font-size: 1.5rem; line-height: 1; }
 
 /* Celular: a inspeção vira um botão, que abre o leque por cima da última linha da prateleira. As ponteiras abrem no mesmo lugar. */
@@ -199,10 +218,21 @@ dd { text-align: right; }
   .slots .inspect { grid-area: 1 / 1; }
   .slots .rotate { grid-area: 1 / 2; }
   .slots .inspect:not(:has(+ .rotate)) { grid-column: 1 / -1; }
+  /* Quem compra não deixa inspecionar: o painel usa também a coluna das ferramentas, e a linha de leitura. */
+  .client.home, .client.buying { grid-row: tools-start / status-end; grid-column: tools-start / bench-end; }
+  .hud:has(.home, .buying) .slots { visibility: hidden; }
+  .client { padding: 0.25rem 0.35rem; gap: 0.25rem; font-size: 0.875rem; line-height: 1.3; }
+  .speech { gap: 0.4rem; }
+  .portrait { width: 48px; height: 48px; }
+  .who { font-size: 0.8125rem; }
 }
 @media (orientation: portrait) {
   .hud { grid-template: 'bar bar' auto 'bench bench' auto 'status status' 1.25rem 'shelf shelf' minmax(0, 1fr) 'tools pages' auto / auto auto; justify-content: stretch; column-gap: 0; }
-  .bench, .chooser { width: min(100%, calc(var(--unit) * 256)); justify-self: center; }
+  .bench, .chooser, .client.home, .client.buying { width: min(100%, calc(var(--unit) * 256)); justify-self: center; }
+  /* Vai até o rodapé: os dois últimos botões ficam ao lado do de inspecionar. */
+  .client.selling { grid-row: shelf-start / tools-end; grid-column: 1 / -1; padding: 0.25rem 0.35rem 2px; gap: 0.25rem; grid-template-rows: auto auto auto 1fr; }
+  .client.selling .row:last-child { align-self: end; justify-content: flex-end; margin-left: 56px; }
+  .hud:has(.selling) .slots { z-index: 2; justify-self: start; }
   .side { display: contents; }
   .shelf { grid-area: shelf; width: 100%; }
   .slots { justify-content: flex-start; padding-left: 2px; }
@@ -226,6 +256,8 @@ dd { text-align: right; }
 @media (orientation: portrait), (max-height: 500px) { .guide { grid-area: side; align-self: end; min-width: 100%; margin: 0 0 56px; } .guide.top { align-self: start; margin: 0; } }
 @media (max-height: 500px) { .guide { font-size: 0.8125rem; } }
 @media (orientation: portrait) { .guide { grid-area: shelf; margin-bottom: 2px; } }
+/* No menor celular em pé, o nome do objeto sai: ele está logo acima. */
+@media (orientation: portrait) and (max-height: 620px) { .client.selling { font-size: 0.875rem; line-height: 1.25; } .client.selling .what > :first-child { display: none; } }
 
 /* O corte ampliado: só Voltar, a linha de leitura e a costura, no resto da tela. */
 .hud.near { grid-template: 'bar status' auto 'bench bench' minmax(0, 1fr) 'guide guide' auto / auto minmax(0, 1fr); justify-content: stretch; }
@@ -236,8 +268,11 @@ dd { text-align: right; }
 /* Em 360 px, o topo só cabe em versão curta. */
 @media (max-width: 480px) {
   .bar { gap: 4px; }
-  .bar strong { flex: 1; min-width: 0; }
   .bar .long { display: none; }
+  .bar .money { flex: 1; display: grid; line-height: 1.2; } /* a dívida desce para baixo do saldo */
+  .sides button { min-width: 48px; padding: 0; }
+  .portrait { width: 48px; height: 48px; }
+  .who { font-size: 0.8125rem; }
   .bar .brief { display: inline; }
 }
 

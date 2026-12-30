@@ -1,9 +1,9 @@
 // Desmonta um objeto inteiro, fixador por fixador, com o mouse ou com o dedo. O relógio fica parado: cada passo leva exatamente o tempo pedido.
 import { type CDPSession, expect, type Page } from '@playwright/test';
 import { type Fixador, fixadoresOf } from '../src/engine/content/objects.ts';
-import { bring, spotOf, trigger, valveCenter } from '../src/engine/sim/salvage.ts';
+import { spotOf, trigger, valveCenter } from '../src/engine/sim/salvage.ts';
 import type { FixadorId, GameState, ObjectId, PartId } from '../src/engine/types/schema.ts';
-import { stocked } from '../test/helpers.ts';
+import { opened, stocked } from '../test/helpers.ts';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { freeze, layout, nearLayout, openGame, type Spot, status } from './helpers.ts';
 
@@ -33,7 +33,7 @@ export async function finger(page: Page): Promise<Pointer> {
 }
 
 /** O objeto `n` recém-aberto, com a prateleira vazia. */
-export const fresh = (n: ObjectId): GameState => bring({ ...stocked('teste', 'Oficina 1', 12345), stock: [], nextId: 1, opened: 4 }, n);
+export const fresh = (n: ObjectId): GameState => opened(n, 5, { ...stocked('teste', 'Oficina 1', 12345), stock: [], nextId: 1 });
 export const ORDER: Record<ObjectId, number[]> = { 1: [2, 1, 3, 4], 2: [5, 6, 7, 8], 3: [9, 10, 11, 12], 4: [13, 14, 15, 16], 5: [17, 18, 19, 20], 6: [23, 24, 22, 21] };
 export const partId = (n: number) => `peca.${String(n).padStart(2, '0')}` as PartId;
 const TIP = { hex: 'Ponteira sextavada', cross: 'Ponteira fenda-cruz', tri: 'Ponteira tri-lobada' };

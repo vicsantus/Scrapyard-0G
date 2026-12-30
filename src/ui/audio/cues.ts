@@ -10,7 +10,7 @@ const touching = (s: GameState) => facingJoints(assembly(s).pecas_posicionadas).
 /** Ação recusada devolve a própria partida, e não soa. */
 export function diffCues(a: GameState | null, b: GameState): Shot[] {
   if (!a || a === b || a.id !== b.id) return [];
-  if (b.opened > a.opened) return ['bring'];
+  if (b.salvage && b.salvage.seed !== a.salvage?.seed) return ['bring'];
   const added = b.stock.filter((o) => !a.stock.some((q) => q.peca.id === o.peca.id)), before = a.salvage, now = b.salvage;
   // A fusão é gravada ao puxar a alavanca, segundos antes de aparecer: quem soa é `runCues`.
   if (added.some((o) => o.peca.eh_fundida)) return [];

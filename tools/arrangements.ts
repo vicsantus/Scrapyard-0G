@@ -53,8 +53,8 @@ export function arrangements(ids: readonly number[]): Posicionada[][] {
 }
 
 /** Um arranjo sorteado das peças; null se a tentativa não couber na bancada. */
-export function randomArrangement(ids: readonly number[], rng: Sfc32Stream): Posicionada[] | null {
-  const placed: Posicionada[] = [], rest = ids.map(part);
+export function randomArrangement(pecas: readonly Peca[], rng: Sfc32Stream): Posicionada[] | null {
+  const placed: Posicionada[] = [], rest = [...pecas];
   while (rest.length) {
     const [peca] = rest.splice(rng.nextInt(rest.length), 1);
     const spots = placed.length ? dockings(placed, peca) : [{ peca, grid_x: 0, grid_y: 0, rotacao_graus: 0 as const }];
@@ -70,7 +70,7 @@ export function randomBuild(n: number, rng: Sfc32Stream): Posicionada[] {
   for (;;) {
     const ids = new Set<number>();
     while (ids.size < n) ids.add(1 + rng.nextInt(PARTS.length));
-    const build = randomArrangement([...ids], rng);
+    const build = randomArrangement([...ids].map(part), rng);
     if (build) return build;
   }
 }

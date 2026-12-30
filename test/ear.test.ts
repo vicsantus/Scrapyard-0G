@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { bring } from '../src/engine/sim/salvage.ts';
-import { newGame } from '../src/engine/sim/worldState.ts';
 import type { GameState, ObjectId } from '../src/engine/types/schema.ts';
 import { createEar, type Heard, type Look } from '../src/ui/audio/ear.ts';
 import { CLICKS } from '../src/ui/audio/gestures.ts';
+import { opened } from './helpers.ts';
 
-const open = (n: ObjectId): GameState => bring({ ...newGame('g', 'x', 1), salvage: null, unlocked: 6 }, n);
+const open = (n: ObjectId): GameState => opened(n);
 const quiet: Look = { active: null, flame: null, bead: null, dial: null };
 const doing = (id: string, x: number, more = {}): Look => ({ ...quiet, active: { id, at: { x: 0, y: 0 }, tip: { x, y: 1 }, progress: 0, strain: 0, ...more } });
 /** Um segundo de gesto, a 60 quadros. */

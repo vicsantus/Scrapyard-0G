@@ -40,7 +40,9 @@ describe('partida nova', () => {
     expect(fresh.world).not.toEqual(cyrb128('v1|world|12345')); // já aquecido
   });
   it('a prateleira começa vazia, e a Pistola espera na bancada', () =>
-    expect(newGame('abc', 'x', 1)).toMatchObject({ stock: [], nextId: 1, opened: 1, unlocked: 1, salvage: { object: 1, loose: [], out: [] } }));
+    expect(newGame('abc', 'x', 1)).toMatchObject({ stock: [], nextId: 1, opened: 1, unlocked: 1, salvage: { object: 1, seed: 1, secret: false, loose: [], out: [] } }));
+  it('150 créditos, sem dívida, e o Contrabandista esperando o sino', () =>
+    expect(newGame('abc', 'x', 1)).toMatchObject({ money: 150, debt: 0, client: null, queue: [], met: [], sales: [], lineageLedger: [], visits: [{ client: 'contrabandista', kind: 'buy', round: 0, mood: 100, usedTools: [] }] }));
 });
 
 describe('pôr, mover e girar', () => {
@@ -176,6 +178,7 @@ describe('ligar', () => {
     const made = kept.stock.at(-1)!;
     expect(made).toMatchObject({ slot: 10, day: 1, pinned: false }); // a primeira vaga livre é a da 11
     expect(made.peca).toEqual({ ...result.peca, id: made.peca.id });
+    expect(kept.lineageLedger).toEqual([{ id: made.peca.id, kind: 'BAKED', name: made.peca.nome, day: 1, origin: 'ORIG_COLONIA', parents: ['peca.11', 'peca.14', 'peca.18'] }]);
     expect(made.peca.pecas_consumidas_resumo).toEqual([11, 14, 18].map((n) => ({ nome: { tipo: 'chave', chave: `peca.${n}` }, origem_principal: n === 11 ? 'ORIG_CORP' : 'ORIG_COLONIA' })));
   });
   it('a criação entra em outra criação', () => {
@@ -186,6 +189,7 @@ describe('ligar', () => {
     const { result } = switchOn(next)!;
     expect(result.falha).toBeNull();
     expect(result.peca.linhagem.total_pecas_ancestrais).toBe(4);
+    expect(keep(next).lineageLedger.at(-1)!.parents).toEqual(['peca.04', id]);
   });
   it('fusão: as absorvidas viram uma peça, as que escaparam ficam na bancada sem juntas', () => {
     // Serpentina molhada soldada na célula dá curto (R17); a empunhadura escapa.
@@ -199,6 +203,7 @@ describe('ligar', () => {
     expect(state.stock).toHaveLength(24 - (3 - result.soltas.length) + 1);
     const fused = state.stock.at(-1)!;
     expect(fused.peca).toMatchObject({ blueprint_id: 'FUSED', eh_fundida: true });
+    expect(state.lineageLedger).toMatchObject([{ id: fused.peca.id, kind: 'FUSED', anomaly: 'ANOM_CURTO' }]);
     expect(isGameState(state)).toBe(true);
     // e serve de peça em outra
     const again = join(drop(put(state.bench.reduce((now, b) => shelve(now, b.id), state), 21, 0, 4), take(state, fused.peca.id)!, 0, 2), { id: fused.peca.id, socket: 'O00' }, { id: p(21), socket: 'O00' }, 'GAMBIARRA');

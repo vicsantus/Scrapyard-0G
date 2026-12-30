@@ -34,10 +34,58 @@ export interface GameState {
   joints: Conexao[];
   /** O objeto no lado Desmontar; null entre um e outro. */
   salvage: Salvage | null;
-  /** Quantos objetos já abriu, contando o de agora: semente dos fios piratas e das válvulas. */
+  /** Quantos objetos já apareceram, comprados ou não: dá o `seed` do próximo. */
   opened: number;
-  /** O mais alto que já pode trazer. */
+  /** O mais alto que os clientes já podem trazer. */
   unlocked: ObjectId;
+  /** Créditos, sempre inteiros. */
+  money: number;
+  debt: number;
+  /** Quem está no Balcão, e quem ainda vem hoje: o sino chama o primeiro. */
+  client: Visit | null;
+  visits: Visit[];
+  /** Objetos comprados, ainda fechados. */
+  queue: Salvage[];
+  /** Vetores das 12 últimas vendas, da mais nova para a mais velha: a saturação do preço. */
+  sales: VetorAtributos12D[];
+  /** Clientes já atendidos, na ordem em que apareceram. */
+  met: ClientId[];
+  today: DaySummary;
+  /** Cada criação e fusão, na ordem em que nasceram. */
+  lineageLedger: LineageRecord[];
+}
+
+// ───────── Balcão. Regras em docs/regras/conteudo/clientes-compradores.md. Os ids ficam aqui porque o validador do save e os textos não leem o conteúdo. ─────────
+export const CLIENT_IDS = ['caminhoneiro', 'colecionadora', 'contrabandista', 'cultivadora', 'inspetor', 'novato', 'cientista', 'revendedor'] as const;
+export type ClientId = (typeof CLIENT_IDS)[number];
+/** Por que um cliente não compra uma peça. */
+export type Refusal = 'NOISY' | 'FLAWED' | 'RADIATION' | 'ALIVE';
+interface VisitBase {
+  client: ClientId;
+  patience: number;
+  /** Ofertas já recusadas. */
+  round: number;
+  /** Em %, quanto ele paga a mais ou a menos hoje. Sorteado com a visita: recarregar não muda. */
+  mood: number;
+  /** Ferramentas já pagas com paciência: valem para o objeto inteiro. */
+  usedTools: Inspector[];
+}
+/** `buy`: quer comprar. `sell`: trouxe um objeto, e pede `ask` por ele. */
+export type Visit = VisitBase & ({ kind: 'buy' } | { kind: 'sell'; offer: Salvage; ask: number });
+/** O que entrou e saiu hoje. `sold` e `bought` contam negócios; os outros, créditos. */
+export interface DaySummary { earned: number; spent: number; debtPaid: number; sold: number; bought: number }
+export interface LineageRecord {
+  id: string;
+  kind: 'BAKED' | 'FUSED';
+  name: NomeRef;
+  day: number;
+  origin: TipoOrigem;
+  /** Peça de catálogo pelo molde; criação e fusão, pelo `id`. Vazio no que já existia antes do livro. */
+  parents: string[];
+  anomaly?: AnomaliaId;
+  soldTo?: ClientId;
+  soldDay?: number;
+  soldPrice?: number;
 }
 
 // ───────── Motor. Regras em docs/regras/motor/; os nomes dos campos são os de dados.md. ─────────
@@ -86,6 +134,10 @@ export const partsOf = (object: ObjectId): readonly PartId[] => PART_IDS.slice((
 /** O objeto aberto. A peça lá dentro ainda não existe em `stock`: nasce ao sair, com as marcas que ganhou. */
 export interface Salvage {
   object: ObjectId;
+  /** Número de ordem do objeto: semente dos fios piratas e das válvulas dele. */
+  seed: number;
+  /** Tem tesouro ou réplica? Sem segredo, não há pista na tela. */
+  secret: boolean;
   /** Na ordem em que saíram. */
   loose: FixadorId[];
   /** Parafusos espanados, que agora só saem com o cortador. */
@@ -195,7 +247,21 @@ export interface PecaFundida extends PecaBase {
   volatilidade: number;
   cicatriz_visual_tipo: CicatrizId;
 }
-export interface PecaInteira extends PecaBase { blueprint_id: PartId | 'BAKED'; eh_fundida: false }
+/** O que o motor usou no preço da criação. Sem os defeitos, que ela pode ganhar depois, nem as vendas. */
+export interface Laudo {
+  /** Os 12 atributos; a peça só guarda os 3 mais fortes. */
+  vector: VetorAtributos12D; reactions: UtilId[];
+  parts: number; idle: number;
+  /** Soma dos valores-base. */
+  value: number;
+  /** Origens diferentes, peças fundidas e a maior profundidade. */
+  origins: number; fused: number; depth: number;
+  /** Soma dos descontos dos conflitos. */
+  discount: number;
+  instability: number;
+}
+/** `laudo`: só em criação. A guardada antes da versão 4 do save não tem. */
+export interface PecaInteira extends PecaBase { blueprint_id: PartId | 'BAKED'; eh_fundida: false; laudo?: Laudo }
 export type Peca = PecaInteira | PecaFundida;
 
 /** `grid_x` e `grid_y` são o canto de cima, à esquerda, da peça já girada. */

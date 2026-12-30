@@ -1,6 +1,6 @@
 // O lado Desmontar: o que cada ferramenta faz com cada fixador. Não toca no DOM: recebe ações e devolve a cena. Os números estão em engine/sim/work.ts.
 import { type Fixador, fixadoresOf, OBJECTS, partOf } from '../../engine/content/objects.ts';
-import { extract, faultOf, free, locked, loosen, polish, spotOf, strip, valveCenter } from '../../engine/sim/salvage.ts';
+import { extract, faultOf, free, locked, loosen, polish, spotOf, strip, treasureOf, valveCenter } from '../../engine/sim/salvage.ts';
 import { cut, pull, rub, type Scrub, scrub, startWork, stroke, tune, turn, type Work, WORK } from '../../engine/sim/work.ts';
 import type { FixadorId, GameState, PartId } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
@@ -66,7 +66,8 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
 
   /** Objeto novo: o que estava pela metade era do outro. */
   function sync() {
-    const s = host.game(), key = s?.salvage ? `${s.id} ${s.opened}` : null;
+    if (host.side() === 'counter') return; // o que ficou pela metade no lado Desmontar espera
+    const s = host.game(), key = s?.salvage ? `${s.id} ${s.salvage.seed}` : null;
     if (key !== owner) [owner, works, masks, grip] = [key, new Map(), new Map(), null];
     if (grip?.near && host.zoom() !== grip.target.id) grip = null; // fechou no meio do gesto
   }
@@ -91,7 +92,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
   }
   const nearest = (s: GameState, q: Point, touch: boolean, ok: (f: Fixador) => boolean) =>
     left(s).filter(ok).map((f) => ({ f, far: farFrom(s, f, q) })).filter((x) => x.far <= reach(touch, NEAR)).sort((a, b) => a.far - b.far)[0]?.f;
-  const treasureCrust = (s: GameState): PartId | null => { const o = s.salvage, tr = o && OBJECTS[o.object].treasure; return tr?.crust && !o!.polished && !o!.out.includes(tr.part) ? tr.part : null; };
+  const treasureCrust = (s: GameState): PartId | null => { const o = s.salvage, tr = treasureOf(o); return tr?.crust && !o!.polished && !o!.out.includes(tr.part) ? tr.part : null; };
 
   /** O que a ferramenta na mão pega neste ponto. */
   function targetAt(s: GameState, q: Point, touch: boolean): Target | undefined {
@@ -259,6 +260,11 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
       sync();
       const s = host.game();
       if (!s) return;
+      // No Balcão o objeto é do cliente: só se olha. O resto é da prateleira.
+      if (host.side() === 'counter') {
+        if (hands.busy() || !('x' in a) || a.type === 'nudge' || !inBench(a)) return hands.act(a);
+        return a.type === 'tap' || a.type === 'hold' || a.type === 'miss' ? host.select(insideAt(a) ?? null) : undefined;
+      }
       const near = zoomed(s);
       if (near) return cutNear(s, near, a);
       if (grip) {
@@ -320,7 +326,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
     scene(now: number): StripScene {
       sync();
       const s = host.game(), empty: StripScene = { active: null, masks: new Map(), turned: new Map(), open: [], carried: null };
-      if (!s?.salvage) return empty;
+      if (!s?.salvage || host.side() === 'counter') return empty;
       const tool = host.tool(), open = tool === 'hand' ? [] : left(s).filter((f) => toolFor(s, f) === tool).map((f) => f.id);
       const base = { ...empty, open, masks: new Map([...masks].map(([k, m]) => [k, m.passes])), turned: new Map([...works].map(([k, w]) => [k, w.progress])) };
       const near = zoomed(s);

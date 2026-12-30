@@ -28,7 +28,8 @@ As 8 micro-interações, as ferramentas e as regras de entrada. Os números do d
 
 - **Inspeção (5):** Termômetro, Contador Geiger (com sonda EM), Estetoscópio, Lupa, Balança. O que cada uma mede: [sinais-atributos.md](sinais-atributos.md).
 - **Desmonte e reparo:** chaves com ponteiras por escola, cortador de solda, pinça de eletrônica, maçarico/soldador, lixa/polidor, fita e arame (gambiarra com prazo de validade, ainda sem número).
-- **Upgrades citados:** catraca elétrica de torque limitado, guia magnético de corte, pinça de desconexão rápida, pinça criogênica portátil, frasco de feromônio sintético, maçarico de plasma de precisão, escova ultrassônica, chave de afinação com trava.
+- **Osciloscópio:** não é uma sexta ferramenta. É um modo do Estetoscópio, liberado como melhoria na etapa 11 (aprovado em 30/12/2026).
+- **Upgrades citados** (etapa 12): catraca elétrica de torque limitado, guia magnético de corte, pinça de desconexão rápida, pinça criogênica portátil, frasco de feromônio sintético, maçarico de plasma de precisão, escova ultrassônica, chave de afinação com trava.
 
 ### Barra de 4 espaços
 
@@ -106,7 +107,7 @@ A ação de ligar é uma alavanca física na moldura superior da bancada: testa 
 - Redução de tremores (troca o tremor por ícone pulsante).
 - Fios com listras e símbolos além da cor: os 9 têm símbolo no terminal, sempre (`src/ui/canvas/wires.ts`). A opção "Fios em alto contraste" troca as cores por preto e branco, com um padrão para cada fio do chicote; vem ligada se o aparelho pede mais contraste.
 - Opção de segurar em vez de esfregar, e modo toca-seleciona → toca-encaixa.
-- Desligar a pressão de paciência dos clientes.
+- Desligar a pressão de paciência dos clientes (entra com o balcão, na etapa 7).
 
 ---
 Origem: [micro-interações](../../pesquisa/2-bancada/1.2-micro-interacoes.md) · [checklist visual](../../pesquisa/2-bancada/4.4-checklist-visual.md)

@@ -108,7 +108,7 @@ if (draw) {
 } else if (pieces.some((p) => p.at)) stop('Dê a posição de todas as peças, ou de nenhuma.');
 else {
   const ids = pieces.map((p) => p.n), rng = stream(ids.join());
-  const all = ids.length <= 3 ? arrangements(ids) : Array.from({ length: TRIES }, () => randomArrangement(ids, rng)).filter((x) => x !== null);
+  const all = ids.length <= 3 ? arrangements(ids) : Array.from({ length: TRIES }, () => randomArrangement(ids.map(part), rng)).filter((x) => x !== null);
   if (!all.length) stop('Nenhum arranjo dessas peças cabe na bancada.');
   const done = all.map((pecas) => { const m = build(pecas); return { m, r: turnOn(m) }; });
   const best = done.reduce((a, b) => (ratio(b.r) > ratio(a.r) ? b : a));

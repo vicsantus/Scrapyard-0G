@@ -1,0 +1,221 @@
+# Scrapyard 0G: plano final do jogo
+
+Etapas 7 a 17: tudo o que falta depois do protótipo ([PLANO.md](PLANO.md), etapas 1 a 6). Depois da 17, só polimento. Aprovado por Victor em 30/12/2026.
+
+Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN/plano.md` antes de começar, com arquivos, testes e passos. As regras do jogo não se repetem aqui: cada etapa diz o que ler em `docs/regras/`. As decisões de Victor estão em [visao.md](regras/visao.md).
+
+| # | Etapa | Depende de | No fim dá para |
+|---|---|---|---|
+| 7 | Balcão e dinheiro | 6 | comprar sucata, vender criação e fechar o dia |
+| 8 | Consequências | 7, dossiê 5A | enganar ou avisar o cliente, e ver o que volta |
+| 9 | Preparar, e lote A | 8, dossiê 5B | descontaminar e testar antes de abrir 6 objetos novos |
+| 10 | Manual, Vitrine e tempo real | 8 | registrar descobertas e expor criações que ajudam a oficina |
+| 11 | Megaprojetos, relíquias, e lote B | 9, 10 | ter metas de vários dias |
+| 12 | Oficina: energia, ferramentas, prensa | 9, 10 | administrar luz, oxigênio, desgaste e fundição |
+| 13 | Crises, mercado, e lote C | 11, 12 | viver temporadas que mudam preço, sucata e perigo |
+| 14 | Cartão, eventos e desafios | 13 | trocar peças e disputar com amigos |
+| 15 | Guincho, pátio e funcionários | 12 | buscar destroços e delegar o repetido |
+| 16 | Setores, história, final, e lote D | todas | mudar de setor, restaurar a nave e ver o final |
+| 17 | Fechamento | todas | publicar a versão 1.0 |
+
+As pendências da etapa 6 (Android real e alguém que nunca jogou) não travam a 7, mas valem ser feitas antes: o que essa pessoa não entender hoje fica pior com dinheiro em cima.
+
+## Pesquisa
+
+Uma só, em dois prompts que Victor roda no Gemini: [prompt-dossie-5.md](ideias/prompt-dossie-5.md). O 5A chega antes da etapa 8; o 5B, antes da 9. O resto que falta é número de equilíbrio, e sai de simulação.
+
+## Vale para todas as etapas
+
+- Continua valendo a lista de [PLANO.md](PLANO.md): computador e celular iguais, motor puro, textos em `i18n/`, bancos e chaves com `scrapyard-0g`.
+- Todo sistema novo leva junto som (`voices.ts`, `cues.ts`), lição, "Segurar", texto em português e inglês, e arte com as 32 cores.
+- Mudou o save: `SAVE_VERSION`, passo em `registry.ts` e regra em `validator.ts`. Os ids já publicados não mudam.
+- Cada etapa termina jogável. `npm run economia` nasce na 7 e roda em todas.
+- **Nas etapas 7, 12 e 15, parar e perguntar:** ainda é gostoso mexer na peça? Se não, conserta antes de seguir.
+
+## Tamanho do conteúdo
+
+- **Objetos:** 4 lotes de 6, com umas 12 peças novas e 12 repetidas por lote. No fim, 30 objetos e perto de 72 peças. Até os setores chegarem na 16, os lotes A, B e C entram aos poucos, conforme os dias passam.
+- **Setor:** de 15 a 20 dias de jogo, para caber uma crise (7 a 15) e um megaprojeto (3 a 6).
+- **Arte, o maior custo:** 24 objetos, umas 48 peças, 32 retratos (8 clientes com 4 expressões), 5 cenários, funcionários, destroços e 8 trechos da nave.
+
+## O que o motor mostrou
+
+Medido em 30/12/2026, com montagens sorteadas das 24 peças:
+
+- Os 13 subsistemas dos megaprojetos de exemplo são alcançáveis, mas 11 deles uma peça bruta sozinha já resolve, o que a regra proíbe. O gerador tira os limites do nosso motor.
+- Criação de 2, 3 e 4 peças vale, na mediana, 209, 469 e 713 créditos.
+- Com os pesos que faltam valendo 1, o Colecionador é o melhor comprador em 54% das montagens, e o Engenheiro, em 6%.
+- Criação guardada, avaliada de novo, vale na mediana 54% do que o laudo prometeu: a peça precisa guardar os dados do laudo.
+- Todos os arranjos de duas peças são 1308 e levam 0.6 s num computador. O gerador de contratos sorteia uma amostra, e não varre tudo.
+
+---
+
+## Etapa 7: balcão e dinheiro
+
+**Ler:** [clientes-compradores.md](regras/conteudo/clientes-compradores.md), [avaliacao.md](regras/motor/avaliacao.md), [tesouros-estoque.md](regras/bancada/tesouros-estoque.md), [mobile.md](regras/tecnico/mobile.md), [save.md](regras/tecnico/save.md), [prng-relogio.md](regras/tecnico/prng-relogio.md).
+
+**Entra:**
+- O Balcão, terceiro lado da bancada, e os 8 clientes, com 4 expressões cada e falas. Trazem um objeto para vender, ou querem comprar.
+- Inspecionar no balcão com as 5 ferramentas, barganhar, comprar, recusar. Opção de desligar a paciência.
+- Fila de objetos fechados. Vender criação, peça solta ou o objeto inteiro sem abrir.
+- O laudo mostra quanto cada comprador conhecido pagaria, e a peça guardada leva os dados dele.
+- "Fechar oficina": resumo, contas, dívida e dia seguinte. A Pistola do começo vira o primeiro lote do governo, e o guia vai até a primeira venda.
+- O objeto comprado já pode vir sem tesouro. O livro de linhagem (`lineageLedger`) e as 12 últimas vendas entram no save.
+- `npm run economia`: joga centenas de dias com jogadores simples (cuidadoso, apressado, preguiçoso) e mostra renda, dívida e comprador dominante.
+
+**Fecha:** L2; dinheiro inicial e preço da sucata, da L11.
+
+**Pronto quando:**
+- Nenhum jogador simulado fica travado.
+- Nenhum cliente é o melhor comprador em mais de 35% das montagens.
+- A criação guardada vale o mesmo que no laudo.
+
+## Etapa 8: consequências
+
+**Ler:** [tesouros-estoque.md](regras/bancada/tesouros-estoque.md), [clientes-compradores.md](regras/conteudo/clientes-compradores.md), [catálogo](regras/conteudo/catalogo-pecas.md), [prng-relogio.md](regras/tecnico/prng-relogio.md), [prestigio-tempo.md](regras/metas/prestigio-tempo.md), dossiê 5A.
+
+**Entra:**
+- Avisar o cliente do tesouro ou calar. As 3 reputações: honesto, contrabandista e colecionador.
+- Papelada verdadeira e falsa, peça roubada, suspeita e fiscalização surpresa, em número de ações.
+- Encomendas de módulo de nave. Clientes que voltam: gratos, furiosos ou só com notícia. Validade da gambiarra.
+- Os outros 18 tesouros do catálogo e o prêmio do conjunto (peças 5, 13 e 22). Cada objeto sorteia um dos seus, ou nenhum.
+- Três relógios (`engine/clock/threeClocks.ts`), usados daqui em diante.
+
+**Fecha:** a validade da gambiarra, da L10.
+
+**Pronto quando:**
+- Todo retorno e toda batida têm causa que o jogador viu.
+- Relógio mexido nunca tira nada.
+- Os 24 tesouros se descobrem por 2 pistas e 1 ferramenta.
+
+## Etapa 9: preparar, e lote A
+
+**Ler:** [desmonte.md](regras/bancada/desmonte.md), [oficio.md](regras/bancada/oficio.md), [sinais-atributos.md](regras/bancada/sinais-atributos.md), [pixel-art.md](regras/bancada/pixel-art.md), dossiês 5A e 5B.
+
+**Entra:**
+- Descontaminar antes de abrir: raspar fungo, drenar refrigerante, medir radiação.
+- Bancada de testes: ligar a peça e achar o defeito por tensão, temperatura, vibração e ouvido.
+- Gestos novos: cofre por cliques, placa queimada, afinar motor.
+- Lote A: frio, umidade e lixo comum (S1 e S2).
+- O fixador passa a ser do objeto, e não da peça, para a mesma peça caber em vários objetos.
+
+**Pronto quando:**
+- Os 6 objetos se desmontam com mouse, dedo e "Segurar".
+- A ordem errada deixa a marca prevista.
+- A partida salva no meio de um objeto abre igual.
+
+## Etapa 10: Manual, Vitrine e tempo real
+
+**Ler:** [manual-vitrine.md](regras/metas/manual-vitrine.md), [prestigio-tempo.md](regras/metas/prestigio-tempo.md), [prng-relogio.md](regras/tecnico/prng-relogio.md).
+
+**Entra:**
+- O Escritório, com o Manual de 5 categorias, quase vazio. Partida antiga entra com o que a prateleira prova.
+- Vitrine de 4 vagas, com os 12 efeitos. O que depende de sistema futuro fica declarado e passa a valer quando ele chega.
+- Maturação de peça viva e entregas orbitais.
+- **Regras do dia:** o motor recebe um pacote de modificadores, o mesmo para Vitrine, crises, desafios e setores.
+
+**Pronto quando:**
+- Com o pacote vazio, `test/oracle.test.ts` dá os números de hoje.
+- 30 dias fora não estragam nada.
+
+## Etapa 11: megaprojetos, relíquias, e lote B
+
+**Ler:** [megaprojetos.md](regras/metas/megaprojetos.md), [reliquias.md](regras/metas/reliquias.md), [reacoes-fusao.md](regras/motor/reacoes-fusao.md), dossiê 5B.
+
+**Entra:**
+- Gerador de contratos que parte de uma peça alcançável no nosso motor.
+- Relíquias em 4 a 6 fragmentos, com as três recuperações: desfazer a venda, o Corvo da Doca e separar de volta uma peça fundida. Osciloscópio.
+- Gestos novos: desamassar e fazer adaptadores.
+- Lote B: magnetismo, gravidade e coisas vivas (S3 e S4).
+
+**Fecha:** L8, trocando as receitas que não existem também em [crises.md](regras/metas/crises.md) e [prestigio-tempo.md](regras/metas/prestigio-tempo.md).
+
+**Pronto quando:**
+- Em 500 contratos, todos têm solução e nenhum sai com uma peça bruta só.
+- Gerar um contrato não trava o celular.
+
+## Etapa 12: oficina, com energia, ferramentas e prensa
+
+**Ler:** [oficio.md](regras/bancada/oficio.md), [manual-vitrine.md](regras/metas/manual-vitrine.md), dossiê 5A.
+
+**Entra:**
+- Conta de luz e oxigênio: ligar a fundição pode apagar a loja.
+- Ferramentas que se desgastam, consertadas com sucata, e as 8 melhorias já citadas nas regras.
+- Prensa e fundição: o que não presta vira cubo, e a pureza da liga define o preço.
+
+**Fecha:** o resto da L11.
+
+**Pronto quando:**
+- Prensar nunca rende mais que montar com as mesmas peças.
+- Toda dívida simulada tem saída.
+
+## Etapa 13: crises, mercado, e lote C
+
+**Ler:** [crises.md](regras/metas/crises.md), dossiês 5A e 5B.
+
+**Entra:**
+- As 10 crises, com presságio, três saídas e ressaca. Boletim de rádio no Escritório.
+- Mercado que reage a guerra, embargo, acidente e modelo fora de linha.
+- Lote C: radiação, calor e silêncio (S5 e S6).
+
+**Fecha:** L12, com metas tiradas de simulação.
+
+**Pronto quando:** as três saídas de cada crise são possíveis, e ignorar nunca pune.
+
+## Etapa 14: cartão, eventos e desafios
+
+**Ler:** [cartao.md](regras/tecnico/cartao.md), [eventos-desafios.md](regras/social/eventos-desafios.md), [prng-relogio.md](regras/tecnico/prng-relogio.md).
+
+**Entra:**
+- Cartão de Sucata em imagem, link e código. O Viajante traz a peça importada ao balcão.
+- Contêiner do Dia, Leilão do Dia, Desafio Semanal, desafio por link e card de resultado. Leilão às cegas também na partida.
+
+**Fecha:** L9, L13, L14 e L16. A licença e o setor já vão no formato, e valem a partir da 16. As bibliotecas de QR são conferidas na hora: as da pesquisa podem ter mudado.
+
+**Pronto quando:**
+- O cartão sobrevive ao WhatsApp e ao Telegram em aparelho real.
+- A mesma data dá o mesmo desafio nos três navegadores.
+- Revender peça de amigo nunca dá lucro.
+
+## Etapa 15: guincho, pátio e funcionários
+
+**Ler:** [tesouros-estoque.md](regras/bancada/tesouros-estoque.md) (pátio vivo), [ideias-futuras.md](ideias/ideias-futuras.md), dossiê 5A.
+
+**Entra:**
+- Pátio visto de cima. Guincho de planejar e puxar, com massa, distância e combustível.
+- Pátio vivo: bateria perto de ímã descarrega, tanque no sol incha, pilha demais começa a orbitar.
+- Funcionários e drones com manias, só no que o jogador já domina, e a IA de nave que se recusa a ser desligada.
+
+**Fecha:** o resto da L10.
+
+**Pronto quando:**
+- Delegar rende menos por objeto que fazer à mão com cuidado.
+- O pátio nunca estraga nada com o jogo fechado.
+
+## Etapa 16: setores, história, final, e lote D
+
+**Ler:** [prestigio-tempo.md](regras/metas/prestigio-tempo.md), [ideias-futuras.md](ideias/ideias-futuras.md), dossiês 5A e 5B.
+
+**Entra:**
+- Os 8 setores, com regra própria, mala de 3 a 6 peças e taxa de mudança. Os 30 objetos distribuídos entre eles.
+- Nave dos sonhos: um trecho por setor, e ela vai com o jogador. Caixas-pretas: vender, devolver ou chantagear. A peça sem valor do começo que importa no fim.
+- Três finais, conforme a reputação, e a oficina segue aberta.
+- Lote D: fumaça, contrabando e anomalias (S7 e S8).
+
+**Pronto quando:** o simulador chega ao S8 pelos três caminhos, em 15 a 20 dias por setor, e o jogo continua depois do final.
+
+## Etapa 17: fechamento
+
+Equilíbrio geral, guia e lições, desempenho com pátio cheio, revisão do inglês, alguém que nunca jogou e aparelhos reais. Depois disso, só polimento.
+
+---
+
+## Onde o código muda
+
+| Etapa | Mudança |
+|---|---|
+| 7 | `bring` em `salvage.ts` deixa de ser grátis; `Side` em `pointerController.ts` ganha o balcão; `keep` em `worldState.ts` guarda na peça a entrada de `price()`, sem mudar o que ela vale como ingrediente; `SAVE_VERSION` vai a 4 |
+| 8 | o tesouro sai de `objects.ts` e passa a ser de cada objeto comprado, em `Salvage` |
+| 9 | `OBJECT_IDS`, `FIXADOR_IDS` e `partsOf` em `schema.ts` deixam de supor 4 peças exclusivas por objeto; saem `PIRATE`, `OPPOSITE` e o teto 6 |
+| 10 | `exp` e potência quebrada ganham versão própria em `engine/math.ts` |
+| 11 | `tools/arrangements.ts` sobe para `engine/sim/`, porque o motor não pode importar de `tools/` |

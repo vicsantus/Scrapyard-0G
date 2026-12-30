@@ -203,6 +203,4 @@ Cada linha vira teste na etapa indicada.
 
 ## Depois do protótipo
 
-Mais objetos para desmontar: Victor quer uns 30, que podem repetir peças (30/12/2026). Sem lugar na ordem ainda.
-
-O resto, sem plano e nesta ordem provável: balcão, clientes e "Fechar oficina" → crises, megaprojetos, relíquias, Manual e Vitrine → eventos diários, cartão e desafios → prestígio → [ideias futuras](ideias/ideias-futuras.md).
+O resto do jogo, etapas 7 a 17: [PLANO-FINAL.md](PLANO-FINAL.md).

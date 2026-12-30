@@ -57,6 +57,10 @@ Dreno médio (Energia de -40 a -74) ligado a gerador não é conflito: é o uso 
 
 `m_cli = 1`, `m_nov = 1`, `s_defeito = 1`, `s_limpo = 1`. É o valor do laudo no protótipo, que não tem clientes, e o `ValorLocal` da peça viajante.
 
+## Setor
+
+Lucro e custo do setor multiplicam o preço depois da fórmula, e nunca entram nela: [prestigio-tempo.md](../metas/prestigio-tempo.md). Aprovado em 30/12/2026; vale a partir da etapa 16.
+
 ## Pseudocódigo
 
 ```text

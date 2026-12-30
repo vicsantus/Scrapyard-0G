@@ -8,7 +8,7 @@ import type { Side, Tool } from '../input/pointerController.ts';
 /** O que a pessoa vê agora, e que a partida não guarda. `report`: o laudo está aberto. */
 export interface Ui { side: Side; tool: Tool; tip: Tip; report: boolean }
 /** Um botão da tela. */
-export type Knob = Tool | 'tips' | 'flip' | 'power' | 'keep';
+export type Knob = Tool | Side | 'tips' | 'power' | 'keep';
 export type StepText = 'wrench' | 'tip' | 'turn' | 'pliers' | 'core' | 'putAway' | 'shelveCell' | 'cutter' | 'cut' | 'shelveBarrel' | 'pliersAgain' | 'wires' | 'shelveCoil' | 'flip' | 'place' | 'torch' | 'weld' | 'power' | 'report';
 /** `may`: os botões que valem; o que está na mão sempre pode ser largado. `next`: o que pisca. `fix` e `parts`: o que dá para soltar e para mover. */
 export interface Step { n: number; text: StepText; may: readonly Knob[]; next: Knob | null; fix: readonly FixadorId[]; parts: readonly PartId[] }
@@ -34,7 +34,7 @@ export function stepOf(g: GameState, { side, tool, tip, report }: Ui): Step | nu
   if (!o.out.includes(BARREL)) return shelve(8, 'shelveBarrel', BARREL);
   if (!WIRES.every(loose)) return tool !== 'pliers' ? step(9, 'pliersAgain', { next: 'pliers' }) : step(9, 'wires', { fix: WIRES });
   if (!o.out.includes(COIL)) return shelve(10, 'shelveCoil', COIL);
-  if (side !== 'build') return step(11, 'flip', { next: 'flip' });
+  if (side !== 'build') return step(11, 'flip', { next: 'build' });
   if (report) return step(15, 'report', { next: 'keep' });
   if (g.joints.length) return step(14, 'power', { next: 'power', parts: pair });
   if (!touching(g).length) return tool === 'hand' ? step(12, 'place', { parts: pair }) : step(12, 'putAway', { next: tool });
