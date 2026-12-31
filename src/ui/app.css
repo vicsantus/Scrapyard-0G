@@ -336,6 +336,9 @@ canvas.dim { opacity: 0.78; } /* a luz foi cortada */
   font-size: 0.8125rem;
   pointer-events: none;
 }
+/* Com os 8 clientes ainda cabe num celular deitado de 280 px. */
+.readout.priced { width: max-content; max-width: min(18rem, calc(100vw - 8px)); line-height: 1.25; }
+.readout dl { gap: 0; margin-top: 0.2rem; }
 .readout.found { border-color: var(--accent); animation: needle 0.24s steps(2) infinite; }
 .readout em { font-style: normal; color: var(--accent); }
 @keyframes needle { to { transform: translateX(2px); } }

@@ -7,7 +7,7 @@ import { lang, t } from '../../i18n/index.ts';
 import { writeName } from '../../i18n/names.ts';
 import { BLOCK, type Dial, type Point, slotAt } from '../canvas/workbenchRenderer.ts';
 import { alongPath, createSpin, distance, pointOn, reach, RISE, SLIP, tipPoint, toBlocks } from './aim.ts';
-import type { createHands, Host } from './hands.ts';
+import { type createHands, type Host, toggle } from './hands.ts';
 import type { Action, Tool } from './pointerController.ts';
 
 /** Curso inteiro da válvula, em voltas; meio corte na cabeça do parafuso espanado, em blocos. */
@@ -265,14 +265,14 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
       // No Balcão o objeto é do cliente: só se olha. O resto é da prateleira.
       if (away()) {
         if (hands.busy() || !('x' in a) || a.type === 'nudge' || !inBench(a)) return hands.act(a);
-        return a.type === 'tap' || a.type === 'hold' || a.type === 'miss' ? host.select(insideAt(a) ?? null) : undefined;
+        return a.type === 'tap' ? toggle(host, insideAt(a)) : a.type === 'hold' || a.type === 'miss' ? host.select(insideAt(a) ?? null) : undefined;
       }
       const near = zoomed(s);
       if (near) return cutNear(s, near, a);
       if (grip) {
         if (a.type === 'move') { grip.p = { x: a.x, y: a.y }; if (!grip.auto) drive(grip, (grip.since = a.time), true); return; }
         // Em "Segurar", um toque curto na peça viva é para ver a etiqueta.
-        if (a.type === 'tap' && host.tool() === 'hand' && s.salvage) { const part = partHere(s, inBlocks(a)); return set(null), host.select(part ?? null); }
+        if (a.type === 'tap' && host.tool() === 'hand' && s.salvage) return set(null), toggle(host, partHere(s, inBlocks(a)));
         if (a.type === 'drop' && grip.part) {
           const part = grip.part, slot = slotAt(host.view(), host.top(), tipPoint({ x: a.x, y: a.y }, grip.touch, host.view()));
           set(null);
@@ -301,7 +301,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
       }
       if (a.type === 'tap' && inBench(a)) {
         const tool = host.tool(), q = inBlocks(a);
-        if (tool === 'hand') return host.select(partHere(s, q) ?? null);
+        if (tool === 'hand') return toggle(host, partHere(s, q));
         const target = s.salvage && targetAt(s, q, a.touch);
         if (target && (target.kind === 'wire' || target.kind === 'pin')) return finish(target, false);
         if (!target || !host.steady()) hint(s, q, a.touch);

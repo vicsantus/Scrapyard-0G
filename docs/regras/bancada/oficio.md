@@ -45,6 +45,7 @@ Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e
 - `1` a `5` escolhem a ferramenta de inspeção. No celular, um leque com as 5, que fecha ao escolher. Pairar, tocar ou deslizar sobre a peça mostra o número exato, no objeto, na bancada e na prateleira.
 - `M` também vira a bancada: de um lado o objeto, do outro a montagem. Não vira durante um gesto, a alavanca ou o laudo.
 - `T` troca a ponteira da Chave. `Espaço` puxa a alavanca, só em Montar e sem o foco num botão.
+- **Tocar numa peça a marca** e abre a etiqueta; tocar de novo desmarca. Segurar só marca. No mouse, a etiqueta de pairar só volta depois de sair da peça.
 - **Sem ferramenta, a mão** pega, move, gira, encaixa, solta e acalma peça viva. `Esc` ou tocar na ferramenta ativa volta à mão.
 - `Esc`, nesta ordem: devolve a peça, encerra a solda ou o arame, fecha o laudo, volta à mão, fecha a etiqueta, abre o menu.
 - Na junta, maçarico e chave bem usados dão `SOLDA_LIMPA`; mal usados, `SOLDA_TORTA` e `PARAFUSO_ESPANADO`. A chave só une sockets encostados, com qualquer ponteira, no gesto do parafuso.

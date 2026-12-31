@@ -92,6 +92,20 @@ describe('mão', () => {
     send('miss', cell(0, 0));
     expect(selected).toBeNull();
   });
+  it('tocar de novo na mesma peça desmarca, em outra troca, e segurar não desmarca', () => {
+    place(1, 3, 2);
+    for (const [first, second] of [[cell(3, 2), slot(3)], [slot(3), cell(3, 2)]]) {
+      send('tap', first);
+      const one = selected;
+      send('tap', second);
+      expect([one, selected].sort()).toEqual(['p1', 'p4']);
+      send('hold', second);
+      expect(selected).not.toBeNull();
+      send('tap', second);
+      expect(selected).toBeNull();
+    }
+    expect(where(1)).toEqual([3, 2, 0]);
+  });
   it('peça travada não vem, e peça presa não vai para a prateleira', () => {
     game = { ...game, stock: game.stock.map((o) => (o.peca.id === 'p2' ? { ...o, pinned: true } : o)) };
     drag(slot(1), cell(3, 2));
@@ -285,6 +299,14 @@ describe('segurar em vez de arrastar', () => {
     tool = 'wrench';
     holdOn(spot(1, 0.5), 2200);
     expect(finishes()).toEqual(['SOLDA_LIMPA']);
+  });
+  it('tocar de novo na escolhida solta, sem mover', () => {
+    place(2, 3, 2);
+    send('tap', cell(3, 2));
+    send('tap', cell(3, 2));
+    expect([selected, where(2)]).toEqual([null, [3, 2, 0]]);
+    send('tap', cell(5, 4)); // sem escolhida, o vazio não puxa nada
+    expect(where(2)).toEqual([3, 2, 0]);
   });
   it('tocar na peça e depois no lugar leva para lá, na bancada e na prateleira', () => {
     send('tap', slot(1));

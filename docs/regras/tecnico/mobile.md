@@ -85,7 +85,7 @@ Medidas em px lógicos.
 - **Quem compra** ocupa o lugar da bancada, e a prateleira continua à vista: tocar numa peça a mostra a ele. **Quem vende** ocupa o lugar da prateleira, porque o objeto dele está na bancada.
 - Deitado, o painel de quem compra usa também as colunas das ferramentas. O conteúdo fica em cima e a linha de leitura embaixo: no meio, ela cobriria os botões.
 - Pegar uma ferramenta de inspeção aqui gasta paciência. Por isso ela volta para a barra ao trocar de lado, de cliente ou de dia.
-- No dedo, o número da inspeção fica na tela depois de levantar o dedo.
+- No dedo, o número da inspeção fica na tela depois de levantar o dedo, e tocar de novo na mesma peça o fecha. Com o preço, da Lupa, o mostrador abre para cima e para o meio da tela, e cabe inteiro com os 8 clientes até em 800×280.
 - **Retrato:** 64×64 pixels de arte, ampliado por um número inteiro de pixels do aparelho. No computador, na escala da bancada; no celular, perto de 64 px CSS.
 - Deitado, a folga da barra diminui e, até 780 px de largura, o nome da oficina sai: com saldo e dívida grandes, os quatro nomes não cabiam em 740 px.
 - Trocar de lado no meio da barganha não apaga a cara do cliente, a peça à mostra nem o valor escolhido.

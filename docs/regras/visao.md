@@ -92,6 +92,8 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 31/12/2026 | O primeiro trecho da nave são **3 reparos**, cada um com uma encomenda e 1500 créditos. Pronta, traz um comprador a mais por dia |
 | 31/12/2026 | A encomenda paga **1.2×** o que os melhores compradores pagariam. O cuidadoso termina a nave em 15 a 20 dias, sem ter no dia 20 mais dinheiro do que tinha antes de ela existir |
 | 31/12/2026 | A **ordem dos fios** fica sempre à vista com a Pinça na mão. Cortar errado continua danificando |
+| 31/12/2026 | A **Lupa** mostra o preço de referência e o que cada cliente conhecido pagaria, fora do Balcão |
+| 31/12/2026 | Tocar de novo numa peça marcada a **desmarca** |
 
 ## Primeiro protótipo (só a bancada)
 

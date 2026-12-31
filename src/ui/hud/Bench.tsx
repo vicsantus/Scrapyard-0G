@@ -1,6 +1,6 @@
 import { type MouseEvent, type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fixadoresOf, OBJECTS, partOf } from '../../engine/content/objects.ts';
-import { equip, inspectOffer, withOffer } from '../../engine/sim/counter.ts';
+import { equip, inspectOffer, referenceOf, withOffer } from '../../engine/sim/counter.ts';
 import { lay } from '../../engine/sim/grid.ts';
 import { bring, inside, inspect, measure, spotOf, treasureOf, trigger } from '../../engine/sim/salvage.ts';
 import { canRepair } from '../../engine/sim/orders.ts';
@@ -31,7 +31,7 @@ import { Icon, type IconName } from './Icon.tsx';
 import { meter } from './meter.ts';
 import { Office } from './Office.tsx';
 import { highContrast, prefs } from './prefs.ts';
-import { Report } from './Report.tsx';
+import { Buyers, Report } from './Report.tsx';
 import { frameAt, type Run } from './run.ts';
 import { isSteady } from './steady.ts';
 import { type Anchor, Tag } from './Tag.tsx';
@@ -152,7 +152,7 @@ export function Bench(props: Props) {
   // Antes de pintar: num useEffect a bancada apareceria alguns quadros antes de ouvir a mão, e o primeiro toque se perderia.
   useLayoutEffect(() => {
     const el = canvas.current!, ctx = el.getContext('2d', { alpha: false })!, steady = isSteady(), contrast = highContrast();
-    let scale = scaleRef.current, lens: Scale | null = null, now: View | null = null, pan: number | null = null, frame = 0, idle: Timer, hovered: string | undefined, hover: Timer, flowing = false;
+    let scale = scaleRef.current, lens: Scale | null = null, now: View | null = null, pan: number | null = null, frame = 0, idle: Timer, hovered: string | undefined, quiet: string | undefined, hover: Timer, flowing = false;
     const measureView = () => {
       if (!scale || !bench.current || !shelf.current) return;
       const whole = el.getBoundingClientRect(), unit = (scale.k * whole.width) / el.width, b = bench.current.getBoundingClientRect(), s = shelf.current.getBoundingClientRect();
@@ -234,7 +234,9 @@ export function Bench(props: Props) {
       const { props: { game: whole, onLearn }, change, side: at, tool: using } = latest.current, g = seenFrom(whole, at), p = lifted ? tipPoint(a, a.touch, now!) : a, q = toBlocks(now!, p);
       if (!g || !isInspector(using)) return;
       const wire = using === 'geiger' && at !== 'build' && g.salvage ? OBJECTS[g.salvage.object].fixadores.find((f) => f.kind === 'wire' && f.role === 'pirate' && !g.salvage!.loose.includes(f.id) && distance(f.at, q) < 0.6) : undefined;
-      const id = wire ? partOf(wire.id) : onSide().pieceAt(p);
+      const id = wire ? partOf(wire.id) : onSide().pieceAt(p), open = latest.current.reading;
+      // No dedo o mostrador fica na tela: tocar de novo na mesma peça o fecha.
+      if (a.type === 'tap' && a.touch && id && open?.id === id && open.wire === wire?.id) return setReading(null);
       setReading(id ? { id, wire: wire?.id, x: p.x * now!.unit, y: p.y * now!.unit } : null);
       if (id && at === 'strip') onLearn(['inspect']);
       if (id && !wire && at !== 'build' && g.salvage && id in OBJECTS[g.salvage.object].spots) change((s) => { const next = (at === 'counter' ? inspectOffer : inspect)(s, id as PartId, using); if (next !== s) setMessage(t.found[treasureOf(g.salvage)!.id]); return next; });
@@ -244,12 +246,15 @@ export function Bench(props: Props) {
       // Com a alavanca puxada nada mais recebe entrada: qualquer toque pula para o laudo, e Esc fecha o laudo.
       if (r) return ['point', 'move', 'drop', 'release'].includes(a.type) ? undefined : !done ? setEnded(true) : a.type === 'escape' ? latest.current.stop() : undefined;
       const over = a.type === 'point' && using === 'hand' ? onSide().pieceAt(a) : undefined;
+      // Quem acabou de desmarcar continua com o mouse em cima: a etiqueta só volta depois de sair da peça.
+      if (a.type === 'point' && over !== quiet) quiet = undefined;
+      if (a.type === 'tap' && using === 'hand') { const id = onSide().pieceAt(a); quiet = id === latest.current.chosen ? id : undefined; }
       if (over !== hovered || a.type !== 'point') {
         clearTimeout(hover);
         setPreview(null);
         hovered = over;
         request(); // a peça em foco soa
-        if (over) hover = setTimeout(() => setPreview(over), HOVER_MS);
+        if (over && over !== quiet) hover = setTimeout(() => setPreview(over), HOVER_MS);
       }
       if (isInspector(using)) {
         if (a.type === 'point' || a.type === 'tap' || a.type === 'hold') return read(a, false);
@@ -378,12 +383,12 @@ export function Bench(props: Props) {
             {run && ended ? (
               <Report run={run} onClose={stop} onKeep={() => {
                 stop();
-                change((g) => { const after = keep(g); setMessage(t.game.shelved(nameOf(after, after.stock.at(-1)!.peca.id))); return after; });
+                change((g) => { const after = keep(g); setMessage(t.game.kept(nameOf(after, after.stock.at(-1)!.peca.id))); return after; });
               }}>{card}</Report>
             ) : card}
           </div>
           {anchor && <Tag key={shown} game={seenFrom(game, side)} id={shown!} anchor={anchor} preview={!chosen} onAct={(f, text) => (change(f) && setMessage(text), setSelected(null))} />}
-          {reading && isInspector(tool) && exists(reading.id) && <Readout game={seenFrom(game, side)} tool={tool} reading={reading} />}
+          {reading && isInspector(tool) && exists(reading.id) && <Readout game={seenFrom(game, side)} tool={tool} reading={reading} priced={tool === 'lens' && side !== 'counter' && game.stock.some((o) => o.peca.id === reading.id)} />}
         </>
       )}
     </>
@@ -399,16 +404,23 @@ function bodiesOf(g: GameState, side: Side, carried: readonly string[]): Body[] 
   });
 }
 
-/** O mostrador da ferramenta: o número exato do que ela mede. O achado vem à parte, e o número continua o verdadeiro. */
-function Readout({ game, tool, reading: { id, wire, x, y } }: { game: GameState; tool: Inspector; reading: Reading }) {
+/** O mostrador da ferramenta: o número exato do que ela mede. O achado vem à parte, e o número continua o verdadeiro. `priced`: a Lupa numa peça do jogador diz também quanto pagam por ela. */
+function Readout({ game, tool, reading: { id, wire, x, y }, priced }: { game: GameState; tool: Inspector; reading: Reading; priced: boolean }) {
+  const box = useRef<HTMLOutputElement>(null), [at, setAt] = useState({ left: 0, top: 0 });
+  // À direita da ponta ou, sem espaço, à esquerda. O que traz preço é grande: abre para cima, onde o dedo não tapa, e para o meio da tela, longe das outras peças da prateleira.
+  useLayoutEffect(() => {
+    const { offsetWidth: w, offsetHeight: h } = box.current!, fit = (v: number, size: number, max: number) => Math.max(4, Math.min(v, max - size - 4));
+    setAt({ left: fit((priced ? x > innerWidth / 2 : x + w + 18 > innerWidth) ? x - w - 14 : x + 14, w, innerWidth), top: fit(priced ? y - h - 14 : y - 60, h, innerHeight) });
+  }, [x, y, id, tool, priced, game]);
   const owned = game.stock.find((o) => o.peca.id === id)?.peca, peca = owned ?? inside(game, id as PartId), treasure = treasureOf(game.salvage);
   const values = measure(peca.atributos_base, tool).map(([a, v]) => `${t.attributes[a]} ${v.toLocaleString(lang, { maximumFractionDigits: 0 })}`).join(', ') || t.strip.nothing;
   const found = !owned && !wire && !!game.salvage?.found && treasure?.part === id && treasure.tools.includes(tool);
   return (
-    <output className={found ? 'readout found' : 'readout'} style={{ left: Math.max(4, Math.min(x + 14, innerWidth - 180)), top: Math.max(4, y - 60) }}>
+    <output ref={box} className={['readout', found && 'found', priced && 'priced'].filter(Boolean).join(' ')} style={at}>
       <strong>{writeName(peca.nome, lang)}</strong>
       <span>{wire ? (wire === trigger(game) ? t.strip.live : t.strip.dead) : values}</span>
       {found && <em>{t.found[treasure!.id]}</em>}
+      {priced && <><dl><div><dt>{t.report.price}</dt><dd>{t.report.credits(credits(referenceOf(game, id)))}</dd></div></dl><Buyers game={game} peca={peca} /></>}
     </output>
   );
 }

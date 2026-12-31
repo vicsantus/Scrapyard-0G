@@ -52,6 +52,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   const barrel = (await layout(page)).bench(6, 1.5);
   await page.mouse.move(barrel.x, barrel.y);
   await expect(page.locator('.readout.found')).toContainText(t.found.LIGA_RARA);
+  await expect(page.locator('.readout.priced')).toHaveCount(0); // no Balcão, o preço se descobre pela cara
   await page.keyboard.press('4');
   await page.keyboard.press('4'); // de novo, de graça
   await expect(smuggler.getByRole('img', { name: t.counter.patience(2) })).toBeVisible();
@@ -91,6 +92,19 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   expect(best).toBeGreaterThan(worst);
   await expect(page.locator('.buyers dd')).toHaveText([t.report.credits(String(best)), t.report.credits(String(worst))]);
   await press(page, t.report.keep);
+
+  // A Lupa diz o mesmo que o laudo dizia, e a peça ainda no objeto não tem preço.
+  await page.keyboard.press('4');
+  await page.mouse.move(at.slot(1).x, at.slot(1).y);
+  const priced = page.locator('.readout.priced');
+  await expect(priced.locator('dd')).toHaveText([referenceOf({ ...game, sales, stock: [{ ...game.stock[0], peca: { ...peca, id: 'nova' } }] }, 'nova'), best, worst].map((n) => t.report.credits(String(n))));
+  await press(page, 'Desmontar'); // a Lupa continua na mão
+  await page.mouse.move(at.bench(6, 1.5).x, at.bench(6, 1.5).y);
+  await expect(page.locator('.readout')).toBeVisible();
+  await expect(priced).toHaveCount(0);
+  await page.mouse.move(at.slot(1).x, at.slot(1).y);
+  await expect(priced).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // Vender a criação, e fechar.
   await press(page, 'Balcão');
@@ -171,7 +185,7 @@ test('trocar de lado no meio da barganha não apaga nada, e ninguém paga mais d
   await expect(more).toBeDisabled();
 });
 
-test('em 360 px, as dicas do vendedor e dos fios cabem inteiras, ao lado do contador da prateleira', async ({ page }) => {
+test('em 360 px, as dicas do vendedor, da Lupa e dos fios cabem inteiras, ao lado do contador da prateleira', async ({ page }) => {
   await openGame(page, stocked('teste', 'Oficina 1', 12345));
   await resize(page, 360, 560); // baixo o bastante para a prateleira ter páginas em qualquer densidade
   await expect(page.locator('.count')).toBeVisible();
@@ -180,6 +194,6 @@ test('em 360 px, as dicas do vendedor e dos fios cabem inteiras, ao lado do cont
     Object.assign(probe.style, { position: 'absolute', width: 'max-content', minWidth: '0' });
     line.after(probe);
     return list.filter((text) => { probe.textContent = text; return line.getBoundingClientRect().x + probe.getBoundingClientRect().width > end; });
-  }, [t, en].flatMap((d) => [d.counter.look, ...Object.values(d.strip.order)]));
+  }, [t, en].flatMap((d) => [d.counter.look, d.strip.hints.lens, ...Object.values(d.strip.order)]));
   expect(cut).toEqual([]);
 });

@@ -40,6 +40,7 @@ export const en: Dict = {
     torchHint: 'Follow the line with the tip at a steady pace.',
     patchHint: 'Tap a joint: tape. Pull between sockets: wire.',
     at: (name, col, row, turns) => `${name}: column ${col}, row ${row}, ${['not rotated', 'rotated 90°', 'rotated 180°', 'rotated 270°'][turns]}.`,
+    kept: (name) => `${name} is on the shelf. The Magnifier shows its price.`,
     shelved: (name) => `${name} is on the shelf.`,
     noRoom: 'It does not fit there.',
     noShelf: 'A joined part cannot go on the shelf.',
@@ -71,7 +72,7 @@ export const en: Dict = {
     tips: { hex: 'Hex bit', cross: 'Cross bit', tri: 'Three-lobed bit' },
     hints: {
       hand: 'Free what holds each part.',
-      thermo: 'Thermometer: move it over a part.', geiger: 'Geiger counter: move it over a part or a wire.', stetho: 'Stethoscope: move it over a part.', lens: 'Magnifier: move it over a part.', scale: 'Scale: move it over a part.',
+      thermo: 'Thermometer: move it over a part.', geiger: 'Geiger counter: move it over a part or a wire.', stetho: 'Stethoscope: move it over a part.', lens: 'Magnifier: shows prices on the shelf.', scale: 'Scale: move it over a part.',
       wrench: 'Wrench: pick the bit and turn.', polish: 'Polisher: rub until it shines, then stop.', cutter: 'Cutter: follow the seam, no rush.', pliers: 'Pliers: wires in order; core only while cold.',
     },
     order: {

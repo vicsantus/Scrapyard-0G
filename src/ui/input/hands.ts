@@ -252,7 +252,7 @@ export function createHands(host: Host) {
           if (tool === 'wrench') return host.steady() ? undefined : host.say(t.game.boltHint);
           if (tool !== 'hand') return;
           if (pieceAt(a) === undefined && placeable(a)) return send(a);
-          return host.select(pieceAt(a) ?? null);
+          return toggle(host, pieceAt(a));
         case 'hold':
           return tool === 'hand' ? host.select(pieceAt(a) ?? null) : undefined;
         case 'miss':
@@ -317,4 +317,6 @@ export function createHands(host: Host) {
     },
   };
 }
+/** O toque marca a peça e, na que já está marcada, desmarca. Segurar só marca: é o gesto de ver a etiqueta. */
+export const toggle = (host: Host, id: string | undefined) => host.select(!id || id === host.selected() ? null : id);
 const middle = (s: Seam): Point => ({ x: (s.from.x + s.to.x) / 2, y: (s.from.y + s.to.y) / 2 });

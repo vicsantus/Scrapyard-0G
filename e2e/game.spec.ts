@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { type Build, BUILDS, credits, drag, expectCrisp, freeze, HINT, layout, place, plan, resize, revision, startGame, status, stroke } from './helpers.ts';
 import { writeName } from '../src/i18n/names.ts';
+import { ptBR as t } from '../src/i18n/pt-BR.ts';
 
 const CANO = 'Cano Colimador Rachado', CELULA = 'Célula de Plasma Vazando';
 const tag = (page: Page, name: string) => page.getByRole('region', { name });
@@ -118,7 +119,7 @@ for (const [name, build] of BUILDS) {
     await page.getByRole('button', { name: 'Ligar' }).click();
     await page.keyboard.press(' '); // pula os ticks
     await report.getByRole('button', { name: 'Guardar como peça' }).click();
-    await expect(status(page)).toHaveText(`${title} está na prateleira.`);
+    await expect(status(page)).toHaveText(t.game.kept(title));
     await expectPart(page, title, 0, 0, at.slot(Math.min(...build.map(([n]) => n)))); // na primeira vaga que as três deixaram
   });
 }
@@ -422,4 +423,19 @@ test('Segurar em vez de arrastar: liga em Opções, fica no aparelho e muda a ba
   await page.mouse.click(from.x, from.y);
   await page.mouse.click(to.x, to.y);
   await expect(status(page)).toHaveText(`${CELULA}: coluna 3, linha 5, sem giro.`);
+});
+
+test('clicar de novo na mesma peça fecha a etiqueta, e ela só volta depois de o mouse sair', async ({ page }) => {
+  await startGame(page);
+  const at = await layout(page), { x, y } = at.slot(11), box = tag(page, 'Estabilizador de Estase Prismático');
+  await page.mouse.click(x, y);
+  await expect(box.getByRole('button', { name: 'Travar' })).toBeVisible();
+  await page.mouse.click(x, y);
+  await expect(box).toHaveCount(0);
+  await page.mouse.move(x + 4, y + 3);
+  await page.waitForTimeout(700); // o dobro do tempo de pairar
+  await expect(box).toHaveCount(0);
+  await page.mouse.move(at.slot(3).x, at.slot(3).y);
+  await page.mouse.move(x, y);
+  await expect(box).toBeVisible();
 });

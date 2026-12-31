@@ -2,10 +2,12 @@
 import { expect, test } from '@playwright/test';
 import { visitOf } from '../src/engine/content/clients.ts';
 import { whole } from '../src/engine/content/objects.ts';
+import { CLIENT_IDS } from '../src/engine/types/schema.ts';
 import { en } from '../src/i18n/en.ts';
 import { ptBR } from '../src/i18n/pt-BR.ts';
 import { stocked } from '../test/helpers.ts';
 import { busyDay, misplaced } from './counter.ts';
+import { officeDay } from './office.ts';
 import { layout, openGame } from './helpers.ts';
 
 const PHONES = [['em pé', 360, 740, 3], ['deitado', 740, 360, 3], ['720p em pé, no navegador', 360, 560, 2], ['deitado, no navegador', 800, 280, 3], ['deitado, tela HD', 740, 360, 2]] as const;
@@ -64,3 +66,24 @@ test('a prateleira continua arrumável no Balcão, e a peça mostrada volta com 
   await expect(page.getByRole('region', { name: 'Novato' })).toContainText(ptBR.counter.show);
   await context.close();
 });
+
+for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang, t] of [['pt-BR', ptBR], ['en', en]] as const) {
+  test(`celular ${name}, ${lang}: a Lupa mostra os 8 compradores dentro da tela, e tocar de novo fecha`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage(), day = officeDay({ met: [...CLIENT_IDS] });
+    // A criação na primeira vaga: não precisa passar a página da prateleira.
+    await openGame(page, { ...day, stock: day.stock.map((o) => ({ ...o, slot: o.slot === 24 ? 0 : o.slot === 0 ? 24 : o.slot })) });
+    if (lang === 'en') { await page.evaluate(() => localStorage.setItem('scrapyard-0g:lang', 'en')); await page.reload(); await page.getByRole('button', { name: en.menu.resume('Oficina 1') }).tap(); }
+    await page.getByRole('button', { name: t.strip.inspect }).tap();
+    await page.getByRole('button', { name: t.strip.tools.lens }).tap();
+    const at = await layout(page), box = page.locator('.readout.priced');
+    for (const spot of [at.slot(1), at.slot(6), at.slot(Math.min(24, at.rows * 6))]) {
+      await page.touchscreen.tap(spot.x, spot.y);
+      await expect(box.locator('dd')).toHaveCount(1 + CLIENT_IDS.length);
+      const r = (await box.boundingBox())!;
+      expect([r.x >= 0, r.y >= 0, r.x + r.width <= width, r.y + r.height <= height], JSON.stringify(r)).toEqual([true, true, true, true]);
+      await page.touchscreen.tap(spot.x, spot.y);
+      await expect(box).toHaveCount(0);
+    }
+    await context.close();
+  });
+}

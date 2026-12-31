@@ -45,6 +45,7 @@ export const ptBR = {
     torchHint: 'Siga a linha com a ponta, em ritmo firme.',
     patchHint: 'Toque na junta: fita. Puxe entre sockets: arame.',
     at: (name: string, col: number, row: number, turns: number) => `${name}: coluna ${col}, linha ${row}, ${['sem giro', 'girada 90°', 'girada 180°', 'girada 270°'][turns]}.`,
+    kept: (name: string) => `${name} está na prateleira. A Lupa mostra o preço.`,
     shelved: (name: string) => `${name} está na prateleira.`,
     noRoom: 'Aí não cabe.',
     noShelf: 'Peça presa não vai para a prateleira.',
@@ -77,7 +78,7 @@ export const ptBR = {
     tips: { hex: 'Ponteira sextavada', cross: 'Ponteira fenda-cruz', tri: 'Ponteira tri-lobada' } satisfies Record<Tip, string>,
     hints: {
       hand: 'Solte o que prende cada peça.',
-      thermo: 'Termômetro: passe sobre uma peça.', geiger: 'Geiger: passe sobre uma peça ou um fio.', stetho: 'Estetoscópio: passe sobre uma peça.', lens: 'Lupa: passe sobre uma peça.', scale: 'Balança: passe sobre uma peça.',
+      thermo: 'Termômetro: passe sobre uma peça.', geiger: 'Geiger: passe sobre uma peça ou um fio.', stetho: 'Estetoscópio: passe sobre uma peça.', lens: 'Lupa: na prateleira, mostra o preço.', scale: 'Balança: passe sobre uma peça.',
       wrench: 'Chave: escolha a ponteira e gire.', polish: 'Polidor: esfregue até brilhar, e pare.', cutter: 'Cortador: siga a costura sem pressa.', pliers: 'Pinça: fios na ordem; núcleo só no frio.',
     },
     /** O que a Pinça tem de saber no objeto aberto. Até 39 letras: cabe em 360 px, ao lado do contador da prateleira. */

@@ -30,7 +30,7 @@ As 44 receitas de `src/ui/audio/voices.ts` seguem a coluna de som da tabela: 15 
 | Termômetro | Temperatura; confirma Fumaça |
 | Contador Geiger (+ sonda EM) | Radiação, Energia, Magnetismo |
 | Estetoscópio | Barulho, Vibração, Vivo (vitalidade e humor: Calmo, Agitado, Dormente) |
-| Lupa | Umidade, Fumaça, Brilho, Fedor; revela marcas e brasões |
+| Lupa | Umidade, Fumaça, Brilho, Fedor; revela marcas e brasões. Numa peça do jogador, na prateleira ou na bancada, diz também o preço de referência e quanto cada cliente conhecido pagaria hoje, com a mesma lista do laudo. No Balcão, não: ali o preço se descobre pela cara de quem compra |
 | Balança | Gravidade (peso aparente); denuncia densidade errada |
 
 LRA é o motor de vibração do celular: opcional, só onde existir.

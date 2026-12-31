@@ -320,6 +320,10 @@ describe('mão', () => {
   it('tocar escolhe a peça do objeto; ferramenta errada diz qual serve', () => {
     send('tap', spot(3.5, 1.5));
     expect(selected).toBe('peca.02');
+    send('hold', spot(3.5, 1.5));
+    expect(selected).toBe('peca.02');
+    send('tap', spot(3.5, 1.5));
+    expect(selected).toBeNull(); // tocar de novo desmarca
     tool = 'cutter';
     send('tap', spot(at('04.1').x, at('04.1').y));
     expect(said).toBe(t.strip.needs.wire);
@@ -362,8 +366,7 @@ describe('segurar em vez de arrastar', () => {
     const p = spot(1.5, 4.5);
     send('press', p); send('tap', p); send('release', p);
     expect([selected, loose()]).toEqual(['peca.15', []]);
-    game = loosen(game, '15.1');
-    send('press', p); send('tap', p); send('release', p);
+    game = loosen(game, '15.1'); // continua escolhida: tocar de novo a desmarcaria
     expect(strip.hits(slot(3).x, slot(3).y)).toBe(true);
     send('tap', slot(3));
     expect(game.stock.map((o) => o.slot)).toEqual([3]);
@@ -408,6 +411,13 @@ describe('no Balcão, o objeto é do cliente', () => {
     side = 'strip';
     game = mine;
     expect(strip.scene(now).turned.get('03.1')).toBe(half);
+  });
+  it('tocar de novo desmarca, no objeto do cliente e na prateleira do Escritório', () => {
+    side = 'counter';
+    for (const want of ['peca.02', null]) { send('tap', spot(3.5, 1.5)); expect(selected).toBe(want); }
+    game = { ...extract(['02.1', '02.2'].reduce((s, id) => loosen(s, id as FixadorId), game), 'peca.02'), salvage: null };
+    side = 'office';
+    for (const want of [game.stock[0].peca.id, null]) { send('tap', slot(game.stock[0].slot)); expect(selected).toBe(want); }
   });
   it('tocar mostra a peça, e a prateleira continua arrumável, mesmo passando por cima do objeto', () => {
     game = { ...extract(['02.1', '02.2'].reduce((s, id) => loosen(s, id as FixadorId), game), 'peca.02'), salvage: opened(2).salvage };
