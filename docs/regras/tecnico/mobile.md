@@ -10,7 +10,7 @@ Computador e celular têm a mesma importância (decisão de 27/12/2026). No celu
 |---|---|---|
 | Bancada | 8×6 blocos, à esquerda da prateleira | 8×6 blocos |
 | Balcão | terceiro lado da bancada, no lugar dos 8×6 blocos | igual |
-| Escritório | tela própria, com Manual, rádio e contratos | igual |
+| Escritório | quarto lado da bancada, no lugar dos 8×6 blocos: nave e encomendas; depois, Manual e rádio | igual |
 | Prateleira | lateral direita, com filtro por escola | deitado, lateral direita; em pé, embaixo da bancada. Sempre à vista |
 | Ferramentas | embaixo da bancada: 5 de inspeção à esquerda, 4 do modo à direita | deitado, 2 colunas à esquerda; em pé, borda de baixo |
 
@@ -81,12 +81,24 @@ Medidas em px lógicos.
 
 ## O Balcão
 
-- **Três lados**, em três botões da barra: Balcão, Desmontar e Montar. `M` passa ao próximo. Em até 480 px viram `B`, `D` e `M`, o nome da oficina e o dia saem, e o saldo fica só no número, com a dívida em vermelho embaixo.
+- **Quatro lados**, em quatro botões da barra: Balcão, Desmontar, Montar e Escritório. `M` passa ao próximo que o guia deixa. Em até 480 px viram `B`, `D`, `M` e `E`, "Ligar" vira um raio, o nome da oficina e o dia saem, e o saldo fica só no número, com a dívida em vermelho embaixo.
 - **Quem compra** ocupa o lugar da bancada, e a prateleira continua à vista: tocar numa peça a mostra a ele. **Quem vende** ocupa o lugar da prateleira, porque o objeto dele está na bancada.
 - Deitado, o painel de quem compra usa também as colunas das ferramentas. O conteúdo fica em cima e a linha de leitura embaixo: no meio, ela cobriria os botões.
 - Pegar uma ferramenta de inspeção aqui gasta paciência. Por isso ela volta para a barra ao trocar de lado, de cliente ou de dia.
 - No dedo, o número da inspeção fica na tela depois de levantar o dedo.
 - **Retrato:** 64×64 pixels de arte, ampliado por um número inteiro de pixels do aparelho. No computador, na escala da bancada; no celular, perto de 64 px CSS.
+- Deitado, a folga da barra diminui e, até 780 px de largura, o nome da oficina sai: com saldo e dívida grandes, os quatro nomes não cabiam em 740 px.
+- Trocar de lado no meio da barganha não apaga a cara do cliente, a peça à mostra nem o valor escolhido.
+
+## O Escritório
+
+Ocupa o lugar da bancada, com a prateleira à vista, e herda o painel de quem compra. A nave e o reparo em cima; embaixo, as duas ofertas ou a encomenda aberta.
+
+- Tocar numa criação da prateleira diz, em cada módulo, "serve" ou o que falta e o que passou, e abre um botão "Entregar no N" para cada um em que ela serve. A etiqueta da peça não abre aqui: cobriria os botões.
+- O laudo da bancada diz o mesmo de cada módulo aberto, inclusive para a peça que nasceu de uma fusão.
+- Um ponto aceso no botão da barra avisa que há oferta esperando ou reparo para pagar.
+- Em pé, o painel cresce e a prateleira fica com 2 linhas inteiras. Deitado, a nave vai para a esquerda e a encomenda para a direita. A linha de "Entregar" e "Desistir" fica sempre à vista, mesmo com o painel rolando.
+- **Nave:** 224×64 pixels de arte, sempre ampliada por um número inteiro de pixels do aparelho: a escala da bancada ou, se faltar espaço, a maior que couber.
 
 ## Escala nítida
 
@@ -148,6 +160,7 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 - **8 vozes, com lugar marcado:** 3 para o gesto ou a peça em foco, 2 para os acontecimentos, 3 para o fundo. Ninguém rouba a vez de ninguém.
 - **O que soa:** a criação ligada; senão o gesto; senão a peça em foco (sob o mouse, na mão, inspecionada ou tocada nos últimos 5 s). A peça toca os seus atributos mais fortes, no máximo 3.
 - **No Balcão:** o sino, e o murmúrio sem palavras de quem entrou, com timbre e ritmo próprios. Negócio fechado: moedas e a reação. Recusado: a reação e a voz. Fechar a oficina desce a porta de aço.
+- **No Escritório:** moedas na entrega, moedas e o acorde de objeto terminado na encomenda completa, e um som próprio para cada reparo da nave.
 - **Volumes de fábrica:** efeitos 80, ambiente 50, música 40, de 0 a 100. O ganho é o quadrado do controle, porque o ouvido não é linear.
 - **Vibração:** começa desligada; fraca ou forte é a duração do pulso. Só aparece em aparelho de toque: o Chrome do computador diz que vibra, e não vibra.
 - Aprovado por Victor em 30/12/2026, ouvindo `sons.html` (só no `npm run dev`).

@@ -10,7 +10,7 @@ import { layout, openGame } from './helpers.ts';
 
 const PHONES = [['em pé', 360, 740, 3], ['deitado', 740, 360, 3], ['720p em pé, no navegador', 360, 560, 2], ['deitado, no navegador', 800, 280, 3], ['deitado, tela HD', 740, 360, 2]] as const;
 for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang, t] of [['pt-BR', ptBR], ['en', en]] as const) {
-  test(`celular ${name}, ${lang}: os três lados e o painel do cliente cabem na tela, e o dedo faz tudo`, async ({ browser }) => {
+  test(`celular ${name}, ${lang}: os lados e o painel do cliente cabem na tela, e o dedo faz tudo`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage();
     // Saldo de 5 dígitos e dívida: o pior caso da barra. A Colecionadora tem a fala mais comprida, e o Motor, o nome.
     await openGame(page, { ...stocked('teste', 'Oficina 1', 12345), money: 12846, debt: 130, unlocked: 6, queue: [whole(5, 4)], met: ['novato'], visits: [visitOf('colecionadora'), { ...visitOf('contrabandista'), kind: 'sell', offer: whole(5, 9, true), ask: 1318 }, visitOf('cientista')] });

@@ -90,11 +90,20 @@ Mudanças da etapa 7, o Balcão:
 | `ui/hud/Counter.tsx`, `Portrait.tsx` | o painel do cliente e o resumo do dia; o retrato na escala da tela |
 | `tools/economia.ts` | 60 dias com 5 jogadores de mentira e as ações de verdade |
 
+Mudanças da etapa 7B, o Escritório:
+
+| Arquivo | O que faz |
+|---|---|
+| `engine/content/orders.ts` | módulos por nível, os 10 temas, prêmio e custo dos reparos |
+| `engine/sim/orders.ts` | ofertas, aceitar, desistir, o que falta para servir, entrega e reparo |
+| `ui/hud/Office.tsx` | o painel da nave e das encomendas |
+| `tools/encomendas.ts` | mede no motor os módulos possíveis e imprime a tabela |
+
 O objeto do cliente é um `Salvage` igual ao da bancada: `withOffer` o põe no lugar, e o desenho, a inspeção e o mostrador do lado Desmontar servem sem cópia.
 
 O Worker é só do som. O motor continua sem um: o cálculo dele leva menos de 1 ms.
 
-Os ids de objeto, fixador e tesouro ficam em `engine/types/schema.ts`, porque o validador do save não pode importar `engine/content/`.
+Os ids de objeto, fixador, tesouro e tema de encomenda ficam em `engine/types/schema.ts`, porque o validador do save não pode importar `engine/content/`.
 
 ## GitHub Pages em subpasta
 

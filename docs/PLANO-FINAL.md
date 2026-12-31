@@ -7,8 +7,8 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 | # | Etapa | Depende de | No fim dá para |
 |---|---|---|---|
 | 7 | Balcão e dinheiro (**feita em 30/12/2026**) | 6 | comprar sucata, vender criação e fechar o dia |
-| **7B** | **Encomendas e a nave: a próxima** | 7 | ter o que buscar em dias e em semanas |
-| 8 | Consequências | 7B, dossiê 5A | enganar ou avisar o cliente, e ver o que volta |
+| 7B | Encomendas e a nave (**código pronto em 31/12/2026**) | 7 | ter o que buscar em dias e em semanas |
+| **8** | **Consequências: a próxima** | 7B, dossiê 5A | enganar ou avisar o cliente, e ver o que volta |
 | 9 | Preparar, e lote A | 8, dossiê 5B | descontaminar e testar antes de abrir 6 objetos novos |
 | 10 | Manual, Vitrine e tempo real | 8 | registrar descobertas e expor criações que ajudam a oficina |
 | 11 | Relíquias, encomendas maiores, e lote B | 9, 10 | caçar fragmentos e fundir de propósito |
@@ -74,6 +74,8 @@ Medido em 30/12/2026, com montagens sorteadas das 24 peças:
 - A criação guardada vale o mesmo que no laudo.
 
 ## Etapa 7B: encomendas e a nave
+
+**Código pronto em 31/12/2026.** Plano aprovado: [plano-b.md](etapas/etapa7/plano-b.md). Falta Victor jogar uma semana de jogo e aprovar o desenho da nave.
 
 Victor jogou o Balcão e achou legal, mas repetitivo: o dinheiro só compra mais sucata. Em 30/12/2026 ele pôs esta etapa antes da 8. A direção está aprovada; números e telas saem do plano da etapa.
 
@@ -152,7 +154,7 @@ Victor jogou o Balcão e achou legal, mas repetitivo: o dinheiro só compra mais
 **Ler:** [megaprojetos.md](regras/metas/megaprojetos.md), [reliquias.md](regras/metas/reliquias.md), [reacoes-fusao.md](regras/motor/reacoes-fusao.md), dossiê 5B.
 
 **Entra:**
-- Encomendas de 4 e 5 módulos que pedem peça fundida de propósito, sobre o gerador da 7B.
+- Encomendas de 4 e 5 módulos que pedem peça fundida de propósito, no formato da 7B. O gerador é desta etapa: na 7B os módulos vêm de uma tabela medida por `tools/encomendas.ts`.
 - Relíquias em 4 a 6 fragmentos, com as três recuperações: desfazer a venda, o Corvo da Doca e separar de volta uma peça fundida. Osciloscópio.
 - Gestos novos: desamassar e fazer adaptadores.
 - Lote B: magnetismo, gravidade e coisas vivas (S3 e S4).

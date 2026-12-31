@@ -163,6 +163,7 @@ describe('comprar dele', () => {
     const poor = { ...s, money: 100 };
     expect(buyFrom(poor, 101, true)).toEqual({ game: poor, face: null });
     expect(buyFrom(buying('novato'), 10, true).face).toBeNull();
+    expect([buyFrom(s, 340, true).game.money, buyFrom(s, 341, true)]).toEqual([base.money - 340, { game: s, face: null }]); // nunca mais do que ele pede
   });
   it('comprar e revender o objeto fechado nunca dá lucro, com nenhum par de clientes', () => {
     for (const from of CLIENT_IDS) for (const to of CLIENT_IDS) for (const n of CLIENTS[from].brings) {

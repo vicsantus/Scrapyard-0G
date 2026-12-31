@@ -51,6 +51,13 @@ export interface GameState {
   /** Clientes já atendidos, na ordem em que apareceram. */
   met: ClientId[];
   today: DaySummary;
+  /** As duas encomendas para escolher, ou nenhuma. */
+  offers: Order[];
+  /** A encomenda aceita, com ao menos um módulo por entregar. */
+  order: Order | null;
+  /** Encomendas completas até hoje, e reparos já feitos na nave. */
+  filled: number;
+  repairs: number;
   /** Cada criação e fusão, na ordem em que nasceram. */
   lineageLedger: LineageRecord[];
 }
@@ -72,6 +79,16 @@ interface VisitBase {
 }
 /** `buy`: quer comprar. `sell`: trouxe um objeto, e pede `ask` por ele. */
 export type Visit = VisitBase & ({ kind: 'buy' } | { kind: 'sell'; offer: Salvage; ask: number });
+/** Os temas de encomenda. Um tema publicado não muda de cliente nem de nome: a partida só guarda o id. */
+export const THEME_IDS = ['cabine', 'oficina', 'estufa', 'alarme', 'carga', 'vitrine', 'mostruario', 'experimento', 'berco', 'ancora'] as const;
+export type ThemeId = (typeof THEME_IDS)[number];
+export const OPS = ['>=', '<='] as const;
+/** "Energia de 60 ou mais". */
+export interface Rule { attr: AtributoId; op: (typeof OPS)[number]; value: number }
+/** Um módulo da encomenda: o que ele exige e o que paga na entrega. */
+export interface OrderModule { rules: Rule[]; pay: number; done: boolean }
+/** Exigências e valores vão gravados: mudar a tabela depois não muda a encomenda aberta. */
+export interface Order { theme: ThemeId; modules: OrderModule[]; bonus: number }
 /** O que entrou e saiu hoje. `sold` e `bought` contam negócios; os outros, créditos. */
 export interface DaySummary { earned: number; spent: number; debtPaid: number; sold: number; bought: number }
 export interface LineageRecord {

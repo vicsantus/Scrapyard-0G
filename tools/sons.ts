@@ -13,7 +13,7 @@ const LEVELS = ['Baixo', 'Médio', 'Alto'], SIDE: Record<string, string> = { '+'
 const poleName = (p: Pole) => { const last = p.at(-1)!; return t.attributes[(last in SIDE ? p.slice(0, -1) : p) as keyof typeof t.attributes] + (SIDE[last] ?? ''); };
 const SHOT_NAMES: Record<Shot, string> = {
   ratchet: 'Estalo da chave', pick: 'Pegar peça', drop: 'Soltar na bancada', snap: 'Encaixar', shelve: 'Guardar na prateleira', turn: 'Girar peça', screw: 'Parafuso solto', seam: 'Costura aberta', wire: 'Fio cortado', pin: 'Pino solto', valve: 'Válvula aberta', core: 'Núcleo erguido',
-  bell: 'Sino do Balcão', coins: 'Moedas', shutter: 'Fechar oficina', bright: 'Cliente: olhos brilhando', smile: 'Cliente: sorriso', sigh: 'Cliente: suspiro', angry: 'Cliente: raiva',
+  bell: 'Sino do Balcão', coins: 'Moedas', shutter: 'Fechar oficina', repair: 'Reparo da nave', bright: 'Cliente: olhos brilhando', smile: 'Cliente: sorriso', sigh: 'Cliente: suspiro', angry: 'Cliente: raiva',
   ...(Object.fromEntries(CLIENT_IDS.map((id) => [id, `Voz: ${t.clients[id].name}`])) as Record<ClientId, string>),
   living: 'Peça viva calma', crust: 'Crosta limpa', weld: 'Junta firme', patch: 'Fita ou arame', tear: 'Arrancar', error: 'Erro', treasure: 'Tesouro achado', finished: 'Objeto terminado', bring: 'Objeto novo na bancada', power: 'Puxar a alavanca', reaction: 'Reação acesa', stable: 'Criação estável', pulse: 'Criação pulsando', fused: 'Fundiu', click: 'Botão',
 };

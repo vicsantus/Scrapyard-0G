@@ -6,7 +6,41 @@ Encomendas de 3 a 6 dias de jogo (4 a 8 sessões curtas), com 3 a 5 subsistemas 
 - Cada subsistema pede atributos que se contrariam na sucata bruta (ex.: Energia ≥ 75 com Temperatura ≤ 20). Nenhuma peça bruta resolve: é preciso fundir de propósito, em cadeia (D1 a D3).
 - Cada árvore tem um tema (farol criogênico, sonda furtiva, arca de quarentena).
 
-**Primeira versão na etapa 7B**, com o nome de encomenda: 3 módulos de duas exigências, com as 24 peças de hoje e sem exigir fusão. As de 4 e 5 módulos, com fusão em cadeia, ficam na 11 ([plano final](../../PLANO-FINAL.md)).
+A primeira versão, da etapa 7B, chama-se **encomenda** e está logo abaixo. As de 4 e 5 módulos, com fusão em cadeia, ficam na 11 ([plano final](../../PLANO-FINAL.md)); o resto deste arquivo é para elas.
+
+## Encomendas (etapa 7B)
+
+No código: `src/engine/content/orders.ts` (módulos, temas, números) e `sim/orders.ts` (regras). Tela: [mobile.md](../tecnico/mobile.md).
+
+- **Quando chegam:** de manhã, com o Rádio liberado, sem encomenda aberta e sem oferta na mesa. São duas, de temas diferentes, e ficam até o jogador escolher uma.
+- **O que pedem:** 3 módulos, cada um com duas exigências, como "Temperatura ≥ 80 · Radiação ≤ 10". Alguma peça já liberada chega perto do pedido e estoura o limite, e nenhuma resolve sozinha.
+- **O que serve:** criação ou peça fundida, sem pino e fora da bancada. Peça bruta, nunca. A conta lê os 12 atributos do laudo, arredondados como na tela. As manias de recusa do Balcão não valem aqui.
+- **Quanto paga:** cada módulo, 0.72 × o preço mediano dele no melhor comprador; ao completar, um bônus de 0.48 × a soma dos três. Uma entrega sozinha rende menos que o Balcão, e a encomenda inteira, 20% mais. Metade paga a dívida, como em toda venda, e o mercado não satura.
+- **Sem prazo.** Desistir perde só o bônus, e outras duas chegam na manhã seguinte.
+- **Sorteio:** fluxo próprio, `v1|orders|<semente>|<dia>`. Primeiro um módulo de cada coisa que o tema pede; um segundo da mesma só se faltar, e nunca um terceiro.
+
+| Tema | Cliente | Pede | Aparece com quantos objetos liberados |
+|---|---|---|---|
+| Cabine para a rota longa | Caminhoneiro | calor, brilho, ímã | 2, 3, 5, 6 |
+| A primeira oficina | Novato | calor, barulho, brilho | 2 a 6 |
+| Estufa de bordo | Bio-Cultivadora | umidade, brilho, calor | 3, 5 |
+| Posto de alarme | Inspetor | barulho, brilho, dreno | 3 a 6 |
+| Carga que não aparece | Contrabandista | dreno, empuxo | 4 |
+| Sala de exposição | Colecionadora | brilho, empuxo, umidade | 3 a 6 |
+| Lote de mostruário | Revendedor | brilho, calor, ímã | 3, 5, 6 |
+| Experimento sem nome | Cientista | empuxo, radiação, vibração, vivo | 4 a 6 |
+| Berço vivo | Bio-Cultivadora | vivo, umidade, brilho | 5, 6 |
+| Âncora de doca | Cientista | ímã, empuxo, dreno | 6 |
+
+Um tema publicado não muda de cliente nem de nome: a partida guarda só o id dele, e as exigências e os valores da encomenda aberta.
+
+**A tabela de módulos** sai de `node tools/encomendas.ts`, que mede 2500 montagens ao acaso por nível e fica com a exigência mais folgada que ainda seja armadilha, se 3% ou mais das montagens servirem. Mudou peça, reação ou preço: rode, cole em `orders.ts` e rode `npm run economia`.
+
+## A nave dos sonhos: primeiro trecho
+
+Três reparos, cada um com uma encomenda completa e 1500 créditos: casco, motor e luzes. Pronta, traz **um comprador a mais por dia**, e as encomendas continuam. Os outros 7 trechos são da etapa 16.
+
+Medido em 31/12/2026 com `npm run economia`: o jogador cuidadoso termina no dia 19 (de 15 a 29), com 5 dias por encomenda. Só funciona para quem guarda a peça que serve; quem gasta tudo em criação para vender leva de 8 a 15 dias em cada encomenda.
 
 ## Por que o contrato sempre tem solução (Witness-First)
 

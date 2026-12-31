@@ -1,4 +1,4 @@
-import type { AtributoId, Avaliacao, ChavePeca, ClientId, ConflitoId, DefectId, FixadorKind, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, Refusal, StatusSimulacao, TesouroId, Tip, TipoAcabamento, Why } from '../engine/types/schema.ts';
+import type { AtributoId, Avaliacao, ChavePeca, ClientId, ConflitoId, DefectId, FixadorKind, FuncaoEmergente, MaterialId, MontagemInvalida, ReacaoId, Refusal, StatusSimulacao, TesouroId, ThemeId, Tip, TipoAcabamento, Why } from '../engine/types/schema.ts';
 
 /** Quando o cliente fala: ao chegar, e com cada uma das 4 caras. */
 type Line = 'hello' | 'bright' | 'smile' | 'sigh' | 'angry';
@@ -66,9 +66,9 @@ export const ptBR = {
   },
   /** O lado Desmontar. */
   strip: {
-    side: { counter: 'Balcão', strip: 'Desmontar', build: 'Montar' },
+    side: { counter: 'Balcão', strip: 'Desmontar', build: 'Montar', office: 'Escritório' },
     /** Em tela estreita. */
-    short: { counter: 'B', strip: 'D', build: 'M' },
+    short: { counter: 'B', strip: 'D', build: 'M', office: 'E' },
     sides: 'Lados da bancada',
     inspect: 'Inspecionar',
     tools: {
@@ -79,6 +79,11 @@ export const ptBR = {
       hand: 'Solte o que prende cada peça.',
       thermo: 'Termômetro: passe sobre uma peça.', geiger: 'Geiger: passe sobre uma peça ou um fio.', stetho: 'Estetoscópio: passe sobre uma peça.', lens: 'Lupa: passe sobre uma peça.', scale: 'Balança: passe sobre uma peça.',
       wrench: 'Chave: escolha a ponteira e gire.', polish: 'Polidor: esfregue até brilhar, e pare.', cutter: 'Cortador: siga a costura sem pressa.', pliers: 'Pinça: fios na ordem; núcleo só no frio.',
+    },
+    /** O que a Pinça tem de saber no objeto aberto. Até 39 letras: cabe em 360 px, ao lado do contador da prateleira. */
+    order: {
+      human: 'Terra (amarelo/preto) por último.', alien: 'Âmbar por último.', drain: 'Corte o fio antes dos parafusos.', pirate: 'A cor mente: o de trás sai primeiro.', pirateRest: 'Gatilho fora: corte os outros.',
+      nerve: 'Acalme antes; o que cintila por último.', nerveCalm: 'O que cintila sai por último.', pins: 'Pinos em pares opostos, na diagonal.', core: 'Núcleo: só no frio.',
     },
     /** Tocou com a ferramenta errada. */
     needs: {
@@ -134,7 +139,7 @@ export const ptBR = {
     accept: (n: string) => `Aceitar ${n}`,
     refuse: 'Dispensar',
     show: 'Toque numa peça da prateleira para mostrar.',
-    look: 'Olhe bem antes de pagar: cada ferramenta cansa o cliente.',
+    look: 'Cada ferramenta cansa o cliente.',
     closed: 'Objeto fechado',
     pinned: 'Está travada com o pino.',
     poor: 'Falta dinheiro para isso.',
@@ -142,12 +147,52 @@ export const ptBR = {
     bought: (what: string, n: string) => `Comprado: ${what}, por ${n} cr. Está no lado Desmontar.`,
     gone: (who: string) => `${who} foi embora.`,
     /** O resumo do dia. */
-    day: { earned: 'Vendas', spent: 'Compras', debtPaid: 'Pago da dívida', light: 'Conta de luz', owed: 'Vira dívida', debt: 'Dívida', left: 'Fica com você' },
+    day: { earned: 'Vendas', spent: 'Gastos', debtPaid: 'Pago da dívida', light: 'Conta de luz', owed: 'Vira dívida', debt: 'Dívida', left: 'Fica com você' },
     stillHere: 'O cliente que está no balcão vai embora.',
     morning: (day: number) => `Dia ${day}. A luz está paga.`,
     dark: (day: number) => `Dia ${day}. Faltou para a luz: metade de cada venda paga a dívida.`,
     help: (what: string) => `O programa de reciclagem deixou um lote grátis na bancada: ${what}.`,
   },
+  /** O Escritório: a nave e as encomendas. */
+  office: {
+    ship: ['A nave dos sonhos: uma carcaça aberta', 'A nave dos sonhos, com o casco fechado', 'A nave dos sonhos, com o motor no lugar', 'A nave dos sonhos, com as luzes acesas'],
+    repair: (n: number, of: number) => `Reparo ${n} de ${of}`,
+    needs: (n: number, of: number) => `${n}/${of} ${of === 1 ? 'encomenda' : 'encomendas'}`,
+    fix: 'Consertar',
+    ready: 'A nave está pronta. Vem um comprador a mais por dia.',
+    repaired: ['O casco está fechado.', 'O motor está no lugar.', 'As luzes acenderam! Amanhã vem um comprador a mais.'],
+    locked: 'Desmonte a Pistola inteira: com o Rádio, chegam encomendas.',
+    tomorrow: 'As próximas encomendas chegam de manhã.',
+    arrived: 'Chegaram encomendas no Escritório.',
+    accept: 'Aceitar',
+    acceptThis: (name: string) => `Aceitar: ${name}`,
+    bonus: (n: string) => `bônus de ${n} cr`,
+    show: 'Toque numa criação da prateleira para comparar.',
+    raw: 'Só criação ou peça fundida.',
+    fits: 'serve',
+    short: (what: string, n: string) => `falta ${what} ${n}`,
+    over: (what: string, n: string) => `${what} ${n} acima`,
+    module: (n: number) => `Módulo ${n}`,
+    done: 'entregue',
+    deliver: (n: number) => `Entregar no ${n}`,
+    delivered: (what: string, n: string) => `Entregue: ${what}, por ${n} cr.`,
+    complete: (name: string, n: string) => `Encomenda completa: ${name}. Você recebeu ${n} cr.`,
+    quit: 'Desistir',
+    quitTitle: (name: string) => `Desistir de ${name}?`,
+    quitText: 'O que já foi entregue está pago; só o bônus se perde. Outras encomendas chegam amanhã.',
+  },
+  themes: {
+    cabine: { name: 'Cabine para a rota longa', why: 'Três semanas no escuro e no frio. Quero chegar acordado.' },
+    oficina: { name: 'A primeira oficina', why: 'Aluguei um canto! Falta calor, luz e uma campainha.' },
+    estufa: { name: 'Estufa de bordo', why: 'As mudas pedem umidade, luz e um pouco de calor.' },
+    alarme: { name: 'Posto de alarme', why: 'O posto tem de acordar todo mundo, e sem gastar energia.' },
+    carga: { name: 'Carga que não aparece', why: 'Tem de flutuar e apagar qualquer painel por perto.' },
+    vitrine: { name: 'Sala de exposição', why: 'Luz, leveza e ar úmido. Nada vulgar.' },
+    mostruario: { name: 'Lote de mostruário', why: 'Brilha, esquenta e gruda: é disso que o povo gosta.' },
+    experimento: { name: 'Experimento sem nome', why: 'Se tremer, é bom sinal. Se respirar, melhor.' },
+    berco: { name: 'Berço vivo', why: 'Algo vai nascer aqui, e não pode ser no seco.' },
+    ancora: { name: 'Âncora de doca', why: 'Quero prender uma nave sem encostar nela.' },
+  } satisfies Record<ThemeId, { name: string; why: string }>,
   refusals: { NOISY: 'Barulho ou vibração demais.', FLAWED: 'Tem defeito.', RADIATION: 'Radiação demais.', ALIVE: 'Vivo demais.' } satisfies Record<Refusal, string>,
   /** `buying`: quer comprar. `selling`: trouxe um objeto. `hello`, ao chegar, e uma fala para cada cara. */
   clients: {
@@ -399,6 +444,7 @@ export const ptBR = {
     loose: 'Soltaram-se inteiras',
     price: 'Preço de referência',
     buyers: 'Quem você conhece pagaria',
+    order: 'Encomenda',
     baseValue: 'Valor-base',
     credits: (n: string) => `${n} cr`,
     times: (n: string) => `${n} × o valor-base`,

@@ -85,6 +85,8 @@ test('partida nova: abre na Pistola, com a prateleira vazia, e M passa pelos tr√
   await expect(page.getByRole('button', { name: 'Ligar' })).toBeVisible();
   await page.keyboard.press('m');
   await expect(page.getByRole('button', { name: 'Ligar' })).toBeHidden();
+  await expect(page.getByRole('region', { name: t.strip.side.office })).toBeVisible();
+  await page.keyboard.press('m');
   await expect(page.getByRole('button', { name: t.counter.bell })).toBeVisible();
   await page.keyboard.press('m');
   await expect(status(page)).toHaveText(t.strip.hints.hand);

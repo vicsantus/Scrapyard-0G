@@ -43,5 +43,10 @@ describe('sprite', () => {
     expect(faces.map((s) => s.key).sort()).toEqual(CLIENT_IDS.flatMap((c) => ['bright', 'smile', 'sigh', 'angry'].map((f) => `clients/${c}-${f}`)).sort());
     expect(new Set(faces.map((s) => readFileSync(s.file).toString('base64'))).size).toBe(32);
   });
+  it('a nave tem os 4 estados, e nenhum é igual a outro', () => {
+    const ship = sprites().filter((s) => s.folder === 'ship');
+    expect(ship.map((s) => s.key)).toEqual([0, 1, 2, 3].map((n) => `ship/${n}`));
+    expect(new Set(ship.map((s) => readFileSync(s.file).toString('base64'))).size).toBe(4);
+  });
   it('todo PNG do jogo serve', () => expect(sprites().flatMap((s) => faults(readPng(readFileSync(s.file)), s.size, s.folder).map((f) => `${s.key}: ${f}`))).toEqual([]));
 });

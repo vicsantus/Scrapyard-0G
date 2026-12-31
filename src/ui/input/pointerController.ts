@@ -3,10 +3,10 @@ import { INSPECT, type Inspector } from '../../engine/types/schema.ts';
 /** Mouse, dedo e teclado viram a mesma lista de ações. Coordenadas em pixels lógicos. */
 export type Tool = 'hand' | Inspector | 'wrench' | 'polish' | 'cutter' | 'pliers' | 'torch' | 'patch';
 /** Os três lados da bancada, na ordem da tecla M: o cliente, o objeto e a montagem. */
-export const SIDES = ['counter', 'strip', 'build'] as const;
+export const SIDES = ['counter', 'strip', 'build', 'office'] as const;
 export type Side = (typeof SIDES)[number];
 /** As teclas 1 a 9, que são também os lugares da barra. O Balcão só inspeciona; nos outros, 8 e 9 mudam com o lado. */
-export const SLOTS: Record<Side, readonly Tool[]> = { counter: INSPECT, strip: [...INSPECT, 'wrench', 'polish', 'cutter', 'pliers'], build: [...INSPECT, 'wrench', 'polish', 'torch', 'patch'] };
+export const SLOTS: Record<Side, readonly Tool[]> = { counter: INSPECT, strip: [...INSPECT, 'wrench', 'polish', 'cutter', 'pliers'], build: [...INSPECT, 'wrench', 'polish', 'torch', 'patch'], office: [] };
 interface At { x: number; y: number; touch: boolean; time: number }
 export type Action =
   /** `tap`: apertou e soltou sem sair do lugar. `hold`: apertou e esperou. `miss`: apertou onde não há nada. `point`: o mouse passou, sem apertar. */

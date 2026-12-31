@@ -1,6 +1,6 @@
 // O lado Desmontar: o que cada ferramenta faz com cada fixador. Não toca no DOM: recebe ações e devolve a cena. Os números estão em engine/sim/work.ts.
 import { type Fixador, fixadoresOf, OBJECTS, partOf } from '../../engine/content/objects.ts';
-import { extract, faultOf, free, locked, loosen, polish, spotOf, strip, treasureOf, valveCenter } from '../../engine/sim/salvage.ts';
+import { extract, faultOf, free, locked, loosen, polish, spotOf, strip, treasureOf, trigger, valveCenter } from '../../engine/sim/salvage.ts';
 import { cut, pull, rub, type Scrub, scrub, startWork, stroke, tune, turn, type Work, WORK } from '../../engine/sim/work.ts';
 import type { FixadorId, GameState, PartId } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
@@ -55,6 +55,8 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
   /** O que já se avançou em cada fixador. Mora só aqui: fechar a aba no meio volta ao começo, sem erro. */
   let works = new Map<string, Work>(), masks = new Map<string, Scrub>(), owner: unknown = null;
   const g = () => host.game()!, set = (next: Grip | null) => ((grip = next), host.holding(!!next?.part));
+  /** No Balcão e no Escritório não se desmonta nada. */
+  const away = () => host.side() === 'counter' || host.side() === 'office';
   const inBlocks = (p: Point) => toBlocks(host.view(), p);
   /** Afagar e polir são com o dedo em cima; o resto, com a ponta acima dele. */
   const direct = (kind: Target['kind']) => kind === 'living' || kind === 'crust' || kind === 'treasure';
@@ -66,7 +68,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
 
   /** Objeto novo: o que estava pela metade era do outro. */
   function sync() {
-    if (host.side() === 'counter') return; // o que ficou pela metade no lado Desmontar espera
+    if (away()) return; // o que ficou pela metade no lado Desmontar espera
     const s = host.game(), key = s?.salvage ? `${s.id} ${s.salvage.seed}` : null;
     if (key !== owner) [owner, works, masks, grip] = [key, new Map(), new Map(), null];
     if (grip?.near && host.zoom() !== grip.target.id) grip = null; // fechou no meio do gesto
@@ -104,7 +106,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
   /** Nada para esta ferramenta aqui: diz qual serve, que é como se aprende. */
   function hint(s: GameState, q: Point, touch: boolean) {
     const f = nearest(s, q, touch, () => true);
-    host.say(f && toolFor(s, f) !== host.tool() ? (isStripped(s, f) ? t.strip.stripped : t.strip.needs[f.kind]) : t.strip.hints[host.tool() as keyof typeof t.strip.hints]);
+    host.say(f && toolFor(s, f) !== host.tool() ? (isStripped(s, f) ? t.strip.stripped : t.strip.needs[f.kind]) : host.tool() === 'pliers' ? pliersRule(s) : t.strip.hints[host.tool() as keyof typeof t.strip.hints]);
   }
 
   /** O gesto acabou: solta o fixador, ou marca o erro, e explica. */
@@ -117,7 +119,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
     host.change((s) => {
       if (hurt && kind === 'screw' && !isStripped(s, target)) return host.say(t.strip.hurt.screw), strip(s, id);
       const fault = faultOf(s, id), next = loosen(s, id, hurt);
-      host.say(fault ? t.strip.why[fault.why] : hurt && !isStripped(s, target) ? t.strip.hurt[kind as keyof typeof t.strip.hurt] : free(next, partOf(id)) ? t.strip.free(partName(partOf(id))) : t.strip.done[kind]);
+      host.say(fault ? t.strip.why[fault.why] : hurt && !isStripped(s, target) ? t.strip.hurt[kind as keyof typeof t.strip.hurt] : free(next, partOf(id)) ? t.strip.free(partName(partOf(id))) : kind === 'wire' || kind === 'pin' ? `${t.strip.done[kind]} ${pliersRule(next)}` : t.strip.done[kind]);
       return next;
     });
   }
@@ -261,7 +263,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
       const s = host.game();
       if (!s) return;
       // No Balcão o objeto é do cliente: só se olha. O resto é da prateleira.
-      if (host.side() === 'counter') {
+      if (away()) {
         if (hands.busy() || !('x' in a) || a.type === 'nudge' || !inBench(a)) return hands.act(a);
         return a.type === 'tap' || a.type === 'hold' || a.type === 'miss' ? host.select(insideAt(a) ?? null) : undefined;
       }
@@ -326,7 +328,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
     scene(now: number): StripScene {
       sync();
       const s = host.game(), empty: StripScene = { active: null, masks: new Map(), turned: new Map(), open: [], carried: null };
-      if (!s?.salvage || host.side() === 'counter') return empty;
+      if (!s?.salvage || away()) return empty;
       const tool = host.tool(), open = tool === 'hand' ? [] : left(s).filter((f) => toolFor(s, f) === tool).map((f) => f.id);
       const base = { ...empty, open, masks: new Map([...masks].map(([k, m]) => [k, m.passes])), turned: new Map([...works].map(([k, w]) => [k, w.progress])) };
       const near = zoomed(s);
@@ -354,6 +356,14 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
   }
 }
 const middleOf = (s: GameState, part: PartId): Point => { const b = spotOf(s, part); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };
+/** A ordem do que a Pinça ainda tem para soltar neste objeto. Fica à vista enquanto ela está na mão: a lição só aparece uma vez. */
+export function pliersRule(s: GameState): string {
+  const left = s.salvage ? fixadoresOf(s.salvage.object).filter((f) => !s.salvage!.loose.includes(f.id)) : [], has = (kind: Fixador['kind']) => left.some((f) => f.kind === kind), { order, hints } = t.strip;
+  const wires = left.filter((f) => f.kind === 'wire'), last = wires.find((f) => f.role === 'last');
+  if (wires.some((f) => f.role === 'pirate')) return left.some((f) => f.id === trigger(s)) ? order.pirate : order.pirateRest;
+  if (last) return last.look === 'earth' ? order.human : last.look === 'amber' ? order.alien : last.after?.loose?.some((id) => left.some((f) => f.id === id)) ? order.nerve : order.nerveCalm;
+  return wires.length ? order.drain : has('pin') ? order.pins : has('core') ? order.core : hints.pliers;
+}
 /** "Ainda presa por 2 parafusos e 1 fio". */
 export function heldBy(s: GameState, part: PartId): string {
   const held = fixadoresOf(s.salvage!.object, part).filter((f) => !s.salvage!.loose.includes(f.id)), kinds = [...new Set(held.map((f) => f.kind))];

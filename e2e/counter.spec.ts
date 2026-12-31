@@ -1,10 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 import { CLIENTS, ECONOMY } from '../src/engine/content/clients.ts';
 import { clientPrice, limitOf, referenceOf, ringBell } from '../src/engine/sim/counter.ts';
+import { en } from '../src/i18n/en.ts';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
+import { stocked } from '../test/helpers.ts';
 import { mouse, sequence, undo } from './bench.ts';
 import { ASK, busyDay } from './counter.ts';
-import { drag, freeze, HINT, layout, openGame, plan, status, stroke } from './helpers.ts';
+import { drag, freeze, HINT, layout, openGame, plan, resize, status, stroke } from './helpers.ts';
 
 test.setTimeout(120_000);
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
@@ -132,6 +134,7 @@ test('com a paciência desligada, nada a mostra, e só vale o limite de 3 oferta
   await page.getByRole('button', { name: 'Voltar' }).click();
   await page.getByRole('button', { name: /^Continuar/ }).click();
   await page.keyboard.press('m');
+  await page.keyboard.press('m'); // passa pelo Escritório
   await press(page, t.counter.bell);
   await press(page, t.counter.refuse);
   await press(page, t.counter.bell);
@@ -142,4 +145,41 @@ test('com a paciência desligada, nada a mostra, e só vale o limite de 3 oferta
   await times(page, t.counter.less, 5);
   for (const n of [1, 2, 3]) { await expect(smuggler).toContainText(t.counter.round(n, 3)); await press(page, t.counter.offer); }
   await expect(page.getByText(t.counter.gone(t.clients.contrabandista.name))).toBeVisible();
+});
+
+test('trocar de lado no meio da barganha não apaga nada, e ninguém paga mais do que ele pede', async ({ page }) => {
+  await openGame(page, busyDay());
+  await press(page, 'Balcão');
+  await press(page, t.counter.bell);
+  const rookie = client(page, 'novato'), offer = rookie.getByLabel(t.counter.you), antenna = (await layout(page)).slot(2);
+  await page.mouse.click(antenna.x, antenna.y);
+  await times(page, t.counter.more, 30);
+  await press(page, t.counter.offer);
+  await expect(rookie).toContainText(t.clients.novato.buying.angry);
+  const amount = await offer.textContent();
+  await press(page, 'Montar');
+  await press(page, 'Balcão');
+  for (const text of [t.clients.novato.buying.angry, t.parts['peca.05'], t.counter.round(2, 3)]) await expect(rookie).toContainText(text);
+  await expect(offer).toHaveText(amount!);
+  // Outro cliente começa do zero.
+  await press(page, t.counter.refuse);
+  await press(page, t.counter.bell);
+  const smuggler = client(page, 'contrabandista'), more = smuggler.getByRole('button', { name: t.counter.more });
+  await expect(smuggler).toContainText(t.clients.contrabandista.selling.hello);
+  for (let i = 0; i < 20 && (await more.isEnabled()); i++) await more.click();
+  await expect(smuggler.getByLabel(t.counter.you)).toHaveText(String(ASK)); // e ele tem 400
+  await expect(more).toBeDisabled();
+});
+
+test('em 360 px, as dicas do vendedor e dos fios cabem inteiras, ao lado do contador da prateleira', async ({ page }) => {
+  await openGame(page, stocked('teste', 'Oficina 1', 12345));
+  await resize(page, 360, 560); // baixo o bastante para a prateleira ter páginas em qualquer densidade
+  await expect(page.locator('.count')).toBeVisible();
+  const cut = await page.evaluate((list) => {
+    const line = document.querySelector('.status')!, probe = line.cloneNode() as HTMLElement, end = document.querySelector('.count')!.getBoundingClientRect().x;
+    Object.assign(probe.style, { position: 'absolute', width: 'max-content', minWidth: '0' });
+    line.after(probe);
+    return list.filter((text) => { probe.textContent = text; return line.getBoundingClientRect().x + probe.getBoundingClientRect().width > end; });
+  }, [t, en].flatMap((d) => [d.counter.look, ...Object.values(d.strip.order)]));
+  expect(cut).toEqual([]);
 });

@@ -4,6 +4,8 @@ import { visitOf } from '../src/engine/content/clients.ts';
 import { whole } from '../src/engine/content/objects.ts';
 import { newPart } from '../src/engine/content/parts.ts';
 import { Sfc32Stream } from '../src/engine/rng/prng.ts';
+import { closeDay } from '../src/engine/sim/day.ts';
+import { drawOffers } from '../src/engine/sim/orders.ts';
 import { trigger, valveCenter } from '../src/engine/sim/salvage.ts';
 import { newGame, shelve } from '../src/engine/sim/worldState.ts';
 import { deleteGame, listGames, loadGame, saveGame } from '../src/persistence/idb/atomicStore.ts';
@@ -25,9 +27,11 @@ afterEach(() => vi.unstubAllGlobals());
 const game = { ...stocked('g1', 'Oficina São João', 42), salvage: whole(1) };
 const copy = (key: string) => box.stored.get(key) as SaveEnvelope<typeof game>;
 /** O que a versão 4 trouxe, numa partida que não tinha dinheiro nem Balcão. */
-const COUNTER = { money: 150, debt: 0, client: null, visits: [], queue: [], sales: [], met: [], today: { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 }, lineageLedger: [] };
+const COUNTER = { money: 150, debt: 0, client: null, visits: [], queue: [], sales: [], met: [], today: { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 }, lineageLedger: [], offers: [], order: null, filled: 0, repairs: 0 };
+/** O que a versão 5 trouxe: as encomendas e a nave. */
+const OFFICE = { offers: [], order: null, filled: 0, repairs: 0 };
 /** A mesma partida como a versão 3 gravava. */
-const older = (g: GameState) => { const { money, debt, client, visits, queue, sales, met, today, lineageLedger, salvage, ...rest } = g, { seed, secret, ...object } = salvage!; return { ...rest, salvage: object }; };
+const older = (g: GameState) => { const { offers, order, filled, repairs, money, debt, client, visits, queue, sales, met, today, lineageLedger, salvage, ...rest } = g, { seed, secret, ...object } = salvage!; return { ...rest, salvage: object }; };
 /** A partida com a primeira peça na vaga `30 + x`: um estado diferente para cada número. */
 const at = (x: number) => shelve(game, 'p1', 30 + x);
 
@@ -117,6 +121,26 @@ describe('migração', () => {
       { id: 'p30', kind: 'BAKED', name: baked.nome, day: 1, origin: 'ORIG_ORBITAL', parents: [] },
       { id: 'p31', kind: 'FUSED', name: fused.nome, day: 1, origin: 'ORIG_SONDA', parents: [], anomaly: 'ANOM_SINGUL' },
     ]);
+  });
+
+  it('save da versão 4 abre sem encomenda e com a nave por consertar, e recebe ofertas na próxima manhã', async () => {
+    const { offers, order, filled, repairs, ...before } = { ...game, unlocked: 3 as const };
+    box.stored.set('g1:A', seal(before, 1, 1, 4));
+    const next = (await loadGame('g1')).game;
+    expect(next).toEqual({ ...before, ...OFFICE });
+    expect(closeDay(next).offers).toHaveLength(2);
+  });
+
+  it('encomenda e nave inventadas são recusadas, uma regra por vez', () => {
+    const offers = drawOffers({ unlocked: 6, worldSeed: 1 }, 2), [a, b] = offers, office = (more: object) => ({ ...game, unlocked: 6, ...more }), mod = (more: object) => office({ order: { ...a, modules: [{ ...a.modules[0], ...more }, a.modules[1], a.modules[2]] } });
+    const done = (n: number) => ({ ...a, modules: a.modules.map((m, i) => ({ ...m, done: i < n })) }), rules = (r: object) => mod({ rules: [{ ...a.modules[0].rules[0], ...r }, a.modules[0].rules[1]] });
+    for (const g of [office({ offers }), office({ order: a }), office({ order: done(2) }), office({ filled: 9, repairs: 3 }), rules({ attr: 'temp', value: -100 })]) expect(isGameState(g)).toBe(true);
+    const bad: object[] = [
+      office({ offers: [a] }), office({ offers: [a, a] }), office({ offers: [a, b, b] }), office({ offers: [done(1), b] }), office({ offers, order: a }), office({ offers: undefined }), office({ order: undefined }), office({ order: done(3) }),
+      office({ order: { ...a, theme: 'castelo' } }), office({ order: { ...a, bonus: 0 } }), office({ order: { ...a, modules: a.modules.slice(1) } }), mod({ pay: 0 }), mod({ pay: 1.5 }), mod({ done: 'sim' }), mod({ rules: [a.modules[0].rules[0]] }),
+      rules({ attr: 'sorte' }), rules({ op: '>' }), rules({ value: 101 }), rules({ value: 1.5 }), rules({ attr: 'brilho', value: -1 }), office({ filled: -1 }), office({ repairs: 4 }), office({ repairs: undefined }),
+    ];
+    for (const g of bad) expect(isGameState(g), JSON.stringify(g, (k, v) => (k === 'stock' ? undefined : v)).slice(0, 400)).toBe(false);
   });
 
   it('dinheiro, visita, venda e laudo inventados são recusados', () => {

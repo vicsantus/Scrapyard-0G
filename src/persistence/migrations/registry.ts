@@ -2,7 +2,7 @@ import type { GameState, LineageRecord, Owned } from '../../engine/types/schema.
 import { crc32 } from '../../sharing/binary/crc32.ts';
 import { isGameState } from './validator.ts';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** O envelope não muda de forma entre versões: é por ele que uma versão velha reconhece um save mais novo. */
 export interface SaveEnvelope<T = unknown> { saveVersion: number; revision: number; savedAtUtcMs: number; crc32: number; payload: T }
@@ -32,6 +32,8 @@ export const MIGRATIONS: Record<number, (payload: Payload) => Payload> = {
       { id: p.id, kind: p.blueprint_id, name: p.nome, day, origin: p.linhagem.origens_dominantes[0].origem, parents: [], ...(p.eh_fundida && { anomaly: p.tag_anomalia }) },
     ])),
   }),
+  // Entram as encomendas e a nave. As primeiras ofertas chegam na próxima manhã.
+  4: (rest) => ({ ...rest, offers: [], order: null, filled: 0, repairs: 0 }),
 };
 
 const sum = (version: number, revision: number, savedAt: number, payload: unknown) =>

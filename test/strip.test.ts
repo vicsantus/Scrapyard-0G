@@ -7,7 +7,7 @@ import { t } from '../src/i18n/index.ts';
 import { slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
 import { createHands, type Host } from '../src/ui/input/hands.ts';
 import type { Side, Tool } from '../src/ui/input/pointerController.ts';
-import { createStrip } from '../src/ui/input/strip.ts';
+import { createStrip, pliersRule } from '../src/ui/input/strip.ts';
 import { opened } from './helpers.ts';
 
 const view: View = { w: 600, h: 270, unit: 4 / 3, bench: { x: 100, y: 40 }, shelf: { x: 370, y: 40, slot: 36, rows: 4 } };
@@ -422,4 +422,32 @@ describe('no Balcão, o objeto é do cliente', () => {
     send('release', slot(3));
     expect([game.stock[0].slot, strip.busy()]).toEqual([3, false]);
   });
+});
+
+describe('a regra dos fios, com a Pinça na mão', () => {
+  const rule = t.strip.order, after = (n: ObjectId, ...ids: string[]) => pliersRule((ids as FixadorId[]).reduce((s, id) => loosen(s, id), opened(n)));
+  it('cada objeto diz a sua, do primeiro ao último fio', () => {
+    expect([after(1), after(1, '04.1'), after(1, '04.1', '04.2')]).toEqual([rule.human, rule.human, rule.human]);
+    expect([after(2), after(2, '07.2')]).toEqual([rule.alien, rule.alien]);
+    expect([after(3), after(3, '10.1')]).toEqual([rule.drain, t.strip.hints.pliers]);
+    expect([after(6), after(6, '21.1')]).toEqual([rule.pins, rule.pins]);
+  });
+  it('no Drone muda quando o gatilho sai; no Motor, quando a glândula se acalma', () => {
+    const live = trigger(opened(4)), [dead, other] = ['16.1', '16.2', '16.3'].filter((id) => id !== live);
+    expect([after(4), after(4, dead), after(4, live), after(4, live, dead), after(4, live, dead, other)]).toEqual([rule.pirate, rule.pirate, rule.pirateRest, rule.pirateRest, t.strip.hints.pliers]);
+    expect([after(5), after(5, '18.1')]).toEqual([rule.nerve, rule.nerveCalm]);
+  });
+  it('sem fio nem pino, a do núcleo; sem nada, ou sem objeto, a dica de sempre', () => {
+    expect(after(1, '04.1', '04.2', '04.3')).toBe(rule.core);
+    expect(after(1, '04.1', '04.2', '04.3', '02.1', '02.2')).toBe(t.strip.hints.pliers);
+    expect(pliersRule({ ...opened(1), salvage: null })).toBe(t.strip.hints.pliers);
+  });
+  it('o corte certo diz a regra enquanto a peça está presa; o errado diz o motivo', () => {
+    const cut = (id: string) => { const p = at(id as FixadorId); send('tap', spot(p.x, p.y)); return said; };
+    tool = 'pliers';
+    expect([cut('04.1'), cut('04.2'), cut('04.3')]).toEqual([`${t.strip.done.wire} ${rule.human}`, `${t.strip.done.wire} ${rule.human}`, t.strip.free(t.parts['peca.04'])]);
+    open(1);
+    expect(cut('04.3')).toBe(t.strip.why.EARTH);
+  });
+  it('tocar no vazio repete a regra', () => { tool = 'pliers'; send('tap', spot(7.5, 5.5)); expect(said).toBe(rule.human); });
 });

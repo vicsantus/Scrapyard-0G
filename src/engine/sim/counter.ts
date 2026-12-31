@@ -1,6 +1,7 @@
 // O Balcão: quem vem, inspecionar, barganhar, comprar e vender. Ação recusada devolve o próprio estado. Regra: docs/regras/conteudo/clientes-compradores.md
 import { CLIENTS, ECONOMY, visitOf } from '../content/clients.ts';
 import { whole } from '../content/objects.ts';
+import { SHIP } from '../content/orders.ts';
 import { newPart } from '../content/parts.ts';
 import { sum } from '../math.ts';
 import { Sfc32Stream } from '../rng/prng.ts';
@@ -25,7 +26,7 @@ export const clientPrice = (client: ClientId, peca: Peca, sales: readonly VetorA
 export const objectValue = (object: ObjectId): number => sum(partsOf(object).map((id) => newPart(id, '').valor_base));
 
 // ───────── Quem vem ─────────
-/** As visitas de um dia: compra, vende, compra. Anda o sorteio do mundo e numera o objeto que vem. */
+/** As visitas de um dia: compra, vende, compra. Com a nave consertada, mais um comprador. Anda o sorteio do mundo e numera o objeto que vem. */
 export function drawVisits(s: GameState): Pick<GameState, 'visits' | 'world' | 'opened'> {
   const rng = Sfc32Stream.fromState(s.world), left: ClientId[] = [...CLIENT_IDS], pick = <T>(l: readonly T[]) => l[rng.nextInt(l.length)];
   const can = (id: ClientId) => CLIENTS[id].brings.filter((n) => n <= s.unlocked), next = (from: readonly ClientId[]) => { const id = pick(from); left.splice(left.indexOf(id), 1); return id; };
@@ -34,7 +35,7 @@ export function drawVisits(s: GameState): Pick<GameState, 'visits' | 'world' | '
   const ask = Math.round((objectValue(object) * ECONOMY.ask * (100 - ECONOMY.spread + rng.nextInt(2 * ECONOMY.spread + 1))) / 100);
   const sell: Visit = { ...visitOf(seller), kind: 'sell', offer: whole(object, opened, rng.nextInt(2) === 0), ask };
   const buy = () => { const id = next(left); return visitOf(id, id === 'cientista' ? 92 + rng.nextInt(17) : 100); };
-  const visits = [buy(), sell, buy()];
+  const visits = [buy(), sell, buy(), ...(s.repairs >= SHIP.repairs ? [buy()] : [])];
   return { visits, opened, world: rng.snapshot() };
 }
 /** Toca o sino: entra o próximo. */
@@ -94,14 +95,19 @@ function refused(s: GameState, face: 'sigh' | 'angry', patient: boolean): Answer
   return { face, game: { ...s, client: round >= ECONOMY.rounds || (patient && !patience) ? null : { ...c, round, patience } } };
 }
 
+/** Dinheiro que entra: metade paga a dívida, e o resumo do dia conta. */
+export function earn({ money, debt, today }: GameState, amount: number): Pick<GameState, 'money' | 'debt' | 'today'> {
+  const paid = Math.min(debt, Math.ceil(amount / 2));
+  return { money: money + amount - paid, debt: debt - paid, today: { ...today, earned: today.earned + amount, debtPaid: today.debtPaid + paid, sold: today.sold + 1 } };
+}
 /** Oferece `item` por `amount`. */
 export function sellTo(s: GameState, item: Item, amount: number, patient: boolean): Answer {
   const limit = limitOf(s, item);
   if (limit === null || !isAmount(amount)) return { game: s, face: null };
   if (amount > limit) return refused(s, amount > Math.round(limit * (1 + ECONOMY.sigh)) ? 'angry' : 'sigh', patient);
-  const paid = Math.min(s.debt, Math.ceil(amount / 2)), { today, client } = s;
+  const { client } = s;
   const after: GameState = {
-    ...s, client: null, money: s.money + amount - paid, debt: s.debt - paid, today: { ...today, earned: today.earned + amount, debtPaid: today.debtPaid + paid, sold: today.sold + 1 },
+    ...s, client: null, ...earn(s, amount),
     ...(typeof item === 'number' ? { queue: s.queue.filter((_, i) => i !== item) } : {
       stock: s.stock.filter((o) => o.peca.id !== item), sales: [entryOf(pecaOf(s, item)).vector, ...s.sales].slice(0, 12),
       lineageLedger: s.lineageLedger.map((r) => (r.id === item ? { ...r, soldTo: client!.client, soldDay: s.day, soldPrice: amount } : r)),
@@ -109,10 +115,10 @@ export function sellTo(s: GameState, item: Item, amount: number, patient: boolea
   };
   return { game: after, face: amount < Math.round(limit * 0.9) ? 'bright' : 'smile' };
 }
-/** Oferece `amount` pelo objeto que ele trouxe. Ninguém vende fiado. */
+/** Oferece `amount` pelo objeto que ele trouxe. Ninguém vende fiado, nem recebe mais do que pediu. */
 export function buyFrom(s: GameState, amount: number, patient: boolean): Answer {
   const floor = floorOf(s), c = s.client;
-  if (floor === null || c?.kind !== 'sell' || !isAmount(amount) || amount > s.money) return { game: s, face: null };
+  if (floor === null || c?.kind !== 'sell' || !isAmount(amount) || amount > s.money || amount > c.ask) return { game: s, face: null };
   if (amount < floor) return refused(s, amount < Math.round(floor * (1 - ECONOMY.sigh)) ? 'angry' : 'sigh', patient);
   const { today } = s;
   return { face: amount > Math.round(floor * 1.1) ? 'bright' : 'smile', game: { ...s, client: null, money: s.money - amount, queue: [...s.queue, c.offer], today: { ...today, spent: today.spent + amount, bought: today.bought + 1 } } };

@@ -1,6 +1,6 @@
 import {
-  ANOMALIES, BENCH, CHANNELS, CLIENT_IDS, type Conexao, type DaySummary, DEFECTS, DIRECTIONS, FAILURE_IDS, FINISHES, FIXADOR_IDS, type GameState, INSPECT, type Laudo, type LineageRecord, type LinhagemComprimida, MATERIALS, MODIFIERS, NAME_MAX, type NomeRef, NUCLEI, OBJECT_IDS, ORIGINS, type Owned,
-  PART_IDS, partsOf, type PecaFundida, type Placed, PREFIXES, type Salvage, SCARS, SCHOOLS, SUFFIXES, TREASURES, USEFUL_IDS, type Visit,
+  ANOMALIES, ATTRS, BENCH, CHANNELS, CLIENT_IDS, type Conexao, type DaySummary, DEFECTS, DIRECTIONS, FAILURE_IDS, FINISHES, FIXADOR_IDS, type GameState, INSPECT, type Laudo, type LineageRecord, type LinhagemComprimida, MATERIALS, MODIFIERS, NAME_MAX, type NomeRef, NUCLEI, OBJECT_IDS, OPS, type Order, type OrderModule, ORIGINS, type Owned,
+  PART_IDS, partsOf, type PecaFundida, type Placed, PREFIXES, type Rule, type Salvage, SCARS, SCHOOLS, SUFFIXES, THEME_IDS, TREASURES, USEFUL_IDS, type Visit,
 } from '../../engine/types/schema.ts';
 
 /** O que chega de fora: os campos existem para o editor, mas nenhum tipo está garantido. */
@@ -87,11 +87,21 @@ const isRecord = (x: Raw<LineageRecord>) =>
 function isTrade(s: Raw<GameState>): boolean {
   const today: Raw<DaySummary> = s?.today;
   return (
-    int(s?.money, 0) && int(s?.debt, 0) && (s!.client === null || isVisit(s!.client, s!.unlocked)) && list(s!.visits, 0, 3, (v) => isVisit(v, s!.unlocked)) &&
+    int(s?.money, 0) && int(s?.debt, 0) && (s!.client === null || isVisit(s!.client, s!.unlocked)) && list(s!.visits, 0, 4, (v) => isVisit(v, s!.unlocked)) &&
     unique([...(s!.client ? [s!.client] : []), ...s!.visits].map((v: Visit) => v.client)) &&
     list(s!.queue, 0, 10_000, (o) => isClosed(o, s!.unlocked)) && list(s!.sales, 0, 12, isVector) && list(s!.met, 0, CLIENT_IDS.length, (id) => one(CLIENT_IDS, id)) && unique(s!.met) &&
     [today?.earned, today?.spent, today?.debtPaid, today?.sold, today?.bought].every((n) => int(n, 0)) && list(s!.lineageLedger, 0, 1_000_000, isRecord) && unique(s!.lineageLedger.map((r: LineageRecord) => r.id))
   );
+}
+
+const isRule = (x: Raw<Rule>) => one(ATTRS, x?.attr) && one(OPS, x!.op) && int(x!.value, ATTRS.indexOf(x!.attr) < 3 ? -100 : 0, 100);
+const isOrder = (x: Raw<Order>) =>
+  one(THEME_IDS, x?.theme) && int(x!.bonus, 1) && list(x!.modules, 3, 3, (m: Raw<OrderModule>) => int(m?.pay, 1) && typeof m!.done === 'boolean' && list(m!.rules, 2, 2, isRule));
+/** As ofertas, a encomenda aberta e a nave. */
+function isOffice(s: Raw<GameState>): boolean {
+  if (!list(s?.offers, 0, 2, isOrder) || !int(s!.filled, 0) || !int(s!.repairs, 0, 3)) return false;
+  const offers: Order[] = s!.offers, done = (o: Order) => o.modules.filter((m) => m.done).length;
+  return offers.length !== 1 && unique(offers.map((o) => o.theme)) && offers.every((o) => !done(o)) && (s!.order === null || (isOrder(s!.order) && done(s!.order) < 3 && !offers.length));
 }
 
 export function isGameState(x: unknown): x is GameState {
@@ -102,6 +112,6 @@ export function isGameState(x: unknown): x is GameState {
     typeof s.name === 'string' && s.name.trim() !== '' && s.name.length <= NAME_MAX &&
     int(s.worldSeed, 0, U32) &&
     list(s.world, 4, 4, (v) => int(v, 0, U32)) &&
-    int(s.day, 1) && isWorkshop(s) && int(s.opened, 0) && OBJECT_IDS.includes(s.unlocked) && (s.salvage === null || isSalvage(s.salvage, s.unlocked)) && isTrade(s)
+    int(s.day, 1) && isWorkshop(s) && int(s.opened, 0) && OBJECT_IDS.includes(s.unlocked) && (s.salvage === null || isSalvage(s.salvage, s.unlocked)) && isTrade(s) && isOffice(s)
   );
 }

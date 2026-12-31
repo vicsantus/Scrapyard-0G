@@ -25,7 +25,7 @@ export const NO_TRADE: DaySummary = { earned: 0, spent: 0, debtPaid: 0, sold: 0,
 export function newGame(id: string, name: string, worldSeed: number): GameState {
   return {
     id, name, worldSeed, world: Sfc32Stream.fromDomain(`v1|world|${worldSeed}`).snapshot(), day: 1, nextId: 1, stock: [], bench: [], joints: [], salvage: whole(1), opened: 1, unlocked: 1,
-    money: ECONOMY.start, debt: 0, client: null, visits: [visitOf('contrabandista')], queue: [], sales: [], met: [], today: NO_TRADE, lineageLedger: [],
+    money: ECONOMY.start, debt: 0, client: null, visits: [visitOf('contrabandista')], queue: [], sales: [], met: [], today: NO_TRADE, lineageLedger: [], offers: [], order: null, filled: 0, repairs: 0,
   };
 }
 

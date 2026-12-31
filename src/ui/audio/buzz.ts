@@ -4,7 +4,7 @@ import type { Shot } from './voices.ts';
 export type Buzz = 'off' | 'weak' | 'strong';
 type Weight = 'tick' | 'soft' | 'firm' | 'hard';
 const WEIGHT: Partial<Record<Shot, Weight>> = {
-  bell: 'soft', coins: 'soft', shutter: 'firm', angry: 'firm',
+  bell: 'soft', coins: 'soft', shutter: 'firm', repair: 'firm', angry: 'firm',
   ratchet: 'tick', pick: 'tick', turn: 'tick', drop: 'soft', shelve: 'soft', wire: 'soft', pin: 'soft', patch: 'soft', reaction: 'soft', snap: 'firm', screw: 'firm', seam: 'firm', valve: 'firm', core: 'firm', living: 'firm', crust: 'firm', weld: 'firm', treasure: 'firm', finished: 'firm', stable: 'firm', bring: 'firm', power: 'firm', tear: 'hard', error: 'hard', pulse: 'hard', fused: 'hard',
 };
 /** Vibra, para, vibra, em ms. */

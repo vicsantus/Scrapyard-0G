@@ -30,6 +30,7 @@ Todo gesto tem **avanço** e **tensão**, de 0 a 100. A agulha fica vermelha em 
 - **Girar:** pegando na cabeça, deslizar na vertical (subir é contra o relógio); pegando em volta dela, em círculo.
 - **Interrupção** do aparelho não causa erro: o fixador volta ao começo.
 - A linha de leitura explica cada erro. É assim que se aprende a regra.
+- **Com a Pinça na mão, a ordem do objeto aberto fica à vista** (`pliersRule` em `strip.ts`), e continua lá depois de cada corte certo. A lição só aparece uma vez, e Victor errava sempre. No Drone a frase muda quando o gatilho sai, e no Motor, quando a glândula se acalma. Até 39 letras, para caber em 360 px.
 - **"Segurar em vez de arrastar"** é uma opção do aparelho (`localStorage`, `scrapyard-0g:hold`). Vale também para a solda (soltar antes de 95% sai torta) e para mover peças: toca nela, toca no destino.
 
 ## Guia e lições

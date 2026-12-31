@@ -21,6 +21,7 @@ Especificação visual das peças. O dossiê 2 escreve para Godot/Unity; aqui es
 - **Visto reto, de cima.** A [referência](../../pesquisa/figuras/doc2-cinco-escolas.png) é inclinada, e uma peça inclinada girada 90° fica de cabeça para baixo. Valem dela as cores, o sombreado e o desgaste.
 - Um PNG por peça (32×32 por bloco) e um por chassi (até 256×192), em `src/ui/canvas/art/`. O objeto é o chassi com os sprites das peças por cima, então tirar uma peça mostra o interior.
 - **Retratos dos clientes:** 32 imagens de 64×64, em `art/clients/`. Não passam pelo canvas ([mobile.md](../tecnico/mobile.md)).
+- **Nave dos sonhos:** 4 imagens de 224×64, em `art/ship/`, uma para cada estado. É a única vista de lado: está ao fundo, e não na bancada. Também não passa pelo canvas.
 - Na carga, o PNG vira uma matriz de índices da paleta. Dela saem a troca de cor, o contorno único e a miniatura da prateleira.
 - **Criação guardada:** chapa na cor da escola com as peças usadas em miniatura; criação dentro de criação vira um ícone padrão. **Peça fundida:** o mesmo, com a cicatriz por cima: uma rachadura, com uma cor para cada um dos 5 tipos.
 - **Tomadas:** energia são dois pinos dourados; fluido, um cano azul largo; comum, um engate de aço. Aparecem na prateleira e no lado Montar; no chassi, não.

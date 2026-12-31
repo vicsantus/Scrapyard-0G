@@ -59,6 +59,7 @@ O dossiê só dá o nome da técnica; o passo a passo é complemento ◆.
 | 2 | bancada, peças e ligações | ganha a bancada vazia |
 | 3 | objeto na bancada, tesouro | abre com a Pistola inteira |
 | 4 | dinheiro, dívida, visitas, fila, vendas, livro de linhagem, laudo na criação | ganha 150 créditos e mantém tudo, com o objeto aberto e o segredo dele. O primeiro dia não tem visitas: é só fechar a oficina. Criação guardada antes não tem laudo, e vale como peça comum, perto de 59% do prometido |
+| 5 | encomendas e reparos da nave | mantém tudo, sem encomenda e com a nave por consertar. As primeiras ofertas chegam na próxima manhã, se o Rádio já foi liberado |
 
 No código: `src/persistence/`.
 

@@ -198,6 +198,30 @@ canvas.dim { opacity: 0.78; } /* a luz foi cortada */
 .what { text-align: center; }
 .haggle output { min-width: 4.5ch; text-align: center; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .haggle { flex-wrap: nowrap; }
+
+/* O Escritório: a nave em cima e a encomenda embaixo, no lugar da bancada, com a prateleira à vista. Herda o painel de quem compra. */
+.client.office { align-content: start; justify-items: stretch; }
+.yard, .orders { display: grid; gap: 0.35rem; min-width: 0; align-content: start; }
+.yard { justify-items: center; }
+.yard .row { gap: 0.75rem; }
+.ship { width: var(--ship, 224px); height: auto; image-rendering: pixelated; }
+.offer { display: grid; grid-template: 'face head go' auto 'face rules go' auto / auto minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; align-items: center; padding-top: 0.35rem; border-top: 2px solid var(--line); }
+.offer .portrait { grid-area: face; width: var(--bust, 64px); height: var(--bust, 64px); }
+.offer > div { grid-area: head; }
+.offer > ul { grid-area: rules; }
+.offer > button { grid-area: go; }
+.offer ul, .modules { font-size: 0.875rem; line-height: 1.35; }
+.why { color: var(--muted); font-size: 0.875rem; line-height: 1.3; }
+.modules { margin: 0; padding: 0; list-style: none; }
+.modules li { border-bottom: 1px solid var(--line); }
+.modules .done { color: var(--muted); }
+/* Entregar fica sempre à vista, mesmo com o painel rolando. */
+.orders > .row { position: sticky; bottom: 0; background: var(--panel); }
+.modules em { font-style: normal; }
+.modules em::before { content: ' · '; }
+/* Há oferta esperando, ou reparo para pagar. */
+.sides .news { position: relative; }
+.news::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; background: var(--accent); }
 .rotate { touch-action: none; font-size: 1.5rem; line-height: 1; }
 
 /* Celular: a inspeção vira um botão, que abre o leque por cima da última linha da prateleira. As ponteiras abrem no mesmo lugar. */
@@ -225,13 +249,29 @@ canvas.dim { opacity: 0.78; } /* a luz foi cortada */
   .client.home, .client.buying { align-content: start; }
   .hud:has(.home, .buying) .status.said { align-self: end; }
   .client { padding: 0.25rem 0.35rem; gap: 0.25rem; font-size: 0.875rem; line-height: 1.3; }
+  .client.office { grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; }
+  .yard { max-width: calc(var(--ship) + 8px); }
+  .offer .portrait, .offer .why { display: none; }
+  .offer { grid-template: 'head go' auto 'rules rules' auto / minmax(0, 1fr) auto; padding-top: 0.15rem; }
+  .offer:first-child { border-top: 0; }
+  /* A frase do que aconteceu fica no pé do painel: os botões sobem uma linha. */
+  .hud:has(.status.said) .orders > .row { bottom: 1.25rem; }
+  .hud:has(.status.said) .client.office { padding-bottom: 1.25rem; }
+  .offer ul, .modules { font-size: 0.8125rem; }
   .speech { gap: 0.4rem; }
   .who { font-size: 0.8125rem; }
 }
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 780px) { .offer { grid-template: 'head go' auto 'rules go' auto / minmax(0, 1fr) auto; } }
 @media (orientation: portrait) {
   .hud { grid-template: 'bar bar' auto 'bench bench' auto 'status status' 1.25rem 'shelf shelf' minmax(0, 1fr) 'tools pages' auto / auto auto; justify-content: stretch; column-gap: 0; }
   .bench, .chooser, .client.home, .client.buying { width: min(100%, calc(var(--unit) * 256)); justify-self: center; }
   /* Vai até o rodapé: os dois últimos botões ficam ao lado do de inspecionar. */
+  /* Com o Escritório aberto a linha dele cresce, e a prateleira fica com 2 linhas inteiras: a vaga é a mesma conta da largura, e 1 px de folga, porque quem conta as linhas arredonda para baixo. */
+  .hud:has(.office) { grid-template-rows: auto minmax(0, 1fr) 1.25rem calc(max(var(--unit) * 36, 44px + var(--unit)) * 2 + 1px) auto; }
+  .hud:has(.office) .slots { display: none; }
+  .hud:has(.office) .pages { grid-column: 1 / -1; justify-self: end; }
+  .offer { grid-template: 'face head head' auto 'rules rules go' auto / auto minmax(0, 1fr) auto; }
+  .client.office { align-self: stretch; padding: 0.25rem 0.35rem; }
   .client.selling { grid-row: shelf-start / tools-end; grid-column: 1 / -1; padding: 0.25rem 0.35rem 2px; gap: 0.25rem; grid-template-rows: auto auto auto 1fr; }
   .client.selling .row:last-child { align-self: end; justify-content: flex-end; margin-left: 56px; }
   .hud:has(.selling) .slots { z-index: 2; justify-self: start; }
@@ -258,6 +298,8 @@ canvas.dim { opacity: 0.78; } /* a luz foi cortada */
 @media (orientation: portrait), (max-height: 500px) { .guide { grid-area: side; align-self: end; min-width: 100%; margin: 0 0 56px; } .guide.top { align-self: start; margin: 0; } }
 @media (max-height: 500px) { .guide { font-size: 0.8125rem; } }
 @media (orientation: portrait) { .guide { grid-area: shelf; margin-bottom: 2px; } }
+/* No menor celular em pé, a fala de quem encomenda dá lugar às exigências. */
+@media (orientation: portrait) and (max-height: 620px) { .offer .portrait, .offer .why { display: none; } .offer { grid-template: 'head go' auto 'rules go' auto / minmax(0, 1fr) auto; } .client.office { font-size: 0.875rem; line-height: 1.25; } }
 /* No menor celular em pé, o nome do objeto sai: ele está logo acima. */
 @media (orientation: portrait) and (max-height: 620px) { .client.selling { font-size: 0.875rem; line-height: 1.25; } .client.selling .what > :first-child { display: none; } }
 
@@ -267,9 +309,14 @@ canvas.dim { opacity: 0.78; } /* a luz foi cortada */
 .near > :not(.bar, .bench, .status, .guide), .near .bar > :not(.back) { display: none; }
 .near .bench { width: 100%; height: auto; }
 .near .status { width: auto; min-width: 0; height: auto; align-self: end; min-height: max(48px, 3rem); display: flex; align-items: center; white-space: normal; color: var(--text); }
+/* Deitado, os quatro lados por extenso só cabem com folga menor e, até 780 px, sem o nome da oficina. */
+@media (orientation: landscape) and (max-height: 500px) { .bar { gap: 6px; } }
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 780px) { .bar strong { display: none; } }
 /* Em 360 px, o topo só cabe em versão curta. */
 @media (max-width: 480px) {
-  .bar { gap: 4px; }
+  .bar { gap: 2px; padding-inline: 2px; }
+  .bar .power { min-width: 48px; padding: 0; }
+  .bar .money { font-size: 0.875rem; padding-left: 2px; }
   .bar .long { display: none; }
   .bar .money { flex: 1; display: grid; line-height: 1.2; } /* a dívida desce para baixo do saldo */
   .sides button { min-width: 48px; padding: 0; }

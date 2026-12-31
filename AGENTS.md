@@ -1,19 +1,20 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O protótipo são as etapas 1 a 6, em `docs/PLANO.md`: as 5 primeiras estão feitas, e a 6 tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou. O resto do jogo são as etapas 7 a 17, em `docs/PLANO-FINAL.md`; leia lá só a etapa atual. A 7 está pronta, e a próxima é a 7B: encomendas e a nave.
+Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O protótipo são as etapas 1 a 6, em `docs/PLANO.md`: as 5 primeiras estão feitas, e a 6 tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou. O resto do jogo são as etapas 7 a 17, em `docs/PLANO-FINAL.md`; leia lá só a etapa atual. A 7 está pronta, com a parte B (encomendas e a nave) em código: falta Victor jogar e aprovar o desenho da nave. A próxima é a 8.
 
 ## Código
 
 - `npm run dev` abre o jogo. `npm test` roda o Vitest. `npm run e2e` faz o build e testa no Chrome instalado; no CI, também em Firefox e WebKit.
 - `npm run ligar -- 11 14 18` monta por texto e imprime o laudo; `--sortear 3` mede o equilíbrio. O uso está no topo de `tools/ligar.ts`.
-- `npm run economia` joga 60 dias com 5 jogadores de mentira e as ações de verdade, e diz se o dinheiro continua equilibrado. Mudou cliente, preço ou peça: rode.
+- `npm run economia` joga dezenas de partidas com 5 jogadores de mentira e as ações de verdade, e diz se o dinheiro e a nave continuam no ritmo. Leva um minuto. Mudou cliente, preço, peça ou encomenda: rode.
 - O motor entra por `powerOn` em `src/engine/sim/workbench.ts`. `test/oracle.test.ts` compara com `docs/etapas/etapa1/conferir.mjs`: mudou número, mude nos dois.
 - `src/` segue os módulos de `tecnico/arquitetura.md`. `test/purity.test.ts` reprova `engine/` impura e import proibido.
 - Mudou o formato do save: suba `SAVE_VERSION` e escreva o passo em `src/persistence/migrations/registry.ts`.
 - Lado Montar: ações da partida em `src/engine/sim/worldState.ts`, números da solda no topo de `weld.ts`, gestos em `src/ui/input/hands.ts`.
 - Lado Desmontar: os 6 objetos em `src/engine/content/objects.ts`, ações em `src/engine/sim/salvage.ts`, números dos gestos no topo de `work.ts`, gestos em `src/ui/input/strip.ts`.
 - Lado Balcão: números e clientes em `src/engine/content/clients.ts`, visitas e barganha em `src/engine/sim/counter.ts`, fim do dia em `day.ts`, tela em `src/ui/hud/Counter.tsx`, falas em `clients`, nos dois arquivos de `src/i18n/`. O objeto do cliente é um `Salvage`: `withOffer` o põe no lugar do da bancada.
-- Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. Os 32 retratos dos clientes saem de `retratos.py`. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
+- Lado Escritório: módulos, temas e prêmio em `src/engine/content/orders.ts`, regras em `src/engine/sim/orders.ts`, tela em `src/ui/hud/Office.tsx`, nomes em `themes`, em `src/i18n/`. Mudou peça, reação ou preço: rode `node tools/encomendas.ts`, cole a tabela e rode a economia.
+- Arte: desenhada por código em `arte/fontes/`, como em `arte/prompts.md`; PNG em `src/ui/canvas/art/`, só com as 32 cores de `palette.ts`; `node tools/paleta.ts --conferir` diz o que está errado. Os 32 retratos dos clientes saem de `retratos.py`, e a nave, de `nave.py`. A cara de cada peça (cicatrizes, tomadas, criação guardada) em `looks.ts`; sinais dos atributos em `effects.ts`, fogo e fumaça em `fluid.ts`.
 - Corte no celular: toque na costura amplia a tela. A conta em `src/ui/canvas/zoom.ts`, o gesto em `strip.ts` (`cutNear`).
 - Som: receitas em `src/ui/audio/voices.ts`, sem arquivo de áudio; quem toca em `synthEngine.ts`, música em `music.ts`. O que tocar sai de `cues.ts` (a partida antes e depois) e `ear.ts` (o gesto na cena): os gestos não sabem que existe som. A resposta do cliente é `replyCues`. `npm run dev` e `/Scrapyard-0G/sons.html` tocam tudo; a página não vai para o site.
 - Guia e lições: passos e o que cada um aceita em `src/ui/hud/guide.ts`. Toda mudança da partida na bancada passa por `change`, em `Bench.tsx`, que é onde o guia recusa o erro.
@@ -46,7 +47,7 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | 5 escolas: parafuso, fio, perigo | `conteudo/escolas.md` | 1.7k |
 | 6 objetos e 24 peças: atributos, valor, forma, sockets, origem | `conteudo/catalogo-pecas.md` | 4.8k |
 | 8 clientes e 5 perfis de preço | `conteudo/clientes-compradores.md` | 2.4k |
-| Megaprojetos | `metas/megaprojetos.md` | 2.2k |
+| Encomendas, nave dos sonhos, megaprojetos | `metas/megaprojetos.md` | 3.4k |
 | Crises de setor | `metas/crises.md` | 2.5k |
 | Relíquias | `metas/reliquias.md` | 1.2k |
 | Manual e Vitrine | `metas/manual-vitrine.md` | 2.0k |

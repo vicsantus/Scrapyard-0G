@@ -3,6 +3,7 @@ import { fixadoresOf, OBJECTS, partOf } from '../../engine/content/objects.ts';
 import { equip, inspectOffer, withOffer } from '../../engine/sim/counter.ts';
 import { lay } from '../../engine/sim/grid.ts';
 import { bring, inside, inspect, measure, spotOf, treasureOf, trigger } from '../../engine/sim/salvage.ts';
+import { canRepair } from '../../engine/sim/orders.ts';
 import { keep, loose, position, switchOn } from '../../engine/sim/worldState.ts';
 import { type FixadorId, type GameState, INSPECT, type Inspector, type PartId, partsOf, type Tip, TIPS } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
@@ -15,19 +16,20 @@ import { soundsOf } from '../audio/voices.ts';
 import { createAir } from '../canvas/air.ts';
 import type { Body } from '../canvas/effects.ts';
 import { ventsOf } from '../canvas/looks.ts';
-import { faceSize, type Scale, watchCanvas } from '../canvas/viewportScaler.ts';
+import { faceSize, type Scale, shipSize, watchCanvas } from '../canvas/viewportScaler.ts';
 import { zoomOn } from '../canvas/zoom.ts';
 import { BENCH_W, BLOCK, drawScene, type Point, SHELF_COLS, slotCorner, type View } from '../canvas/workbenchRenderer.ts';
 import { distance, tipPoint, toBlocks } from '../input/aim.ts';
 import { createHands, type Host, nameOf } from '../input/hands.ts';
 import { type Action, bindController, createController, type Side, SIDES, SLOTS, type Tool } from '../input/pointerController.ts';
-import { createStrip } from '../input/strip.ts';
+import { createStrip, pliersRule } from '../input/strip.ts';
 import { graduated, judge, judgeLesson, type Knob, learnedNow, type LessonId, lessonOf, LESSONS, placeFor, stepOf, type Ui } from './guide.ts';
 import { LessonCard, StepCard } from './Guide.tsx';
 import type { Ask } from './Confirm.tsx';
-import { Counter, credits } from './Counter.tsx';
+import { Counter, credits, QUIET, type Talk } from './Counter.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { meter } from './meter.ts';
+import { Office } from './Office.tsx';
 import { highContrast, prefs } from './prefs.ts';
 import { Report } from './Report.tsx';
 import { frameAt, type Run } from './run.ts';
@@ -46,8 +48,8 @@ type Timer = ReturnType<typeof setTimeout> | undefined;
 const isInspector = (tool: Tool): tool is Inspector => (INSPECT as readonly Tool[]).includes(tool);
 /** Onde a partida abre: com o cliente que espera, na montagem, no objeto ou, sem nada disso, no Balcão. */
 const sideOf = (g: GameState | null): Side => (!g ? 'strip' : g.client ? 'counter' : g.bench.length || (!g.salvage && g.stock.length) ? 'build' : g.salvage || g.queue.length ? 'strip' : 'counter');
-/** O que está na bancada deste lado: no Balcão, o objeto do cliente. */
-const seenFrom = <G extends GameState | null>(g: G, side: Side) => (g && side === 'counter' ? withOffer(g) : g) as G;
+/** O que está na bancada deste lado: no Balcão, o objeto do cliente; no Escritório, nada. */
+const seenFrom = <G extends GameState | null>(g: G, side: Side) => (g && side === 'counter' ? withOffer(g) : g && side === 'office' ? { ...g, salvage: null } : g) as G;
 
 /** O que a ferramenta de inspeção está lendo: uma peça ou um fio, e onde mostrar, em px CSS. */
 interface Reading { id: string; wire?: FixadorId; x: number; y: number }
@@ -77,6 +79,8 @@ export function Bench(props: Props) {
   const [run, setRun] = useState<Run | null>(null), [ended, setEnded] = useState(false), [missing, setMissing] = useState<string[]>([]);
   /** O guia acabou de desfazer um erro; e as lições que a pessoa já leu, e fechou. */
   const [undone, setUndone] = useState(false), [got, setGot] = useState<readonly LessonId[]>([]);
+  /** A barganha em curso, e a peça que estava à mostra: ir buscar outra no lado Montar não desfaz nada. */
+  const [talk, setTalk] = useState<Talk>(QUIET), kept = useRef<string | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), bench = useRef<HTMLDivElement>(null), shelf = useRef<HTMLDivElement>(null);
   const redraw = useRef(() => {}), remeasure = useRef(() => {}), turn = useRef(() => {}), scaleRef = useRef<Scale | null>(null);
 
@@ -131,13 +135,14 @@ export function Bench(props: Props) {
     setFan(false);
     setSelected(null);
   };
-  /** `to`: o lado pedido; sem ele, o próximo. */
-  const turnOver = (to: Side = SIDES[(SIDES.indexOf(side) + 1) % SIDES.length]) => {
+  /** `to`: o lado pedido; sem ele, o próximo que o guia deixa. */
+  const turnOver = (to: Side = [...SIDES, ...SIDES].slice(SIDES.indexOf(side) + 1).find(can) ?? side) => {
     if (to === side || !can(to)) return;
     setSide(to);
     // No Balcão a ferramenta custa paciência: quem chega lá com uma na mão a larga.
     if (!SLOTS[to].includes(tool) || tool === 'polish' || to === 'counter' || side === 'counter') setTool('hand');
-    setSelected(null);
+    if (side === 'counter') kept.current = chosen;
+    setSelected(to === 'counter' && game?.client?.kind === 'buy' ? kept.current : null);
     setReading(null);
     setMessage('');
   };
@@ -275,7 +280,10 @@ export function Bench(props: Props) {
       setZoom(null); // girou o aparelho
       // A barra e os botões crescem junto com o pixel de arte; em 4K sumiriam.
       document.documentElement.style.setProperty('--unit', `${s.k / devicePixelRatio}px`);
-      document.documentElement.style.setProperty('--face', `${faceSize(s.k, devicePixelRatio, matchMedia('(orientation: portrait), (max-height: 500px)').matches)}px`);
+      const small = matchMedia('(orientation: portrait), (max-height: 500px)').matches, { style } = document.documentElement;
+      style.setProperty('--face', `${faceSize(s.k, devicePixelRatio, small)}px`);
+      style.setProperty('--bust', `${faceSize(s.k, devicePixelRatio, true)}px`);
+      style.setProperty('--ship', `${shipSize(s.k, devicePixelRatio, matchMedia('(orientation: landscape) and (max-height: 500px)').matches ? 180 : matchMedia('(orientation: portrait) and (max-height: 620px)').matches ? 240 : Infinity)}px`);
       latest.current.props.onScale(s);
       draw(); // já: mudar o tamanho apagou o canvas
     });
@@ -295,16 +303,16 @@ export function Bench(props: Props) {
   useEffect(() => { if (zoom && !zoomed) setZoom(null); });
   useLayoutEffect(() => remeasure.current(), [zoomed]); // já: esperar o quadro deixaria o próximo toque com a medida velha
   useEffect(() => redraw.current());
-  useLayoutEffect(() => (setSide(sideOf(game)), setTool('hand'), setFan(false), setReading(null), setZoom(null), setSelected(null), setTop(0), setMissing([]), setUndone(false), stop()), [game?.id]);
+  useLayoutEffect(() => (setSide(sideOf(game)), setTool('hand'), setFan(false), setReading(null), setZoom(null), setSelected(null), setTop(0), setMissing([]), setUndone(false), setTalk(QUIET), stop()), [game?.id]);
   // Outro cliente, outra paciência: a ferramenta paga ao anterior volta para a barra.
   useLayoutEffect(() => { if (side === 'counter') setTool('hand'), setReading(null); }, [game?.day, game?.client?.client]);
   // A partida saiu do caminho do guia, por exemplo ao trocar de objeto: ele termina.
   useEffect(() => { if (props.guided && game && !step) { if (graduated(game)) setMessage(t.guide.done); props.onGuideEnd(); } });
 
-  // Com um comprador no balcão, a peça tocada é a que se mostra a ele: o painel já diz o nome dela.
-  const showing = side === 'counter' && game?.client?.kind === 'buy', shown = (showing ? null : chosen) ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run && !zoomed ? anchorOf(seenFrom(game, side), view, first, shown) : null;
-  const hint = side === 'counter' && tool === 'hand' ? (game?.client?.kind === 'sell' ? t.counter.look : '') : side !== 'build' || isInspector(tool) ? t.strip.hints[tool as keyof typeof t.strip.hints] : tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : tool === 'wrench' ? t.game.boltHint : t.game.hint;
-  const choosing = side === 'strip' && !!game && !game.salvage, looking = side !== 'counter' || game?.client?.kind === 'sell';
+  // Com um comprador no balcão, a peça tocada é a que se mostra a ele, e no Escritório, a que se quer entregar: o painel já diz o nome dela.
+  const showing = side === 'office' || (side === 'counter' && game?.client?.kind === 'buy'), shown = (showing ? null : chosen) ?? (exists(preview) ? preview : null), anchor = shown && view && game && !holding && !run && !zoomed ? anchorOf(seenFrom(game, side), view, first, shown) : null;
+  const hint = side === 'office' ? '' : side === 'counter' && tool === 'hand' ? (game?.client?.kind === 'sell' ? t.counter.look : '') : side === 'strip' && tool === 'pliers' && game ? pliersRule(game) : side !== 'build' || isInspector(tool) ? t.strip.hints[tool as keyof typeof t.strip.hints] : tool === 'torch' ? t.game.torchHint : tool === 'patch' ? t.game.patchHint : tool === 'wrench' ? t.game.boltHint : t.game.hint;
+  const choosing = side === 'strip' && !!game && !game.salvage, looking = side === 'counter' ? game?.client?.kind === 'sell' : side !== 'office', news = !!game && !step && (game.offers.length > 0 || canRepair(game));
   const next = step?.next ?? (lesson && !got.includes(lesson.id) ? lesson.next : null), glow = (knob: Knob) => (next === knob ? 'next' : undefined);
   const slot = (id: Tool, key: number, off = false) => (
     <button key={id} className={glow(id)} disabled={run !== null || off || !looking || !can(id)} aria-label={t.strip.tools[id]} title={`${t.strip.tools[id]} (${key})`} aria-pressed={tool === id} aria-keyshortcuts={String(key)} {...press(() => !off && pick(id))}><Icon name={id as IconName} /></button>
@@ -328,9 +336,9 @@ export function Bench(props: Props) {
               <span className="long">{t.common.day(game.day)}</span>
               <span className="money"><span className="sr-only">{t.counter.money(credits(game.money))}</span><span aria-hidden="true"><span className="long">{t.report.credits(credits(game.money))}</span><span className="brief">{credits(game.money)}</span></span>{game.debt > 0 && <span className="error"><span className="sr-only">{t.counter.debt(credits(game.debt))}</span><span aria-hidden="true"> −{credits(game.debt)}</span></span>}</span>
               <span className="sides" role="group" aria-label={t.strip.sides}>
-                {SIDES.map((id) => <button key={id} className={glow(id)} aria-label={t.strip.side[id]} title={`${t.strip.side[id]} (M)`} aria-pressed={side === id} aria-keyshortcuts="M" disabled={run !== null || holding || !can(id)} {...press(() => turnOver(id))}><span className="long">{t.strip.side[id]}</span><span className="brief">{t.strip.short[id]}</span></button>)}
+                {SIDES.map((id) => <button key={id} className={[glow(id), id === 'office' && news && 'news'].filter(Boolean).join(' ') || undefined} aria-label={t.strip.side[id]} title={`${t.strip.side[id]} (M)`} aria-pressed={side === id} aria-keyshortcuts="M" disabled={run !== null || holding || !can(id)} {...press(() => turnOver(id))}><span className="long">{t.strip.side[id]}</span><span className="brief">{t.strip.short[id]}</span></button>)}
               </span>
-              {side === 'build' && <button className={next === 'power' ? 'power next' : 'power'} aria-keyshortcuts="Space" disabled={run !== null || !can('power')} {...press(pull)}>{t.game.power}</button>}
+              {side === 'build' && <button className={next === 'power' ? 'power next' : 'power'} aria-label={t.game.power} aria-keyshortcuts="Space" disabled={run !== null || !can('power')} {...press(pull)}><span className="long">{t.game.power}</span><span className="brief"><Icon name="power" /></span></button>}
             </header>
             <div className="bench" ref={bench} />
             {choosing && (
@@ -340,7 +348,8 @@ export function Bench(props: Props) {
                 {!game.queue.length && <button className="primary" onClick={() => turnOver('counter')}>{t.strip.side.counter}</button>}
               </div>
             )}
-            {side === 'counter' && <Counter game={game} shown={chosen} onShow={setSelected} onChange={change} onSay={setMessage} onAsk={props.onAsk} can={can} next={next} />}
+            {side === 'counter' && <Counter game={game} shown={chosen} onShow={setSelected} talk={talk} onTalk={(more) => setTalk((now) => ({ ...now, ...more }))} onChange={change} onSay={setMessage} onAsk={props.onAsk} can={can} next={next} />}
+            {side === 'office' && <Office game={game} shown={chosen} onShow={setSelected} onChange={change} onSay={setMessage} onAsk={props.onAsk} />}
             <p className={message ? 'status said' : 'status'} role="status">{message || hint}</p>
             {paged && <span className="count" aria-hidden="true">{pages}</span>}
             <div className="slots">

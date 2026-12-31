@@ -87,6 +87,11 @@ Balcão e leilões → desmonte → prateleira → montagem livre → ligar e de
 | 30/12/2026 | Cada cliente é o melhor comprador em 5% a 35% das criações |
 | 30/12/2026 | **Metas antes de tudo:** encomendas de vários dias e o primeiro trecho da nave dos sonhos passam para a etapa 7B, logo depois do Balcão. Sem elas, o ciclo de comprar, desmontar, montar e vender perde a graça |
 | 30/12/2026 | Pesquisa que faltava (mundo real e objetos novos): Victor roda no Gemini, com [dois prompts](../ideias/prompt-dossie-5.md) |
+| 31/12/2026 | O **Escritório** é o quarto botão da barra, no lugar da bancada e com a prateleira à vista |
+| 31/12/2026 | Encomendas com **tema escrito e módulos sorteados** de uma tabela provada no motor |
+| 31/12/2026 | O primeiro trecho da nave são **3 reparos**, cada um com uma encomenda e 1500 créditos. Pronta, traz um comprador a mais por dia |
+| 31/12/2026 | A encomenda paga **1.2×** o que os melhores compradores pagariam. O cuidadoso termina a nave em 15 a 20 dias, sem ter no dia 20 mais dinheiro do que tinha antes de ela existir |
+| 31/12/2026 | A **ordem dos fios** fica sempre à vista com a Pinça na mão. Cortar errado continua danificando |
 
 ## Primeiro protótipo (só a bancada)
 

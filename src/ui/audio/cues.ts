@@ -15,6 +15,10 @@ export function diffCues(a: GameState | null, b: GameState): Shot[] {
   if (b.day !== a.day) return brought ? ['shutter', 'bring'] : ['shutter'];
   if (brought) return ['bring'];
   if (b.client && !a.client) return ['bell', b.client.client];
+  // O Escritório: a nave ganhou um pedaço, a encomenda fechou, ou só um módulo saiu.
+  if (b.repairs > a.repairs) return ['repair'];
+  if (b.filled > a.filled) return ['coins', 'finished'];
+  if (a.order && b.order && b.today !== a.today && a.order !== b.order) return ['coins', 'smile'];
   if (b.today !== a.today) return []; // fechou negócio: quem soa é `replyCues`
   if (a.client && b.client && offer(a) !== offer(b)) return ['treasure'];
   const added = b.stock.filter((o) => !a.stock.some((q) => q.peca.id === o.peca.id)), before = a.salvage, now = b.salvage;

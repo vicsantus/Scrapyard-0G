@@ -190,6 +190,18 @@ secret: boolean;                   // se tem tesouro. Sem segredo, não há pist
 laudo?: Laudo;                     // o vetor inteiro, as reações, a contagem de peças: a entrada do preço
 ```
 
+Na versão 5 entram as encomendas e a nave ([megaprojetos.md](../metas/megaprojetos.md)).
+
+```ts
+// Em GameState
+offers: Order[];                   // 0 ou 2, para escolher
+order: Order | null;               // a aberta, com ao menos um módulo por entregar
+filled: number; repairs: number;   // encomendas completas até hoje; reparos da nave, de 0 a 3
+// Order: { theme: ThemeId; modules: OrderModule[]; bonus: number }
+// OrderModule: { rules: Rule[]; pay: number; done: boolean }, com 2 regras
+// Rule: { attr: AtributoId; op: '>=' | '<='; value: number }
+```
+
 - `opened` continua contando objetos, comprados ou não, e dá o `seed` do próximo.
 - O `laudo` existe porque a peça guardada só tem os 3 atributos mais fortes: sem ele, ela valeria perto de metade. Os defeitos ficam de fora, porque a peça pode ganhar outros depois. Nada disso muda o que ela vale como ingrediente.
 - No `lineageLedger`, `parents` tem de 0 a 48 entradas: vazio é criação de antes do livro.

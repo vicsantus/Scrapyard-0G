@@ -18,6 +18,7 @@ const ART = {
   cross: '....ssss....|..ssssssss..|.ssssddssss.|.ssssddssss.|sssssddsssss|ssdddddddsss|ssdddddddsss|sssssddsssss|.ssssddssss.|.ssssddssss.|..ssssssss..|....ssss....',
   tri: '....wwww....|...wwwwww...|...wwbbww...|...wwbbww...|....wwww....|..wwwwwwww..|.wwwwwwwwww.|wwbbwwwwbbww|wwbbwwwwbbww|.wwww..wwww.|..ww....ww..|............',
   inspect: '...ssss.....|..s....s....|.s..yy..s...|.s.yyyy.s...|.s.yyyy.s...|.s..yy..s...|..s....s....|...ssssn....|.......nn...|........nn..|.........nn.|..........n.',
+  power: '......yyyy..|.....yyyy...|....yyyy....|...yyyy.....|..yyyyyyy...|..yyyyyyy...|.....yyy....|....yyy.....|...yyy......|...yy.......|..yy........|..y.........',
 } as const;
 export type IconName = keyof typeof ART;
 
