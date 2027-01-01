@@ -33,6 +33,8 @@ As 8 micro-interações, as ferramentas e as regras de entrada. Os números do d
 
 ### Barra de 4 espaços
 
+**Previsto para a 7C:** Desmontador e Bancada viram estações separadas, aonde se chega andando. O botão de modo e a tecla `M` saem, e cada estação abre com as suas ferramentas.
+
 Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e 9.
 
 | Tecla | Modo Desmontar | Modo Montar |
@@ -47,7 +49,7 @@ Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e
 - `T` troca a ponteira da Chave. `Espaço` puxa a alavanca, só em Montar e sem o foco num botão.
 - **Tocar numa peça a marca** e abre a etiqueta; tocar de novo desmarca. Segurar só marca. No mouse, a etiqueta de pairar só volta depois de sair da peça.
 - **Sem ferramenta, a mão** pega, move, gira, encaixa, solta e acalma peça viva. `Esc` ou tocar na ferramenta ativa volta à mão.
-- `Esc`, nesta ordem: devolve a peça, encerra a solda ou o arame, fecha o laudo, volta à mão, fecha a etiqueta, abre o menu.
+- `Esc`, nesta ordem: devolve a peça, encerra a solda ou o arame, fecha o laudo, volta à mão, fecha a etiqueta, abre o menu. Na 7C, o último degrau passa a sair para o pátio, e é lá que `Esc` abre o menu.
 - Na junta, maçarico e chave bem usados dão `SOLDA_LIMPA`; mal usados, `SOLDA_TORTA` e `PARAFUSO_ESPANADO`. A chave só une sockets encostados, com qualquer ponteira, no gesto do parafuso.
 
 ## Juntas

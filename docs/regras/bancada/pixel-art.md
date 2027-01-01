@@ -30,6 +30,17 @@ Especificação visual das peças. O dossiê 2 escreve para Godot/Unity; aqui es
 - **Fogo** sai de onde o desenho está em brasa (`#ff6a3a`). Peça quente (40 ou mais) e seca sem brasa solta do meio do desenho: pela borda, a chama nasceria na casa de cima.
 - Com "reduzir movimento" ligado no aparelho, o tremor vira ícone e a fumaça fica parada.
 
+## O mundo (previsto para a 7C)
+
+O pátio e a oficina são a única parte **inclinada**, tipo Stardew; bancada, peças e chassis continuam retos, de cima. Lugar e mapa: [ferro-velho.md](../mundo/ferro-velho.md). Referência de cor, luz e ângulo: [patio.png](../../../arte/referencias/patio.png).
+
+- **Blocos de 32×32**, no mesmo tamanho de pixel da bancada. Paredes, móveis e destroços mostram a frente e o topo.
+- **Personagem de 32×48**, com os pés no bloco de baixo. Três vistas: frente, costas e lado, esta espelhada para o outro. Quem está mais embaixo na tela é desenhado por cima.
+- **Clientes:** um corpo-base animado, com cabeça, cor e um acessório por cliente. Têm de ser reconhecidos pela silhueta, e combinar com o retrato.
+- **Luz:** fria, de cima e da esquerda; a fornalha põe brasa no chão em volta, em faixas duras. O fundo é espaço escuro, com uma nebulosa violeta.
+- **Nada gira:** as vistas são desenhadas. O giro de 90° é só da bancada.
+- **Nave dos sonhos no pátio:** 288×96, em 4 estados. A de lado, de 224×64, fica no painel do Escritório.
+
 ## As 6 camadas de cada peça
 
 1. **Sprite base indexado:** arte limpa.

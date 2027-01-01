@@ -11,7 +11,7 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 1 | Plataforma | D2: Godot 4 ou Unity · GDD, D4: Canvas 2D em PWA | Canvas 2D | Decisão de rodar no navegador; os princípios visuais do D2 ficam |
 | 2 | Escala dos atributos | GDD, D1, D2: 3 bipolares (-100 a +100) e 9 de 0 a 100 · D3: todos 0 a 100 · D4: 0 a 1023 | D1 no jogo; D4 só ao empacotar | Motor é do D1 |
 | 3 | Faixas | D1: 15/40/75 com histerese · D2: 1/34/67 | D1, inclusive nos sinais visuais | O que se vê tem de bater com o que o motor faz |
-| 4 | Compradores | D1: 5 perfis com números · D2: 8 clientes · D3: "12 arquétipos" sem lista | D1 para preço, D2 para o elenco: 8, e encerra | Decisão de Victor em 30/12/2026. Ligação em [clientes-compradores.md](conteudo/clientes-compradores.md). Atenção: a colecionadora do D2 recusa defeito, e o colecionador do D1 paga mais por ele; o pirata do D2 quer silêncio, e o do D1 valoriza Barulho |
+| 4 | Compradores | D1: 5 perfis com números · D2: 8 clientes · D3: "12 arquétipos" sem lista | D1 para preço, D2 para os 8 primeiros; no fim, 20 | Decisão de Victor em 01/01/2027, que troca a de 30/12 (8, e encerra). Ligação em [clientes-compradores.md](conteudo/clientes-compradores.md). Atenção: a colecionadora do D2 recusa defeito, e o colecionador do D1 paga mais por ele; o pirata do D2 quer silêncio, e o do D1 valoriza Barulho |
 | 5 | Reações | D1: R01–R25 · D3: 66 pares + 18 raras, com nomes próprios (Choque Termo-Criogênico em Temp ≥ 55 e Umidade ≥ 55) | D1 é o catálogo, mais a R26 criada por Victor; os 66 pares são o tamanho do Manual | D3 não define as receitas |
 | 6 | Supercondutor | GDD: Frio + Energia · D1 (R03): Frio + Magnetismo | D1 | Motor é do D1 |
 | 7 | Curto e mutação | GDD: reações comuns · D1: falhas que fundem (R17, R19) | D1 | Idem |
@@ -23,7 +23,7 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 13 | Peça forjada | D3: re-simula e marca "Contrabando Corrompido" · D4: só CRC32 | D4 | Decisão de Victor; re-simular exigiria a árvore e quebraria cartões a cada mudança de reação |
 | 14 | Semente | D3: `xmur3`, chave `SUCATA-v1\|DAILY\|...`, `% N` · D4: `cyrb128`, `v1\|daily\|...`, sorteio sem viés | D4 | Os vetores de teste do D3 não valem mais; há novos em [prng-relogio.md](tecnico/prng-relogio.md) |
 | 15 | Conta com vírgula | D1 e D3 usam `tanh`, potência e `exp` · D3 e D4 proíbem no motor | Proibição do D4 | Só `+ - × ÷`, com `tanhDet`, `sqrtDet` e `powInt` ([prng-relogio.md](tecnico/prng-relogio.md)) |
-| 16 | Orientação | D2: só paisagem, 480×270 · D4: adapta a retrato e paisagem | Os dois | Decisão de Victor |
+| 16 | Orientação | D2: só paisagem, 480×270 · D4: adapta a retrato e paisagem | Só paisagem, a partir da 7C; até lá, os dois | Decisão de Victor de 01/01/2027, que troca a de 27/12: com o mundo em blocos de 32 px, a oficina não cabe em pé |
 | 17 | Peça acima do dedo | D2: +20, +24 a 32 ou +28 px lógicos · D4: 48 a 64 CSS px | D4 | Toque é do D4 |
 | 18 | Ferramentas de inspeção | GDD, D2: 5 · D3: cita osciloscópio | As 5 | O osciloscópio é um modo do Estetoscópio ([oficio.md](bancada/oficio.md)) |
 | 19 | Mala | GDD: 5 peças · D3: 3 a 6 por setor | D3 | Progressão é do D3 |
@@ -32,7 +32,7 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 22 | Retorno do cliente | Conversa: 3 dias · D3: 12 a 48 h reais | D3 | Metas são do D3 |
 | 23 | Tamanho do protótipo | Conversa: 3 objetos · GDD: 3 a 6 · D2: 6 | 6 | Decisão de Victor |
 | 24 | Nome | GDD: Ferro-Velho Espacial · D3: Ferro-Velho Orbital · D4: Sucata Orbital | Scrapyard 0G | Decisão de Victor |
-| 25 | Base da escala de tela | D2: 480×270 · D4: 240×320 para tudo | 480×270 em paisagem e computador, 240×320 em retrato | Cada base onde foi pensada; a do D4 em paisagem deixa alvos de 5.3 mm no iPhone e 3× no 1080p |
+| 25 | Base da escala de tela | D2: 480×270 · D4: 240×320 para tudo | 480×270 em paisagem e computador, 240×320 em retrato (a de retrato sai na 7C) | Cada base onde foi pensada; a do D4 em paisagem deixa alvos de 5.3 mm no iPhone e 3× no 1080p |
 | 26 | Distância do campo | D1: `1 / (1 + λ * d²)` com `d` puro | `max(0, d - 1)`: encostada sente 100% | Com `d` puro a R21 nunca dispara com as 24 peças |
 | 27 | Passo do solver | D1: α validado com 0.50, faixa de 0.35 a 0.55 | 0.38 | É o valor que dá os ticks 8 e 7 com a condução escolhida |
 | 28 | Tamanho da bancada | D2: ~60% da tela · plano 1: um tamanho por orientação | 8×6 blocos em todo aparelho | Decisão de Victor; girar o celular não pode tirar peça da tela |
@@ -43,11 +43,20 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 33 | Teto do canvas | D4: 4096×4096 | Sem teto | O limite é do iOS, e borraria monitor de 5120 px |
 | 34 | Prefixo `Neo-` | D1: qualquer peça fundida, mas 4 dos 15 exemplos não levam | 2 ou mais fundidas | Decisão de Victor; os 15 nomes saem iguais |
 | 35 | Desempate das reações | Etapa 1: menor id da peça | Ordem das peças: molde, linhagem, posição | Na bancada o id é sorteado, e a mesma montagem mudava de resultado |
-| 36 | Prateleira no celular | Etapa 1: faixa mais gaveta · conta da etapa 4: cabem 2 linhas ou mais em qualquer tela | Sempre à vista, 6 colunas | Decisão de Victor |
+| 36 | Prateleira no celular | Etapa 1: faixa mais gaveta · conta da etapa 4: cabem 2 linhas ou mais em qualquer tela | Sempre à vista, 6 colunas. A partir da 7D, quem fica à vista é a mochila | Decisão de Victor |
 | 37 | Validador do save | Proposta: conferir sobreposição e alcance | Só a forma e as referências | A geometria do motor não se copia em `persistence/`; a alavanca recusa |
 | 38 | Ângulo do desenho | Figura do D2: inclinado, em 3/4 · regra de giro: 90° e encaixe nos 4 lados | Reto, de cima | Decisão de Victor: inclinada, a peça girada fica de cabeça para baixo |
 | 39 | Precisão no toque | D4: lupa flutuante de 96 a 112 px · Victor, jogando: a linha do corte é pequena demais | Ampliar a linha na tela inteira, só no corte | Decisão de Victor; a lupa mostra maior, mas o dedo continuaria com a mesma folga |
 | 40 | Som procedural | D4: osciladores ao vivo e um buffer de ruído | Trechos calculados uma vez num Worker e tocados em laço | Uma fonte por som custa menos no Android, e dá para testar em Node |
+| 41 | O que é o jogo | GDD e plano até a 7B: uma bancada, e o pátio só na 15 · Victor: ferro-velho visto de cima, com personagem | Pátio na 7C; a bancada é uma estação dele | Era a ideia original. O prompt de 01/01/2027 dizia também "ninguém anda" e "passos: não há": caem |
+| 42 | Ângulo do mundo | Prompt: "vista reta de cima" · imagem de referência: inclinada | Mundo inclinado, estações retas | Decisão de Victor: de cima, cliente e astronauta virariam capacete e ombros. A 38 continua valendo para a bancada |
+| 43 | Tamanho do bloco no mundo | Claude: 32×32 com oficina de 13×8 · Gemini: 16×16 | 32×32, com oficina de 14×7 | Só com o celular deitado ela cabe em todo aparelho; com 16×16 o astronauta teria 16×24 px CSS no Android de 720p |
+| 44 | Número de atributos | Motor: 12 · prompt: 13, com Nível tecnológico | 13 para o jogador; no motor, 12 mais um número à parte | Ele não reage nem se propaga, então não entra no vetor |
+| 45 | Objetos e peças | Plano: 30 e umas 72 · prompt: os mesmos números e, adiante, "mais de 30" e "mais de 100" | 34 e umas 104 | Decisão de Victor |
+| 46 | Quando vira bomba | Prompt: "Energia muito alta" · motor: é assim que o bom Gerador funciona | Energia ≥ 75 com instabilidade ≥ 40, em qualquer função | Medido: só com Energia ≥ 75, de 80% a 89% dos Geradores virariam bomba. Com as duas, de 5% a 9% |
+| 47 | Tesouro em objeto achado | Gemini: nunca · prompt: "qualquer lixo pode esconder um tesouro" | Pode ter, mais raro que no Balcão | O prompt é de Victor |
+| 48 | Chegada do cliente | Gemini: pode vir sozinho · decisão de 30/12: o sino chama | O sino chama, e fica no mundo | No painel não se veria o cliente andar |
+| 49 | "Inimigo principal" | Modelo do prompt: uma criatura · jogo: não há combate | O desafio é a instabilidade | O próprio Victor anotou que não é bem um inimigo |
 
 ## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
 
@@ -189,6 +198,29 @@ O critério de juntar 4500 créditos entre os dias 15 e 20 saiu: agora ele gasta
 
 **Para vigiar:** 1 em cada 10 partidas do cuidadoso só termina a nave no dia 29 ou depois. Os nomes e as falas dos temas são proposta.
 
+## Fechado em 01/01/2027: o ferro-velho visto de cima
+
+O prompt de Victor foi comparado com os planos, e o Gemini revisou duas vezes. Só documentos mudaram. As decisões estão em [visao.md](visao.md), e as etapas, em [PLANO-FINAL.md](../PLANO-FINAL.md).
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| Fora da lista | Mapa, estações, controles, sino no mundo, área de sucata e mochila | [ferro-velho.md](mundo/ferro-velho.md) |
+| Fora da lista | Três árvores de habilidades e a regra de que nenhuma faz o gesto sozinha | [habilidades.md](metas/habilidades.md) |
+| Fora da lista | Plano da 7C | [plano-c.md](../etapas/etapa7/plano-c.md) |
+
+**Medido para decidir:** 6143 montagens estáveis ao acaso, de 2, 3 e 4 peças encostadas.
+
+| Regra para virar bomba | Das criações | Dos Geradores |
+|---|---|---|
+| Energia ≥ 75 | 12.8% a 15.2% | 80% a 89% |
+| Energia ≥ 90 | 3.1% a 6.1% | 46% a 56% |
+| Energia ≥ 75 e Temperatura ≥ 60 | 5.5% a 7.6% | 37% a 41% |
+| **Energia ≥ 75 e instabilidade ≥ 40** | **0.4% a 1.0%** | **5% a 9%** |
+
+Das 44 que a regra escolhida deu, 31 seriam Gerador, e 13, outra função.
+
+**Para vigiar:** andar sem atalho e carregar peça entre estações, juntos, são o maior risco. Por isso há parada no fim da 7C e da 7D.
+
 ## Lacunas (não existem em nenhuma fonte)
 
 Cada uma fecha na etapa indicada do [plano final](../PLANO-FINAL.md).
@@ -215,4 +247,14 @@ Cada uma fecha na etapa indicada do [plano final](../PLANO-FINAL.md).
 
 ## Propostas (aguardam aprovação de Victor; não são regra)
 
-Nenhuma pendente.
+De 01/01/2027. A direção está aprovada; os números saem de simulação no plano de cada etapa.
+
+| # | Etapa | Proposta | Onde |
+|---|---|---|---|
+| P10 | 7C | O desenho do mapa, de 42×22 blocos | [ferro-velho.md](mundo/ferro-velho.md) |
+| P11 | 7D | Nível tecnológico: 50 não muda o preço, e os extremos vão de 0.7× a 1.4×; a Lupa mede; criação e fundida levam a média das peças, pesada pelo valor | [avaliacao.md](motor/avaliacao.md) |
+| P12 | 7D | Esgotada: atributos fortes pela metade, nunca abaixo de 15, e valor baixo | [ferro-velho.md](mundo/ferro-velho.md) |
+| P13 | 7D | Mochila: 1 peça por espaço, a da bancada guarda o dela, e o que fazer quando enche | [ferro-velho.md](mundo/ferro-velho.md) |
+| P14 | 7D | O lote grátis do governo fica só como a Pistola do começo | [ferro-velho.md](mundo/ferro-velho.md) |
+| P15 | 9 em diante | 12 clientes novos, e cada um o melhor comprador em 1% a 20% das criações quando forem 20 | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+| P16 | 10B | Os 60 nós das árvores, como se ganha ponto, e habilidades que ficam para sempre ao mudar de setor | [habilidades.md](metas/habilidades.md) |

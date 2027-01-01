@@ -32,7 +32,10 @@ Paga a taxa de migração e recomeça em lugar mais hostil e lucrativo.
 
 - **Zera:** créditos excedentes, estoque de sucata bruta, galpão e ferramentas básicas.
 - **Fica para sempre:** Manual, Pedra de Roseta, relíquias catalogadas, registros de linhagem.
+- **PROPOSTA:** as [habilidades](habilidades.md) também ficam.
 - **Vai na Mala Limitada:** N peças ou criações do setor de saída, com linhagem completa.
+
+Cada setor tem um pátio próprio, com chão, fundo e destroços dele, e a mesma oficina. A mudança sai pela Doca, e a nave vai junto ([ferro-velho.md](../mundo/ferro-velho.md)).
 
 | Setor | Nome | Mala | Custo da sucata | Lucro | Taxa (Cr) | Prof. máx. | Sucata | Regra e perigo | Incentivo |
 |---|---|---|---|---|---|---|---|---|---|

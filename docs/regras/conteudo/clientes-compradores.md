@@ -1,6 +1,6 @@
 # Clientes do balcão e compradores do motor
 
-São duas listas diferentes nas fontes. Os **8 clientes** têm personalidade e trazem sucata; os **5 perfis** têm os números da fórmula de preço. Nenhuma fonte liga uma à outra: a ligação abaixo foi aprovada por Victor em 30/12/2026. São 8 clientes, e encerra: a meta de 12 do dossiê 3 caiu.
+São duas listas diferentes nas fontes. Os **8 clientes** têm personalidade e trazem sucata; os **5 perfis** têm os números da fórmula de preço. Nenhuma fonte liga uma à outra: a ligação abaixo foi aprovada por Victor em 30/12/2026. Hoje são 8 clientes. Victor decidiu em 01/01/2027 chegar a **20**, com 3 novos em cada lote de objetos; os propostos estão no [fim](#os-12-clientes-que-faltam-proposta).
 
 ## Os 8 clientes do balcão
 
@@ -21,6 +21,7 @@ Fechado na etapa 7. No código: `src/engine/content/clients.ts` (números), `sim
 
 - **Dia:** três visitas, na ordem compra, vende, compra, sem repetir cliente. Com a [nave consertada](../metas/megaprojetos.md), vem mais um comprador no fim. O sino chama cada uma. No Dia 1 vem só o Contrabandista, comprando.
 - **Uma coisa por visita:** fechou, vai embora.
+- **Previsto para a 7C:** o sino fica no mundo, em cima do balcão, e o cliente vem andando da Doca ([ferro-velho.md](../mundo/ferro-velho.md)).
 - **O que trazem:** só objeto já liberado. Metade vem com segredo. O pedido é 1.1 × a soma dos valores-base, ±10%, e ninguém paga mais do que ele.
 - **Barganha:** o jogador propõe o valor, e o cliente responde com uma de 4 expressões, uma fala e a voz dele. Cada um tem 10 falas, porque reage diferente ao comprar e ao vender. Até 3 ofertas. A cada recusa ele cede um pouco. Referência: [figura do Recettear](../../pesquisa/2-bancada/1.1-benchmarks.md).
 - **Paciência:** cada ferramenta (uma vez por objeto) e cada oferta gastam um ponto; oferta absurda, dois. O último ponto é das ofertas: a ferramenta é recusada. O relógio não conta. Há opção de desligar, e aí só valem as 3 ofertas.
@@ -104,6 +105,29 @@ Gravidade negativa favorece empuxo; positiva, atração. Com Radiação ≥ 75, 
 † Deduzido dos 10 exemplos numéricos do dossiê 1, supondo valores em passos de 0.05. Não está escrito na fonte, mas reproduz os preços publicados.
 
 Efeito de um defeito: uma solda torta (`q_acab` 0.94) dá ao Pirata `m_acab` 1.027 e ao Engenheiro 0.922.
+
+## Os 12 clientes que faltam (PROPOSTA)
+
+Entram 3 por lote, nas etapas 9, 11, 13 e 16. Nomes, gostos e perfis são sugestão; os números saem de simulação na etapa de cada um.
+
+| Lote | Cliente | Perfil de preço mais perto | Procura | No balcão |
+|---|---|---|---|---|
+| A | Mineradora de Gelo | Engenheiro | calor forte, qualquer tecnologia | tolera todo defeito, e nunca entende a piada |
+| A | Cozinheiro de Cargueiro | Fazendeiro | frio ou calor estáveis, sem Radiação | julga pelo cheiro, e às vezes gosta do que fede |
+| A | Colona Recém-Chegada | Fazendeiro | refrigeração e luz baratas | tem pouco dinheiro, e volta para contar se funcionou |
+| B | Mecânica de Corrida | Pirata | Energia, Vibração e empuxo | quer para ontem, e paga por risco |
+| B | Médica de Estação | Bio-Contrabandista | Vivo limpo, tecnologia alta | recusa gambiarra e Radiação |
+| B | Mascate de Brinquedos | Colecionador | Brilho e Barulho leves | compra barato e em quantidade; recusa Bomba |
+| C | Piloto de Resgate | Engenheiro | luz e alarme que não falham | só solda limpa, e paga acima por isso |
+| C | Androide Aposentado | Engenheiro | tecnologia alta, pouco Magnetismo | diz o preço exato que aceita, uma vez só |
+| C | Monja da Ordem Muda | Colecionador | Gravidade, sem Barulho nem Brilho | não fala: só a cara responde |
+| D | Artista de Solda | Colecionador | peça fundida, cicatriz e solda torta | paga pelo erro bonito |
+| D | Arqueólogo de Naves | Colecionador | relíquia, fragmento e linhagem longa | conta a história do que leva |
+| D | Leiloeira de Contêiner | Engenheiro | lote fechado, sem abrir | traz os leilões, e blefa |
+
+**Equilíbrio:** com 8 clientes vale a regra de hoje, cada um o melhor comprador em 5% a 35% das criações. Com 20 ela não cabe, porque a média já é 5%: a proposta é de 1% a 20%.
+
+**Bomba** (7D): o Contrabandista paga bem, e o Inspetor recusa. Os outros saem no plano da 7D.
 
 ---
 Origem: [8 clientes](../../pesquisa/2-bancada/4.3-clientes.md) · [matriz de compradores](../../pesquisa/1-motor/3-avaliacao-e-nomes.md)

@@ -36,9 +36,12 @@ Exemplos do GDD para inspirar: rádio mudo com a última gravação de uma nave 
 - O estoque é um painel magnético livre: o jogador agrupa como quiser, sem pastas. São vagas em 6 colunas; soltar em vaga ocupada troca as duas. A vaga continua da peça enquanto ela está na bancada.
 - **Pino de trava** evita vender ou usar por engano. Fica no botão da etiqueta: peça travada não sai da prateleira.
 - A prateleira começa vazia. As peças vêm do [desmonte](desmonte.md).
+- **Previsto para a 7D:** a prateleira vira uma estação da oficina, e quem fica à vista na Bancada, no Balcão e no Escritório é a **mochila**, de 36 espaços. O pino de trava vale nas duas. As peças também passam a vir da área de sucata ([ferro-velho.md](../mundo/ferro-velho.md)).
 - Ao vender uma criação, clientes comentam se reconhecem a origem de uma peça.
 
 ## Pátio vivo (regras do GDD, ainda sem números)
+
+É da etapa 15, e só vale para o que fica **do lado de fora**. Na prateleira e na mochila nada reage com nada.
 
 Bateria perto de ímã descarrega; tanque no sol incha; peça viva perto de radiação sofre mutação (esta tem curva em [prestigio-tempo.md](../metas/prestigio-tempo.md)).
 

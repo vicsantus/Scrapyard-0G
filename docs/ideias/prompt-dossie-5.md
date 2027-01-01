@@ -5,7 +5,9 @@ Pesquisa do plano final, dividida em dois pedidos. Victor roda no Gemini Deep Re
 | Prompt | Precisa chegar | Para quê |
 |---|---|---|
 | **5A, mundo real** | antes da etapa 8 | papelada, perigos, ligas, leilão, mercado, funcionários, caixas-pretas |
-| **5B, objetos novos** | antes da etapa 9 | os 24 objetos e as peças deles. Rode depois do 5A: a tabela de perigos dele vai colada no fim do 5B |
+| **5B, objetos novos** | antes da etapa 9 | os 28 objetos e as peças deles. Rode depois do 5A: a tabela de perigos dele vai colada no fim do 5B |
+
+Atualizado em 01/01/2027: pátio por onde se anda, 20 clientes, 28 objetos e Nível tecnológico.
 
 Exporte como **Google Docs ou .docx**. No PDF da outra vez, 16 linhas saíram cortadas na margem.
 
@@ -15,13 +17,14 @@ Exporte como **Google Docs ou .docx**. No PDF da outra vez, 16 linhas saíram co
 Atue como pesquisador de engenharia aeroespacial, desmanche industrial, direito espacial e marítimo, e game design. Produza o "Dossiê 5A: Mundo real do ferro-velho espacial" para um jogo que já existe e está em desenvolvimento.
 
 CONTEXTO DO JOGO (não mude nada disto)
-- Simulador 2D em pixel art de ferro-velho espacial, para navegador e celular, sem servidor. O jogador compra sucata, desmonta à mão, guarda as peças, monta engenhocas, liga para ver o que viraram e vende a clientes no balcão.
+- Simulador 2D em pixel art de ferro-velho espacial, visto de cima, para navegador e celular, sem servidor. O jogador é um astronauta que anda por um pátio de sucata e pela oficina: cata peças estragadas no chão, compra sucata de clientes, desmonta à mão, guarda as peças, monta engenhocas, liga para ver o que viraram e vende a clientes no balcão.
 - Tom: "used future", sujo, industrial e esquisito. Há tecnologia alienígena e peças vivas, mas os perigos e os materiais partem de algo real.
 - Cada peça tem 2 ou 3 atributos fortes. De -100 a +100: Temperatura, Energia, Gravidade. De 0 a 100: Radiação, Umidade, Fumaça, Barulho, Brilho, Magnetismo, Vibração, Fedor, Vivo.
 - 5 ferramentas de inspeção: Termômetro, Contador Geiger (com sonda eletromagnética), Estetoscópio, Lupa, Balança.
 - Gestos que já existem: desparafusar, cortar costura, soltar fios e pinos na ordem certa, girar válvula, erguer núcleo quente, acalmar peça viva, polir, soldar.
 - 9 marcas permanentes que um erro deixa: solda torta, ponta chamuscada, risco de lixa, parafuso espanado, risco de corte, mancha de têmpera, válvula empenada, gambiarra, cicatriz necrosada.
-- 8 clientes: caminhoneiro, colecionadora, contrabandista, bio-cultivadora, inspetor, novato, cientista, revendedor.
+- 8 clientes prontos: caminhoneiro, colecionadora, contrabandista, bio-cultivadora, inspetor, novato, cientista, revendedor. Serão 20.
+- Uma criação com energia alta e instável vira "Bomba": não explode na oficina, mas muda quem compra e o que acontece depois.
 - Regras fixas: errar deixa marca e nunca destrói nada; o tempo real nunca pune; não há falência, só dívida; todo segredo tem 2 pistas visíveis e 1 confirmação por ferramenta.
 
 COMO RESPONDER
@@ -55,7 +58,7 @@ BLOCO 4. Buscar o destroço
 BLOCO 5. Lei, papelada e negócio
 5.1 "No cure, no pay" do direito marítimo contra o Tratado do Espaço de 1967: quem é dono da sucata e que brechas isso abre.
 5.2 Documentos reais de um ferro-velho e de um desmanche: como cada um é, como é falsificado e como o fiscal percebe.
-5.3 Programas públicos reais que doam ou subsidiam sucata para reciclagem. No jogo, o governo dá um lote grátis a quem está sem dinheiro; preciso de nomes, regras e burocracia plausíveis.
+5.3 Programas públicos reais que doam ou subsidiam sucata para reciclagem. No jogo, o governo dá a primeira sucata de graça a quem abre uma oficina; preciso de nomes, regras e burocracia plausíveis.
 5.4 O que mexe no preço da sucata: guerra, embargo, fim de fabricação, acidente. Um caso histórico para cada, com a variação aproximada.
 5.5 Leilão de lote fechado (contêiner, depósito, alfândega): regras, o que se pode ver antes, comportamento dos rivais, erro comum de quem começa.
 
@@ -78,16 +81,17 @@ G. 10 caixas-pretas: o que há na gravação, em 2 frases | quem quer | o dilema
 H. Glossário com 30 termos, em português e em inglês.
 ```
 
-## Prompt 5B: os 24 objetos (antes da etapa 9, depois do 5A)
+## Prompt 5B: os 28 objetos (antes da etapa 9, depois do 5A)
 
 ```text
-Atue como designer de conteúdo de jogos com conhecimento de engenharia aeroespacial e industrial. Produza o "Dossiê 5B: 24 objetos novos para desmontar" para um jogo que já existe e está em desenvolvimento. Vou colar no fim a tabela de perigos do Dossiê 5A: use os perigos dela.
+Atue como designer de conteúdo de jogos com conhecimento de engenharia aeroespacial e industrial. Produza o "Dossiê 5B: 28 objetos novos para desmontar" para um jogo que já existe e está em desenvolvimento. Vou colar no fim a tabela de perigos do Dossiê 5A: use os perigos dela.
 
 CONTEXTO DO JOGO (não mude nada disto)
-- Simulador 2D em pixel art de ferro-velho espacial. O jogador compra um objeto, desmonta à mão, guarda as peças e monta engenhocas com elas. Vista reta, de cima.
+- Simulador 2D em pixel art de ferro-velho espacial. O jogador compra um objeto, ou o acha no pátio, desmonta à mão, guarda as peças e monta engenhocas com elas. Na bancada, a vista é reta, de cima.
 - Tom: "used future", sujo, industrial e esquisito. Há tecnologia alienígena e peças vivas, mas cada objeto parte de um equipamento real.
 - Todo objeto tem 4 peças. Cada peça tem 2 ou 3 atributos fortes, com valor absoluto de 30 a 95.
 - Atributos com sinal, de -100 a +100: Temperatura (frio/quente), Energia (suga/gera), Gravidade (repele/puxa). De 0 a 100, sem sinal: Radiação, Umidade, Fumaça, Barulho, Brilho, Magnetismo, Vibração, Fedor, Vivo.
+- Nível tecnológico, de 0 a 100: o quanto a peça é avançada. É separado dos 2 ou 3 atributos fortes, não reage com nada e pesa no preço. Mede avanço, e não idade: uma relíquia pode ser alta.
 - 5 escolas de quem fabricou: Industrial Humano, Biotecnologia Orgânica, Alta Tecnologia Alienígena, Relíquia Ancestral, Sucata Pirata. Um objeto costuma misturar escolas.
 - 6 origens: orbital, pirata, colônia, corporação, sonda, cargueiro.
 - O que pode prender uma peça: parafuso (sextavado, fenda-cruz ou tri-lobado), costura de solda, fios em ordem, pinos em diagonal, válvula, núcleo quente, peça viva, crosta.
@@ -104,7 +108,7 @@ O QUE JÁ EXISTE (não repita os objetos; pode reutilizar as peças)
 5. Motor Orgânico: Ventrículo de Combustão Viva (130; Vivo 95, Temperatura +65, Vibração 80) · Glândula Bio-Voltaica (120; Energia +85, Brilho 60, Vivo 65) · Brânquia Exaustora Entupida (45; Fumaça 75, Umidade 70, Fedor 90) · Válvula de Alívio Improvisada (30; Barulho 70, Gravidade -60, Temperatura +45)
 6. Cofre Selado: Placa de Obsidiana Densa (130; Gravidade +90, Radiação 65) · Fechadura Harmônica de Bronze (110; Magnetismo 85, Barulho 55, Vibração 40) · Núcleo Isótopo Precursor (220; Radiação 95, Energia +95, Temperatura +80) · Selo Criostático de Contenção (140; Temperatura -70, Gravidade +70, Magnetismo 65)
 
-ENTREGA: 24 objetos, em 4 lotes de 6, nesta ordem
+ENTREGA: 28 objetos, em 4 lotes de 7, nesta ordem
 - Lote A: frio, umidade e lixo comum.
 - Lote B: magnetismo, gravidade e coisas vivas.
 - Lote C: radiação, calor e silêncio.
@@ -113,15 +117,15 @@ Se não couber tudo, entregue o Lote A completo, depois o B, e assim por diante.
 
 Para cada objeto: nome em português e em inglês | equipamento real em que se inspira, com link | escola principal | por que virou sucata | as 4 peças | perigo ao abrir | ordem segura de desmonte, dizendo o que prende cada peça | o que acontece se a ordem for trocada.
 
-Para cada peça nova: nome em português e em inglês | escola | origem | 2 ou 3 atributos, com sinal em Temperatura, Energia e Gravidade | valor de 20 a 220 créditos | forma em blocos, de 1×1 a 2×2 | tomadas: Energia, Fluido ou comum | se é blindada ou isolante | como mostra os atributos na aparência e no som | um segredo próprio, com o tipo, 2 pistas visíveis e a ferramenta que confirma.
+Para cada peça nova: nome em português e em inglês | escola | origem | 2 ou 3 atributos, com sinal em Temperatura, Energia e Gravidade | nível tecnológico de 0 a 100 | valor de 20 a 220 créditos | forma em blocos, de 1×1 a 2×2 | tomadas: Energia, Fluido ou comum | se é blindada ou isolante | como mostra os atributos na aparência e no som | um segredo próprio, com o tipo, 2 pistas visíveis e a ferramenta que confirma.
 
 Regras das peças
-- Em cada lote, cerca de 12 vagas são de peças novas e 12 de peças repetidas. A repetida vem da lista acima, do mesmo lote ou de um lote anterior, nunca de um posterior. Diga de onde veio.
+- Cada lote tem 28 vagas: cerca de 20 são de peças novas e 8 de peças repetidas. A repetida vem da lista acima, do mesmo lote ou de um lote anterior, nunca de um posterior. Diga de onde veio.
 - Nenhum objeto pode ter as 4 peças repetidas.
 - Dê preferência ao que falta hoje: Fumaça, Radiação, Magnetismo, Vivo, Gravidade positiva, Temperatura negativa e Energia positiva.
 - Nenhuma peça nova pode ter os mesmos atributos fortes de outra, com valores parecidos.
 
-No fim, entregue uma tabela única com todas as peças novas e uma contagem de quantas têm cada atributo e cada escola.
+No fim, entregue uma tabela única com todas as peças novas, umas 80, e uma contagem de quantas têm cada atributo, cada escola e cada faixa de nível tecnológico (0 a 33, 34 a 66, 67 a 100). Dê também o nível tecnológico das 24 peças que já existem.
 
 TABELA DE PERIGOS DO DOSSIÊ 5A:
 [cole aqui a entrega A]

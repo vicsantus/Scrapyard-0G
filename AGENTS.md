@@ -1,6 +1,8 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O protótipo são as etapas 1 a 6, em `docs/PLANO.md`: as 5 primeiras estão feitas, e a 6 tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou. O resto do jogo são as etapas 7 a 17, em `docs/PLANO-FINAL.md`; leia lá só a etapa atual. A 7 está pronta, com a parte B (encomendas e a nave) em código: falta Victor jogar e aprovar o desenho da nave. A próxima é a 8.
+Simulador 2D em pixel art de ferro-velho espacial, visto de cima: andar pelo pátio, catar e desmontar sucata, montar engenhocas, ligar e vender. PWA sem servidor, para computador e celular. O protótipo são as etapas 1 a 6, em `docs/PLANO.md`: as 5 primeiras estão feitas, e a 6 tem o código pronto; falta conferir em aparelho real e com alguém que nunca jogou. O resto do jogo são as etapas 7 a 17, em `docs/PLANO-FINAL.md`; leia lá só a etapa atual. A 7 está pronta, com a parte B (encomendas e a nave) em código: falta Victor jogar e aprovar o desenho da nave. **A próxima é a 7C**, em `docs/etapas/etapa7/plano-c.md`; depois a 7D, e só então a 8.
+
+**O código está na 7B, e os planos já falam do que vem.** Hoje são 12 atributos, quatro lados trocados por botão e telas em pé e deitadas. Na 7C entram o pátio, o astronauta, as estações e o celular só deitado; na 7D, a mochila, a área de sucata, o Nível tecnológico e a Bomba. Nas regras, isso está marcado como "previsto para".
 
 ## Código
 
@@ -31,8 +33,9 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 
 | Preciso de | Arquivo | Tokens |
 |---|---|---|
-| Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 1.7k |
-| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 3.9k |
+| Visão, pilares, decisões, escopo do protótipo, fases futuras | `visao.md` | 3.3k |
+| O ferro-velho: mapa, estações, andar, sucata, mochila | `mundo/ferro-velho.md` | 2.2k |
+| Algo não bate, falta um número, ou proposta pendente | `divergencias.md` | 6.1k |
 | Atributos, faixas, socket e campo, solver, instabilidade | `motor/atributos-propagacao.md` | 3.5k |
 | 26 reações, gatilhos, peça fundida, criação virar peça | `motor/reacoes-fusao.md` | 3.3k |
 | Preço, função detectada, conflitos, pseudocódigo | `motor/avaliacao.md` | 2.9k |
@@ -42,16 +45,17 @@ Simulador 2D em pixel art de ferro-velho espacial: desmontar sucata, montar enge
 | Micro-interações, ferramentas, defeitos, gestos, acessibilidade | `bancada/oficio.md` | 3.9k |
 | Desmonte: números dos gestos, guia e lições, fixadores dos 6 objetos, tesouros do protótipo | `bancada/desmonte.md` | 2.8k |
 | Tesouros, dilemas éticos, prateleira | `bancada/tesouros-estoque.md` | 2.2k |
-| Grade, rotação, camadas, cicatrizes, paleta | `bancada/pixel-art.md` | 1.1k |
+| Grade, rotação, camadas, cicatrizes, paleta; ângulo do mundo | `bancada/pixel-art.md` | 2.0k |
 | Como cada atributo aparece e soa; o que cada ferramenta mede | `bancada/sinais-atributos.md` | 2.4k |
 | 5 escolas: parafuso, fio, perigo | `conteudo/escolas.md` | 1.7k |
 | 6 objetos e 24 peças: atributos, valor, forma, sockets, origem | `conteudo/catalogo-pecas.md` | 4.8k |
-| 8 clientes e 5 perfis de preço | `conteudo/clientes-compradores.md` | 2.4k |
+| 8 clientes, 12 propostos e 5 perfis de preço | `conteudo/clientes-compradores.md` | 3.2k |
 | Encomendas, nave dos sonhos, megaprojetos | `metas/megaprojetos.md` | 3.4k |
 | Crises de setor | `metas/crises.md` | 2.5k |
 | Relíquias | `metas/reliquias.md` | 1.2k |
 | Manual e Vitrine | `metas/manual-vitrine.md` | 2.0k |
 | Tempo real, 8 setores, mala | `metas/prestigio-tempo.md` | 1.4k |
+| Habilidades: as 3 árvores e os pontos | `metas/habilidades.md` | 1.9k |
 | Eventos diários, peça viajante, card de resultado | `social/eventos-desafios.md` | 1.1k |
 | Módulos, Service Worker, GitHub Pages | `tecnico/arquitetura.md` | 2.4k |
 | Idiomas (i18n), nomes em inglês | `tecnico/idiomas.md` | 1.7k |
@@ -64,11 +68,11 @@ Fora das regras: `docs/ideias/` (conversas, GDD v0.1, 100 nomes, ideias futuras,
 
 ## Sempre vale
 
-- 12 atributos: `temp`, `energia`, `gravidade` de -100 a +100; `radiacao`, `umidade`, `fumaca`, `barulho`, `brilho`, `magnetismo`, `vibracao`, `fedor`, `vivo` de 0 a 100. Peça tem 2 a 3 fortes.
+- 12 atributos no motor (o 13º, Nível tecnológico, chega na 7D fora do vetor): `temp`, `energia`, `gravidade` de -100 a +100; `radiacao`, `umidade`, `fumaca`, `barulho`, `brilho`, `magnetismo`, `vibracao`, `fedor`, `vivo` de 0 a 100. Peça tem 2 a 3 fortes.
 - Faixas: 15 / 40 / 75, com histerese de 3. Instabilidade ≥ 100 funde; nada é destruído.
 - `engine/` é pura e determinística: sem DOM, `Date.now()`, `Math.random()` nem `Math.pow`/`exp`/`tanh`/`sin`.
 - O motor devolve ids, nunca frases. Todo texto passa por i18n (português e inglês).
-- Computador e celular valem igual: tudo funciona com mouse e teclado e com o dedo, em retrato e paisagem.
-- Giro de 90°, pixels inteiros, bloco de 32×32, bancada de 8×6 blocos em todo aparelho.
+- Computador e celular valem igual: tudo funciona com mouse e teclado e com o dedo. No celular, só deitado a partir da 7C; até lá, as telas em pé continuam funcionando.
+- Giro de 90°, pixels inteiros, bloco de 32×32, bancada de 8×6 blocos em todo aparelho. A bancada é vista reta, de cima; o mundo da 7C, inclinado.
 - Tempo real nunca pune. Dia de jogo acaba em "Fechar oficina".
 - Nas regras, decimal usa ponto e milhar não tem separador.

@@ -27,6 +27,7 @@ Big-endian. Exemplo auditado: Peça Veterana com 4 defeitos, 6 ancestrais e nome
 - CRC32 IEEE 802.3: polinômio refletido 0xEDB88320, valor inicial e XOR final 0xFFFFFFFF, sobre todos os bytes anteriores. Pega cópia truncada e erro de leitura; **não** impede falsificação.
 - `defectId`: códigos 1 a 9 da tabela de [oficio.md](../bancada/oficio.md).
 - **Atributo nos 10 bits** (aprovado em 30/12/2026): Temperatura, Energia e Gravidade, `round((v + 100) * 5)`, de 0 a 1000, com 500 = zero; os outros, `round(v * 10)`.
+- **Nível tecnológico** (7D) não está nesta tabela, que tem lugar fixo para 12 atributos. Ganha o seu na etapa 14, antes de o formato ser publicado.
 - Falta na fonte o que são os níveis de `rarity` e `craftingTier`: fecha na etapa 14. Ver [divergencias.md](../divergencias.md).
 
 | Peça | JSON | SCRAPBIN | Base62 | Base58 | Base45 | QR com link (ECC M) | QR Base45 (ECC Q) |

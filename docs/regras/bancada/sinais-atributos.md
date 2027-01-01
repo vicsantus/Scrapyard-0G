@@ -23,6 +23,10 @@ As faixas seguem os limiares do motor (15/40/75, [atributos](../motor/atributos-
 
 As 44 receitas de `src/ui/audio/voices.ts` seguem a coluna de som da tabela: 15 polos (Temperatura, Energia e Gravidade têm dois) em 3 faixas, e só o Brilho baixo é mudo. A faixa muda o ritmo e o timbre, e não só o volume. Tudo é audível acima de 300 Hz, porque o alto-falante do celular quase não toca abaixo disso. Só a peça em foco soa ([mobile.md](../tecnico/mobile.md)).
 
+## Nível tecnológico (previsto para a 7D)
+
+É o 13º atributo, e o único que não reage. PROPOSTA: aparece no acabamento, e não em brilho nem em som. Baixo é chapa rebitada, remendo e emenda à vista; médio é peça de série, com número e pintura; alto é superfície lisa, sem parafuso, com linhas finas. Quem dá o número é a Lupa.
+
 ## O que cada ferramenta mede
 
 | Ferramenta | Valores exatos |

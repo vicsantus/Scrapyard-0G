@@ -99,6 +99,8 @@ Mudanças da etapa 7B, o Escritório:
 | `ui/hud/Office.tsx` | o painel da nave e das encomendas |
 | `tools/encomendas.ts` | mede no motor os módulos possíveis e imprime a tabela |
 
+Previsto para a etapa 7C, o mundo: `engine/content/yard.ts` (mapa e estações), `engine/sim/walk.ts` (colisão e caminho) e a pasta `ui/world/` (tela, câmera e controles). Detalhe em [plano-c.md](../../etapas/etapa7/plano-c.md).
+
 O objeto do cliente é um `Salvage` igual ao da bancada: `withOffer` o põe no lugar, e o desenho, a inspeção e o mostrador do lado Desmontar servem sem cópia.
 
 O Worker é só do som. O motor continua sem um: o cálculo dele leva menos de 1 ms.

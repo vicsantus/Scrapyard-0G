@@ -2,9 +2,11 @@
 
 Nitidez do pixel art, arranjo no computador e no celular, gestos, áudio e armadilhas do celular.
 
+> **Muda na etapa 7C** (decisões de 01/01/2027). O celular passa a ser **só deitado**, no jogo todo, e os quatro lados viram estações de um mundo por onde se anda ([ferro-velho.md](../mundo/ferro-velho.md)). O que este arquivo diz sobre retrato, sobre os quatro botões e sobre `M` descreve o código de hoje, e sai com ela. O que vem está em [O mundo](#o-mundo-previsto-para-a-7c).
+
 ## Orientação e layout
 
-Computador e celular têm a mesma importância (decisão de 27/12/2026). No celular, **retrato e paisagem**, os dois suportados. O iPhone ignora `orientation` no manifest e não tem `screen.orientation.lock()`.
+Computador e celular têm a mesma importância (decisão de 27/12/2026). No celular, **retrato e paisagem**, os dois suportados até a 7C. O iPhone ignora `orientation` no manifest e não tem `screen.orientation.lock()`.
 
 | Área | Desktop | Celular |
 |---|---|---|
@@ -99,6 +101,16 @@ Ocupa o lugar da bancada, com a prateleira à vista, e herda o painel de quem co
 - Um ponto aceso no botão da barra avisa que há oferta esperando ou reparo para pagar.
 - Em pé, o painel cresce e a prateleira fica com 2 linhas inteiras. Deitado, a nave vai para a esquerda e a encomenda para a direita. A linha de "Entregar" e "Desistir" fica sempre à vista, mesmo com o painel rolando.
 - **Nave:** 224×64 pixels de arte, sempre ampliada por um número inteiro de pixels do aparelho: a escala da bancada ou, se faltar espaço, a maior que couber.
+
+## O mundo (previsto para a 7C)
+
+- **A oficina de 14×7 blocos (448×224) cabe inteira** sob a barra em toda tela deitada. A menor sobra é de 232 px lógicos de altura, no Android dentro do navegador, e de 480 de largura, no 1080p. A tabela de 12 telas está em [plano-c.md](../../etapas/etapa7/plano-c.md).
+- No pátio se veem de 15 a 25 blocos de largura por 7 a 10 de altura, e a câmera acompanha.
+- **Em pé**, uma camada por cima diz "Gire o aparelho"; em janela de computador mais alta que larga, "Alargue a janela". A partida não é desmontada.
+- No Android instalado, `orientation: landscape` no manifest já abre deitado. No navegador e no iPhone, só o aviso: o site não pode forçar.
+- **Barra do pátio:** menu, dia, dinheiro, dívida e avisos. Na estação, Sair no lugar dos quatro botões.
+- **Estação Prateleira** (7D): prateleira de um lado, mochila 6×6 do outro, e um toque passa a peça.
+- **Com mais de 8 clientes conhecidos** (9), Lupa e laudo mostram os 5 que pagam mais, e quem recusa. A lista inteira fica no Manual.
 
 ## Escala nítida
 

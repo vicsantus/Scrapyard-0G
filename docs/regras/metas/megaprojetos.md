@@ -40,6 +40,8 @@ Um tema publicado não muda de cliente nem de nome: a partida guarda só o id de
 
 Três reparos, cada um com uma encomenda completa e 1500 créditos: casco, motor e luzes. Pronta, traz **um comprador a mais por dia**, e as encomendas continuam. Os outros 7 trechos são da etapa 16.
 
+**Previsto para a 7C:** a carcaça passa a ficar no pátio, grande, e muda a cada reparo. O conserto continua sendo pago no Escritório, e é lá que fica o desenho de lado.
+
 Medido em 31/12/2026 com `npm run economia`: o jogador cuidadoso termina no dia 19 (de 15 a 29), com 5 dias por encomenda. Só funciona para quem guarda a peça que serve; quem gasta tudo em criação para vender leva de 8 a 15 dias em cada encomenda.
 
 ## Por que o contrato sempre tem solução (Witness-First)

@@ -1,6 +1,6 @@
 # Como a arte é feita
 
-Desenhada por código, uma letra por pixel, com a skill [pixels-for-ai](https://github.com/vicsantus/pixels-for-ai) (pasta `skills/pixel-art`). Decisão de Victor em 29/12/2026, depois de comparar com o PixelLab. Ele aprovou os 6 chassis e as 24 peças no mesmo dia. As peças 01 a 04 vieram do teste grátis do PixelLab e não têm fonte em código: para retocar, abra com `sprite.py import`.
+Desenhada por código, uma letra por pixel, com a skill [pixels-for-ai](https://github.com/vicsantus/pixels-for-ai) (pasta `skills/pixel-art`). Decisão de Victor em 29/12/2026, depois de comparar com o PixelLab. Ele aprovou os 6 chassis e as 24 peças no mesmo dia. Em 01/01/2027 decidiu que toda a arte nova, inclusive o mundo da etapa 7C, também sai da skill; a imagem de referência está em `arte/referencias/patio.png`, e as regras do mundo, em [pixel-art.md](../docs/regras/bancada/pixel-art.md). As peças 01 a 04 vieram do teste grátis do PixelLab e não têm fonte em código: para retocar, abra com `sprite.py import`.
 
 - `arte/fontes/tela.py`: cores, materiais e pedaços prontos (vão, furo, rebite, chapa, mangueira, cano, ferrugem).
 - `arte/fontes/objetoN.py`: o chassi e as 4 peças do objeto N.

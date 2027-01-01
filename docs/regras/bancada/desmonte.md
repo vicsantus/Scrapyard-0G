@@ -8,6 +8,7 @@ Como as 24 peças saem dos 6 objetos. Aprovado na etapa 5. Os números dos gesto
 - As 4 peças ficam no chassi, presas por **fixadores**. Peça com todos soltos sai para a prateleira.
 - Depois das quatro, a bancada mostra a fila dos objetos comprados no Balcão, para escolher. A partida começa com a Pistola do programa de reciclagem do governo. Terminar um objeto libera o próximo: a partir daí os clientes podem trazê-lo.
 - A peça nasce ao sair, já com os defeitos que ganhou.
+- **Previsto:** na 7C, este lado vira a estação Desmontador, sem `M`. Na 7D, a peça solta vai para a mochila; cheia, ela fica no objeto até haver espaço. O objeto achado na área de sucata entra na mesma fila, já com marcas ([ferro-velho.md](../mundo/ferro-velho.md)).
 
 ## Gestos
 
@@ -39,6 +40,7 @@ Aprovado na etapa 6. O passo é calculado da partida e da tela, e não vai no sa
 
 - **Guia:** 18 passos, da Pistola à primeira venda, com Bobina e Cano, que encostados dão sempre 152 créditos no laudo e a reação R12. Trava tudo o que o passo não pede, menos o Menu e Pular. A Empunhadura fica para a pessoa fazer sozinha.
 - **No Balcão** (etapa 7): 16, ir até lá; 17, tocar o sino, mostrar a criação ao Contrabandista e oferecer; 18, fechar a oficina. Ele paga até 219 créditos por ela. Pedir demais mostra a cara e a fala dele, mas não gasta oferta nem paciência. Dispensar fica travado: é o único cliente do dia. Partida de antes do Balcão, sem visita no dia 1, termina o guia no laudo.
+- **Previsto para a 7C:** o guia começa no pátio, com uma seta até o Desmontador. Os passos 11 e 16 mandam andar, e o 17 aponta o sino, que fica no mundo.
 - **O erro não acontece:** a marca, a junta ruim ou a ordem errada são recusadas, a linha de leitura explica, e o cartão diz "Voltou como estava. Tente de novo.".
 - **Lições**, uma por gesto que a Pistola não tem: inspecionar, válvula, fios alienígenas, cano atrás da costura, peça viva, fios piratas, crosta, nervos e pinos. Não travam nada. Aparece a da ferramenta na mão ou, sem ela, a primeira pendente do objeto. O erro daquele gesto é recusado até o primeiro acerto.
 - **✓** só tira a lição da frente. **Pular** no guia encerra o guia; numa lição, dispensa todas. "Rever o guia", em Opções, zera tudo.

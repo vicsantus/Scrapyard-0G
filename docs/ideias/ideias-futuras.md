@@ -9,8 +9,8 @@ Fontes: [conversa-claude.md](conversa-claude.md) (C) e [conversa-gemini.md](conv
 - **Guincho (C):** calcular combustível e massa. Puxar rápido demais faz o destroço passar direto pelo pátio.
 - **Descontaminação (C):** raspar fungo alienígena, drenar refrigerante e medir radiação antes de abrir.
 - **Bancada de testes (C):** ligar a peça e ler tensão, temperatura e vibração para achar o defeito. Era a favorita do Claude: depois de dez horas, o jogador reconhece um motor ruim pelo barulho.
-- **Pátio visto de cima (C)** entre um serviço e outro. Empilhar demais dá gravidade própria ao pátio, e as coisas começam a orbitar.
-- **Mais objetos (Victor, 30/12/2026):** com 6 dá para ver tudo depressa. Ele quer uns 30, que podem repetir peças entre si.
+- **Pátio visto de cima (C)** entre um serviço e outro. Virou o próprio jogo em 01/01/2027 ([ferro-velho.md](../regras/mundo/ferro-velho.md)). Empilhar demais dá gravidade própria ao pátio, e as coisas começam a orbitar.
+- **Mais objetos (Victor, 30/12/2026):** com 6 dá para ver tudo depressa. Ele quer uns 30, que podem repetir peças entre si. Em 01/01/2027 subiu para mais de 30, com mais de 100 peças.
 
 ## Trabalho manual que ficou fora dos dossiês
 
