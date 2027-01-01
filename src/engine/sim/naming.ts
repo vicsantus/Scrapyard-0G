@@ -17,6 +17,7 @@ const NUCLEI: Record<FuncaoEmergente, [NucleoId, Lex][]> = {
   ARMA_IMPROVISADA: [['CANHAO', 'arma'], ['RIFLE', 'arma'], ['MORTEIRO', 'arma']],
   BIOCULTIVO_SUPORTE: [['INCUBADORA', 'cultivo'], ['ESTUFA', 'cultivo'], ['DIGESTOR', 'metano']],
   ARTE_BIZARRA: [['ESCULTURA', 'arte'], ['TOTEM', 'arte'], ['MONOLITO', 'arte']],
+  BOMBA: [['BOMBA', 'bomba'], ['PETARDO', 'bomba'], ['DETONADOR', 'bomba']],
   SUCATA_INDEFINIDA: [['TRAMBOLHO', 'sucata']],
 };
 const REACTION_LEX: Record<UtilId, Lex> = {

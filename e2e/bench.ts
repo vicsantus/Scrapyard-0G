@@ -123,7 +123,7 @@ export async function dismantle(page: Page, n: ObjectId, p: Pointer, hold = fals
     if (hold) { for (const q of [from, to]) { await p.down(q); await p.up(q); await page.clock.runFor(50); } }
     else { const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, end = p.touch ? at.under(to) : to; await p.down(from); await p.move(mid); await page.clock.runFor(200); await p.move(end); await p.up(end); await page.clock.runFor(50); }
     names.push(part);
-    await expect(status(page)).toContainText(names.length < 4 ? 'está na prateleira' : 'desmontada por inteiro');
+    await expect(status(page)).toContainText(names.length < 4 ? 'está na mochila' : 'desmontada por inteiro');
   }
   return names;
 }

@@ -3,30 +3,49 @@ import { ECONOMY, visitOf } from '../content/clients.ts';
 import { whole } from '../content/objects.ts';
 import { compare } from '../math.ts';
 import { Sfc32Stream } from '../rng/prng.ts';
-import { BENCH, type Canal, type Conexao, type DaySummary, type DefectId, type GameState, type LineageRecord, type Montagem, type Owned, type Peca, type Placed, type Posicionada, type Resultado, type TipoAcabamento, type Turns } from '../types/schema.ts';
+import { BAG, BENCH, type Canal, type Conexao, type DaySummary, type DefectId, type GameState, type LineageRecord, type Montagem, type Owned, type Peca, type Placed, type Posicionada, type Resultado, type TipoAcabamento, type Turns } from '../types/schema.ts';
 import { lay } from './grid.ts';
+import { drawScrap } from './scrap.ts';
 import { benchSockets, type End, seamOf, WELD } from './weld.ts';
 import { powerOn } from './workbench.ts';
 
 const SNAP = 0.8;
 
+type Place = Owned['place'];
+/** O que está neste lugar. As estações só veem a mochila. */
+export const stored = (s: Pick<GameState, 'stock'>, place: Place): Owned[] => s.stock.filter((o) => o.place === place);
 const freeSlot = (stock: readonly Owned[]) => {
   const taken = new Set(stock.map((o) => o.slot));
   let slot = 0;
   while (taken.has(slot)) slot++;
   return slot;
 };
-/** Põe na prateleira a peça `p<nextId>`, na vaga pedida ou, se ela tem dono, na primeira livre. */
-export const receive = (s: GameState, peca: Peca, slot?: number): GameState =>
-  ({ ...s, nextId: s.nextId + 1, stock: [...s.stock, { peca, slot: slot === undefined || s.stock.some((o) => o.slot === slot) ? freeSlot(s.stock) : slot, day: s.day, pinned: false }] });
+/** A mochila está cheia? A peça que está na bancada guarda o espaço dela. */
+export const isFull = (s: GameState): boolean => stored(s, 'bag').length >= BAG;
+/** Põe na mochila a peça `p<nextId>`, na vaga pedida ou, se ela tem dono, na primeira livre. Cheia: nada muda. */
+export function receive(s: GameState, peca: Peca, slot?: number): GameState {
+  if (isFull(s)) return s;
+  const bag = stored(s, 'bag'), at = slot === undefined || slot >= BAG || bag.some((o) => o.slot === slot) ? freeSlot(bag) : slot;
+  return { ...s, nextId: s.nextId + 1, stock: [...s.stock, { peca, place: 'bag', slot: at, day: s.day, pinned: false }] };
+}
+/** Passa a peça para o outro lugar, na primeira vaga livre. Para a mochila, só se couber; e a que está na bancada não sai. */
+export function move(s: GameState, id: string, to: Place): GameState {
+  const owned = s.stock.find((o) => o.peca.id === id);
+  if (!owned || owned.place === to || onBench(s, id) || (to === 'bag' && isFull(s))) return s;
+  const slot = freeSlot(stored(s, to));
+  return { ...s, stock: s.stock.map((o) => (o === owned ? { ...o, place: to, slot } : o)) };
+}
+/** "Guardar tudo": a mochila inteira vai para a prateleira, menos o que tem pino ou está na bancada. */
+export const stow = (s: GameState): GameState => stored(s, 'bag').filter((o) => !o.pinned).reduce((now, o) => move(now, o.peca.id, 'shelf'), s);
 
 export const NO_TRADE: DaySummary = { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 };
-/** A prateleira começa vazia, a Pistola do programa do governo espera na bancada, e o Contrabandista, atrás do sino. */
+/** A mochila e a prateleira começam vazias, a Pistola do programa do governo espera na bancada, e o Contrabandista, atrás do sino. */
 export function newGame(id: string, name: string, worldSeed: number): GameState {
-  return {
+  const empty: GameState = {
     id, name, worldSeed, world: Sfc32Stream.fromDomain(`v1|world|${worldSeed}`).snapshot(), day: 1, nextId: 1, stock: [], bench: [], joints: [], salvage: whole(1), opened: 1, unlocked: 1,
-    money: ECONOMY.start, debt: 0, client: null, visits: [visitOf('contrabandista')], queue: [], sales: [], met: [], today: NO_TRADE, lineageLedger: [], offers: [], order: null, filled: 0, repairs: 0,
+    money: ECONOMY.start, debt: 0, client: null, visits: [visitOf('contrabandista')], queue: [], sales: [], met: [], today: NO_TRADE, lineageLedger: [], offers: [], order: null, filled: 0, repairs: 0, fitted: [], scrap: [],
   };
+  return { ...empty, ...drawScrap(empty, 1) };
 }
 
 const partOf = (s: GameState, id: string) => s.stock.find((o) => o.peca.id === id)!.peca;
@@ -44,11 +63,11 @@ export function group(s: GameState, id: string): string[] {
   return out;
 }
 
-/** O que vem na mão ao pegar a peça; null se ela está travada. */
+/** O que vem na mão ao pegar a peça; null se ela está travada ou na prateleira. */
 export function take(s: GameState, id: string): Placed[] | null {
   if (onBench(s, id)) return group(s, id).map((g) => s.bench.find((b) => b.id === g)!);
   const owned = s.stock.find((o) => o.peca.id === id);
-  return owned && !owned.pinned ? [{ id, x: 0, y: 0, turns: 0 }] : null;
+  return owned && owned.place === 'bag' && !owned.pinned ? [{ id, x: 0, y: 0, turns: 0 }] : null;
 }
 
 /** Canto e tamanho da caixa que envolve as peças, em blocos. */
@@ -103,19 +122,25 @@ export function snap(s: GameState, hand: readonly Placed[], x: number, y: number
   return fits(s, plain) ? plain : null;
 }
 
-/** Guarda na prateleira. Vaga ocupada troca as duas de lugar. */
+/** Guarda de volta na vaga, ou em outra do mesmo lugar. Vaga ocupada troca as duas. */
 export function shelve(s: GameState, id: string, slot?: number): GameState {
   const owned = s.stock.find((o) => o.peca.id === id);
-  if (!owned || group(s, id).length > 1) return s;
+  if (!owned || group(s, id).length > 1 || (owned.place === 'bag' && slot !== undefined && slot >= BAG)) return s;
   const to = slot ?? owned.slot;
   if (to === owned.slot && !onBench(s, id)) return s;
   return {
     ...s, bench: s.bench.filter((b) => b.id !== id),
-    stock: to === owned.slot ? s.stock : s.stock.map((o) => (o === owned ? { ...o, slot: to } : o.slot === to ? { ...o, slot: owned.slot } : o)),
+    stock: to === owned.slot ? s.stock : s.stock.map((o) => (o === owned ? { ...o, slot: to } : o.place === owned.place && o.slot === to ? { ...o, slot: owned.slot } : o)),
   };
 }
 
-/** Põe ou tira o pino de trava. Só na prateleira. */
+/** Leva a peça para esta vaga, do mesmo lugar ou do outro. Mochila cheia: nada muda. */
+export function store(s: GameState, id: string, to: Place, slot: number): GameState {
+  const there = move(s, id, to);
+  return there.stock.some((o) => o.peca.id === id && o.place === to) ? shelve(there, id, slot) : s;
+}
+
+/** Põe ou tira o pino de trava. Fora da bancada. */
 export const pin = (s: GameState, id: string): GameState =>
   onBench(s, id) || !s.stock.some((o) => o.peca.id === id) ? s : { ...s, stock: s.stock.map((o) => (o.peca.id === id ? { ...o, pinned: !o.pinned } : o)) };
 

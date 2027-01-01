@@ -3,7 +3,7 @@ import { rectangle, socket } from '../content/parts.ts';
 import { FAILURES } from '../content/reactions.ts';
 import { sum } from '../math.ts';
 import { AT, ATTRS, type Avaliacao, type Montagem, type PecaFundida, type PecaInteira, type Resultado, type VetorAtributos12D } from '../types/schema.ts';
-import { appraise, badJoints, consolidate, softCap } from './appraisal.ts';
+import { appraise, badJoints, consolidate, softCap, techOf } from './appraisal.ts';
 import { bakedSize, prepare, problem, type Bench } from './grid.ts';
 import { mergeLineage } from './lineage.ts';
 import { chooseName, drawNucleus } from './naming.ts';
@@ -17,6 +17,7 @@ function newBody({ parts, cells, joints }: Bench, who: readonly number[], attrs:
     id,
     escola: from.reduce((a, b) => (b.valor_base > a.valor_base ? b : a)).escola,
     valor_base: Math.round(0.85 * sum(from.map((p) => p.valor_base))),
+    tecnologia: techOf(from),
     atributos_base: attrs,
     forma_celulas: rectangle(w, h),
     sockets_locais: [socket('N', 0, 0, extra), socket('O', 0, 0, extra), socket('S', w - 1, h - 1, extra), socket('L', w - 1, h - 1, extra)],
@@ -26,7 +27,8 @@ function newBody({ parts, cells, joints }: Bench, who: readonly number[], attrs:
   };
 }
 
-function fuse(bench: Bench, { cause, fused }: Simulation, id: string): PecaFundida {
+/** A peça que nasce das que fundiram. Serve também à sucata do pátio, que já vem fundida. */
+export function fuse(bench: Bench, { cause, fused }: Pick<Simulation, 'cause' | 'fused'>, id: string): PecaFundida {
   const f = FAILURES.find((x) => x.id === cause)!, from = fused.map((i) => bench.parts[i]), [[first, v1], second, [third, v3]] = f.leaves;
   /** O valor de base mais forte entre as absorvidas, com o sinal. */
   const strongest = (a: number) => from.map((p) => p.atributos_base[a]).reduce((x, y) => (Math.abs(y) > Math.abs(x) ? y : x), 0);

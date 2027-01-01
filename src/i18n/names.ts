@@ -17,7 +17,7 @@ const PT = {
     GELADEIRA: ['Geladeira', 'F'], CONDENSADOR: ['Condensador', 'M'], FRIGOBAR: ['Frigobar', 'M'], LANTERNA: ['Lanterna', 'F'], FAROL: ['Farol', 'M'], HOLOFOTE: ['Holofote', 'M'],
     REATOR: ['Reator', 'M'], DINAMO: ['Dínamo', 'M'], BATERIA: ['Bateria', 'F'], CHALEIRA: ['Chaleira', 'F'], PROPULSOR: ['Propulsor', 'M'], TURBINA: ['Turbina', 'F'], CATAPULTA: ['Catapulta', 'F'],
     ORGAO: ['Órgão', 'M'], SIRENE: ['Sirene', 'F'], BUZINA: ['Buzina', 'F'], CANHAO: ['Canhão', 'M'], RIFLE: ['Rifle', 'M'], MORTEIRO: ['Morteiro', 'M'],
-    INCUBADORA: ['Incubadora', 'F'], ESTUFA: ['Estufa', 'F'], DIGESTOR: ['Digestor', 'M'], ESCULTURA: ['Escultura', 'F'], TOTEM: ['Totem', 'M'], MONOLITO: ['Monólito', 'M'], TRAMBOLHO: ['Trambolho', 'M'],
+    INCUBADORA: ['Incubadora', 'F'], ESTUFA: ['Estufa', 'F'], DIGESTOR: ['Digestor', 'M'], ESCULTURA: ['Escultura', 'F'], TOTEM: ['Totem', 'M'], MONOLITO: ['Monólito', 'M'], TRAMBOLHO: ['Trambolho', 'M'], BOMBA: ['Bomba', 'F'], PETARDO: ['Petardo', 'M'], DETONADOR: ['Detonador', 'M'],
   } satisfies Record<NucleoId, [string, 'M' | 'F']>,
   modifiers: {
     R01: ['Termoelétrico', 'Termoelétrica'], R02: ['a Vapor'], R03: ['Supercondutor', 'Supercondutora'], R04: ['de Indução'], R05: ['de Reator'], R06: ['Bioluminescente'],
@@ -53,7 +53,7 @@ const EN = {
   nuclei: {
     GELADEIRA: 'Fridge', CONDENSADOR: 'Condenser', FRIGOBAR: 'Minibar', LANTERNA: 'Lantern', FAROL: 'Beacon', HOLOFOTE: 'Floodlight', REATOR: 'Reactor', DINAMO: 'Dynamo', BATERIA: 'Battery', CHALEIRA: 'Kettle',
     PROPULSOR: 'Thruster', TURBINA: 'Turbine', CATAPULTA: 'Catapult', ORGAO: 'Organ', SIRENE: 'Siren', BUZINA: 'Horn', CANHAO: 'Cannon', RIFLE: 'Rifle', MORTEIRO: 'Mortar',
-    INCUBADORA: 'Incubator', ESTUFA: 'Greenhouse', DIGESTOR: 'Digester', ESCULTURA: 'Sculpture', TOTEM: 'Totem', MONOLITO: 'Monolith', TRAMBOLHO: 'Contraption',
+    INCUBADORA: 'Incubator', ESTUFA: 'Greenhouse', DIGESTOR: 'Digester', ESCULTURA: 'Sculpture', TOTEM: 'Totem', MONOLITO: 'Monolith', TRAMBOLHO: 'Contraption', BOMBA: 'Bomb', PETARDO: 'Firecracker', DETONADOR: 'Detonator',
   } satisfies Record<NucleoId, string>,
   modifiers: {
     R01: 'Thermoelectric', R02: 'Steam', R03: 'Superconducting', R04: 'Induction', R05: 'Reactor', R06: 'Bioluminescent', R07: 'Methane', R08: 'Solar-Arc', R09: 'Resonant', R10: 'Smoke',

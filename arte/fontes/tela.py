@@ -11,13 +11,24 @@ CORES = {".": None,
   "m": "#1f3a2b", "M": "#3f6b38", "n": "#6fa84a", "N": "#c3e46a",  # musgo
   "s": "#173a5c", "S": "#2577b5", "T": "#4cc3f0", "U": "#bdf3ff",  # ciano
   "v": "#3a2a5e", "V": "#7c52c8", "Q": "#cfa6ff",  # violeta
-  "k": "#1c665f", "K": "#4fc3a4", "X": "#c9577f"}  # turquesa, carne
+  "k": "#1c665f", "K": "#4fc3a4", "X": "#c9577f",  # turquesa, carne
+  "a": "#271c31", "b": "#442d3d", "c": "#6e4b48", "d": "#905e49", "f": "#a77b62", "g": "#c9a17c"}  # terra do pátio
 # Materiais: 5 tons, do escuro ao claro.
 ACO, CERAMICA, GRAFITE, FERRO, BRONZE, COBRE = "BDFHJ", "FHJWW", "ABDFH", "CEGOO", "CeyYL", "CEGOL"
 OBSIDIANA, MUSGO, QUITINA, CARNE, CIANO, VIOLETA, TURQUESA = "AABDF", "mmMnN", "CEyOL", "rrXXO", "sSTUW", "vvVQW", "mkKKU"
 REBITE = [".AA.", "AJHA", "AHDA", ".AA."]
 TERMINAL = [".AAAAAA.", "AyYYYYeA", "AYLYYyeA", "AYYAAyeA", "AYYAAyeA", "AyyyyyeA", "AeeeeeeA", ".AAAAAA."]
 MANCHAS = [["..EE.", "EGGE.", "EGEEE", ".EE.."], ["EE...", "GGEE.", ".EGGE", "..EE."], [".EEE", "EGGE", "EEE."], ["EGE", ".EE"]]
+
+def dentro(*pts):
+    """Teste de "está dentro" de um contorno qualquer."""
+    lados = list(zip(pts, pts[1:]+pts[:1]))
+    def f(x, y):
+        a = False
+        for (x0, y0), (x1, y1) in lados:
+            if (y0 <= y+.5) != (y1 <= y+.5) and x+.5 < x0+(y+.5-y0)*(x1-x0)/(y1-y0): a = not a
+        return a
+    return f
 
 def cham(x, y, x0, y0, x1, y1, c):
     """Dentro de um retângulo de cantos cortados em `c`."""

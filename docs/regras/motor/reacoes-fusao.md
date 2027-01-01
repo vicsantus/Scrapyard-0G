@@ -87,7 +87,7 @@ Nada é destruído nem sorteado: mesma entrada, mesma peça fundida.
 7. **Valor-base** = 85% da soma das absorvidas. A escola é a da absorvida mais cara (empate: a primeira na ordem das peças); as origens somam-se (até 4).
 8. **Defeitos:** os das absorvidas, mais o acabamento ruim das juntas entre duas absorvidas.
 
-A peça volta para a prateleira com a linhagem preservada.
+A peça volta para a mochila com a linhagem preservada.
 
 ## Recursão: criação vira peça (baking)
 

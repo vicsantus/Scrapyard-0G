@@ -65,7 +65,7 @@ for (const linha of md.split('\n')) {
   } else if (/^\d+$/.test(c[1] ?? '') && /^\d+×\d+$/.test(c[4] ?? '')) {
     const [w, h] = c[4].split('×').map(Number);
     Object.assign(PECAS[+c[1]], {
-      valor: Number(c[3]), w, h, origens: [c[6].replaceAll('`', '')], tag: c[7].replaceAll('`', ''),
+      valor: Number(c[3]), w, h, origens: [c[6].replaceAll('`', '')], tag: c[7].replaceAll('`', ''), nivel: Number(c[8]),
       sockets: c[5].split(' ').map((s) => ({ d: s[0], x: +s[1], y: +s[2], canal: s[3] ?? '' })),
     });
   }
@@ -352,12 +352,14 @@ export const consolidar = (X) => ATR.map((_, a) => {
   return peso(mais) >= peso(menos) ? teto(peso(mais) - 0.7 * soma(menos)) : -teto(peso(menos) - 0.7 * soma(mais));
 });
 const fortes = (v) => v.filter((x) => x !== 0).length;
+/** Média dos níveis, pesada pelo valor. */
+const nivelDe = (ps) => Math.round(soma(ps.map((p) => (p.nivel ?? 50) * p.valor)) / soma(ps.map((p) => p.valor)));
 function pecaNova(uid, base, partes, postas, juntas) {
   const xs = postas.flatMap((q) => q.cel.map((k) => k[0])), ys = postas.flatMap((q) => q.cel.map((k) => k[1]));
   const lado = (l) => Math.min(3, Math.ceil((Math.max(...l) - Math.min(...l) + 1) / 2));
   const w = lado(xs), h = lado(ys), canal = Math.abs(base[EN]) >= 40 ? 'E' : base[UM] >= 40 ? 'F' : '';
   return {
-    uid, base, w, h, tag: '', defeitos: [...partes.flatMap((p) => p.defeitos), ...juntas.map((l) => l.acabamento).filter((d) => d !== 'SOLDA_LIMPA')], valor: Math.round(0.85 * soma(partes.map((p) => p.valor))),
+    uid, base, w, h, tag: '', nivel: nivelDe(partes), defeitos: [...partes.flatMap((p) => p.defeitos), ...juntas.map((l) => l.acabamento).filter((d) => d !== 'SOLDA_LIMPA')], valor: Math.round(0.85 * soma(partes.map((p) => p.valor))),
     origens: [...new Set(partes.flatMap((p) => p.origens))].slice(0, 4), profundidade: 1 + Math.max(...partes.map((p) => p.profundidade ?? 0)),
     sockets: [{ d: 'N', x: 0, y: 0, canal }, { d: 'O', x: 0, y: 0, canal }, { d: 'S', x: w - 1, y: h - 1, canal }, { d: 'L', x: w - 1, y: h - 1, canal }],
   };
@@ -423,8 +425,11 @@ export function preco(e, comprador = REFERENCIA) {
   }));
   const nov = Math.max(0.35, 1 / (1 + 0.45 * satura));
   const alinha = dot(v, comprador.pref) / Math.max(1.5, soma(v.map(Math.abs))) + (e.vetor[RA] >= 75 ? 0.3 * comprador.pref[RA] : 0);
-  const cli = clamp((comprador.peso[funcao] ?? 1) * (1 + 0.55 * alinha + 0.45 * comprador.instab * (e.instab / 100) + comprador.linhagem * (linh - 1)), 0.35, 2.15);
-  return { preco: Math.max(0.1 * e.valor, efetivo * func * reac * efic * linh * acab * nov * cli), funcao, escore, sec, lista };
+  const bomba = !!e.criacao && e.vetor[EN] >= 75 && e.instab >= 40;
+  const cli = clamp((comprador.peso[bomba ? 'BOMBA' : funcao] ?? 1) * (1 + 0.55 * alinha + 0.45 * comprador.instab * (e.instab / 100) + comprador.linhagem * (linh - 1)), 0.35, 2.15);
+  // Etapa 7D. Sem `nivel` vale 50, que não muda nada; e só criação vira Bomba. Os 10 exemplos da pesquisa não trazem nenhum dos dois.
+  const nivel = e.nivel ?? 50, tec = nivel < 50 ? 0.7 + 0.006 * nivel : 1 + 0.008 * (nivel - 50);
+  return { preco: Math.max(0.1 * e.valor, efetivo * func * reac * efic * linh * acab * nov * cli * tec), funcao: bomba ? 'BOMBA' : funcao, escore, sec: bomba && funcao !== 'SUCATA_INDEFINIDA' ? [{ nome: funcao, valor: escore }, ...sec].slice(0, 2) : sec, lista };
 }
 export function conflitos(m, s) {
   const t = (i, a, sinal, min) => s.X[i][a] * sinal >= min;
@@ -447,7 +452,7 @@ export function avaliar(m, s, comprador) {
     vetor: vetorFinal, reacoes: s.uteis.map((x) => x.r.id), conflito: soma(conflitos(m, s).map((x) => x[1])), n: m.pecas.length,
     ociosas: m.pecas.filter((_, i) => !ativa.has(i) && !eixos.some(([a, sinal]) => s.X[i][a] * sinal >= 40)).length,
     valor: soma(m.pecas.map((p) => p.valor)), origens: new Set(m.pecas.flatMap((p) => p.origens)).size, fundidas,
-    prof: Math.max(...m.pecas.map((p) => p.profundidade ?? 0)), instab: s.instab,
+    prof: Math.max(...m.pecas.map((p) => p.profundidade ?? 0)), instab: s.instab, criacao: true, nivel: nivelDe(m.pecas),
     pena: soma([...m.liga.map((l) => PESO_DEFEITO[l.acabamento] ?? 0), ...m.pecas.flatMap((p) => p.defeitos.map((d) => PESO_DEFEITO[d]))]),
   };
   return { ...preco(e, comprador), entradas: e };
@@ -484,13 +489,13 @@ teste('tanh, raiz e potência sem Math', () => {
 });
 
 /** Um peso por função, na ordem de FUNCOES, e o da sucata. Os 32 que faltavam saíram da simulação da etapa 7. */
-const pesos = (...l) => Object.fromEntries([REF, ILU, GER, PRO, MUS, ARM, BIO, ART, 'SUCATA_INDEFINIDA'].map((f, i) => [f, l[i]]));
+const pesos = (...l) => Object.fromEntries([REF, ILU, GER, PRO, MUS, ARM, BIO, ART, 'SUCATA_INDEFINIDA', 'BOMBA'].map((f, i) => [f, l[i]]));
 export const COMPRADOR = {
-  fazendeiro: { pref: [-0.4, 0.35, 0, -0.95, 0.65, -0.65, -0.45, 0.3, 0, -0.35, -0.7, 0.5], instab: -0.7, defeito: 1.1, limpo: 1, linhagem: 0.05, peso: pesos(1.3, 1.15, 1.1, 0.9, 0.85, 0.55, 1.3, 0.75, 1.15) },
-  engenheiro: { pref: [-0.3, 0.6, -0.35, -0.3, -0.35, -0.7, -0.55, 0.25, 0.55, -0.6, -0.8, -0.55], instab: -0.8, defeito: 1.3, limpo: 1.5, linhagem: 0.1, peso: pesos(1.15, 1.3, 1.35, 1.5, 1.05, 0.95, 0.8, 0.75, 1.2) },
-  pirata: { pref: [0.45, 0.45, -0.45, 0.65, -0.35, 0.25, 0.4, 0.1, 0.45, 0.35, 0.15, -0.1], instab: 0.5, defeito: -0.45, limpo: 0, linhagem: 0.1, peso: pesos(0.85, 0.95, 0.75, 0.75, 1.45, 1.4, 0.75, 0.85, 0.75) },
-  colecionador: { pref: [0, 0.1, 0.5, 0.55, 0.1, 0.3, 0.25, 0.55, 0.35, 0.25, 0.25, 0.75], instab: 0.35, defeito: -0.6, limpo: 0.25, linhagem: 0.55, peso: pesos(0.75, 0.8, 0.65, 0.75, 1.2, 0.75, 0.8, 1.45, 0.6) },
-  bio: { pref: [0.15, 0.2, 0.1, 0.75, 0.5, 0.25, -0.1, 0.35, 0, 0.1, 0.65, 0.85], instab: 0.3, defeito: -0.3, limpo: 0.25, linhagem: 0.35, peso: pesos(0.95, 1.05, 0.8, 0.75, 0.7, 0.9, 1.35, 0.95, 0.7) },
+  fazendeiro: { pref: [-0.4, 0.35, 0, -0.95, 0.65, -0.65, -0.45, 0.3, 0, -0.35, -0.7, 0.5], instab: -0.7, defeito: 1.1, limpo: 1, linhagem: 0.05, peso: pesos(1.3, 1.15, 1.1, 0.9, 0.85, 0.55, 1.3, 0.75, 1.15, 0.5) },
+  engenheiro: { pref: [-0.3, 0.6, -0.35, -0.3, -0.35, -0.7, -0.55, 0.25, 0.55, -0.6, -0.8, -0.55], instab: -0.8, defeito: 1.3, limpo: 1.5, linhagem: 0.1, peso: pesos(1.15, 1.3, 1.35, 1.5, 1.05, 0.95, 0.8, 0.75, 1.2, 0.7) },
+  pirata: { pref: [0.45, 0.45, -0.45, 0.65, -0.35, 0.25, 0.4, 0.1, 0.45, 0.35, 0.15, -0.1], instab: 0.5, defeito: -0.45, limpo: 0, linhagem: 0.1, peso: pesos(0.85, 0.95, 0.75, 0.75, 1.45, 1.4, 0.75, 0.85, 0.75, 1.6) },
+  colecionador: { pref: [0, 0.1, 0.5, 0.55, 0.1, 0.3, 0.25, 0.55, 0.35, 0.25, 0.25, 0.75], instab: 0.35, defeito: -0.6, limpo: 0.25, linhagem: 0.55, peso: pesos(0.75, 0.8, 0.65, 0.75, 1.2, 0.75, 0.8, 1.45, 0.6, 0.8) },
+  bio: { pref: [0.15, 0.2, 0.1, 0.75, 0.5, 0.25, -0.1, 0.35, 0, 0.1, 0.65, 0.85], instab: 0.3, defeito: -0.3, limpo: 0.25, linhagem: 0.35, peso: pesos(0.95, 1.05, 0.8, 0.75, 0.7, 0.9, 1.35, 0.95, 0.7, 0.5) },
 };
 const cond = vetor({ temp: -75, umidade: 55, energia: -20, brilho: 15, fumaca: 5 });
 const canhao = vetor({ temp: 65, energia: 75, gravidade: -55, radiacao: 85, magnetismo: 70, barulho: 60, vibracao: 55 });

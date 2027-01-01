@@ -33,7 +33,7 @@ describe('programa de reciclagem do governo', () => {
     const next = closeDay(bare);
     expect(needsHelp(bare)).toBe(true);
     expect(next.salvage).toEqual(whole(1, next.opened, false));
-    expect(next.opened).toBe(bare.opened + 2); // o do vendedor do dia e o do lote
+    expect(next.opened).toBe(bare.opened + 2 + next.scrap.filter((x) => 'object' in x).length); // o do vendedor do dia, o do lote e, se houver, o estragado no chão
     expect(isGameState(next)).toBe(true);
   });
   it('com o Rádio liberado, vem um ou outro, por sorteio', () => {
@@ -41,8 +41,10 @@ describe('programa de reciclagem do governo', () => {
     expect([...kinds].sort()).toEqual([1, 2]);
   });
   it('não vem para quem tem objeto, criação, peças ou dinheiro', () => {
-    const part = (n: number) => ({ peca: fake(`p${n}`, { temp: 40 }), slot: n, day: 1, pinned: false }), baked = { ...part(1), peca: { ...part(1).peca, blueprint_id: 'BAKED' } } as GameState['stock'][number];
+    const part = (n: number) => ({ peca: fake(`p${n}`, { temp: 40 }), place: 'bag' as const, slot: n, day: 1, pinned: false }), baked = { ...part(1), peca: { ...part(1).peca, blueprint_id: 'BAKED' } } as GameState['stock'][number];
     expect(needsHelp({ ...bare, stock: [part(1), part(2), part(3)] })).toBe(true);
+    const cheap = (n: number) => ({ ...part(n), peca: { ...part(n).peca, valor_base: 20 } });
+    expect([needsHelp({ ...bare, stock: [1, 2, 3, 4, 5, 6, 7].map(cheap) }), needsHelp({ ...bare, stock: [1, 2, 3, 4, 5, 6, 7, 8].map(cheap) })]).toEqual([true, false]); // sucata catada não tira o lote de ninguém
     for (const more of [{ salvage: whole(1) }, { queue: [whole(1)] }, { stock: [baked] }, { stock: [1, 2, 3, 4].map(part) }, { money: 5000 }] as Partial<GameState>[]) {
       expect(needsHelp({ ...bare, ...more })).toBe(false);
       expect(closeDay({ ...bare, ...more }).salvage).toEqual(more.salvage ?? null);

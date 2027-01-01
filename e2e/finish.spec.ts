@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { fromText } from '../src/persistence/backup/portableExport.ts';
 import { begin, fresh } from './bench.ts';
-import { expectCrisp, openGame, status } from './helpers.ts';
+import { expectCrisp, openGame, status, toMenu } from './helpers.ts';
 
 test('a tela fica acesa só com a partida aberta', async ({ page }) => {
   await page.addInitScript(() => {
@@ -13,8 +13,7 @@ test('a tela fica acesa só com a partida aberta', async ({ page }) => {
   const locks = expect.poll(() => page.evaluate(() => (window as unknown as { locks: number }).locks));
   await openGame(page, fresh(1));
   await locks.toBe(1);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Scrapyard 0G' })).toBeVisible();
+  await toMenu(page);
   await expect.poll(() => page.evaluate(() => (window as unknown as { locks: number }).locks)).toBe(0);
   // Entra e sai antes de o aparelho responder: a trava não pode sobrar no menu.
   await page.getByRole('button', { name: /^Continuar/ }).click();

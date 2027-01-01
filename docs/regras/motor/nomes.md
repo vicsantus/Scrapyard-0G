@@ -44,6 +44,7 @@ Ortografia: r e s dobram depois de vogal (Protorreator, Pseudossirene); hífen s
 | Núcleo | ARMA_IMPROVISADA | Função primária | Canhão (M) · Rifle (M) · Morteiro (M) | arma_lex |
 | Núcleo | BIOCULTIVO_SUPORTE | Função primária | Incubadora (F) · Estufa (F) · Digestor (M) | cultivo_lex · cultivo_lex · metano_lex |
 | Núcleo | ARTE_BIZARRA / SUCATA | Função primária / Fallback | Escultura (F) · Totem (M) · Monólito (M) / Trambolho (M) | arte_lex / sucata_lex |
+| Núcleo | BOMBA | Energia ≥ 75 com instabilidade ≥ 40, sobre qualquer função | Bomba (F) · Petardo (M) · Detonador (M) | bomba_lex |
 | Modificador | R01 / R02 / R03 / R04 / R05 | Reação ativa dominante | Termoelétrico/a · a Vapor · Supercondutor/a · de Indução · de Reator | calor_lex · vapor_lex · supercond_lex · inducao_lex · reator_lex |
 | Modificador | R06 / R07 / R08 / R09 / R10 | Reação ativa dominante | Bioluminescente · Metânico/a · de Arco Solar · Ressonante · de Fumaça | bio_lex · metano_lex · solar_lex · ressonancia_lex · fumaca_lex |
 | Modificador | R11 / R12 / R13 / R14 / R15 / R26 | Reação ativa dominante | Eletromagnético/a · Eletrostático/a · Giroscópico/a · de Esporos · Nebular · Orbitante | mag_lex · estatico_lex · rotacao_lex · esporo_lex · nebula_lex · orbital_lex |

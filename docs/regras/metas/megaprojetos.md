@@ -38,11 +38,23 @@ Um tema publicado não muda de cliente nem de nome: a partida guarda só o id de
 
 ## A nave dos sonhos: primeiro trecho
 
-Três reparos, cada um com uma encomenda completa e 1500 créditos: casco, motor e luzes. Pronta, traz **um comprador a mais por dia**, e as encomendas continuam. Os outros 7 trechos são da etapa 16.
+Três reparos: casco, motor e luzes. Cada um pede uma **lista de peças**, além das encomendas completas. Pronta, traz **um comprador a mais por dia**, e as encomendas continuam.
 
-**Previsto para a 7C:** a carcaça passa a ficar no pátio, grande, e muda a cada reparo. O conserto continua sendo pago no Escritório, e é lá que fica o desenho de lado.
+| Reparo | Encomendas, somadas | Lista | Instalação por item |
+|---|---|---|---|
+| Casco | 1 | Carcaça, do Rádio | 1500 |
+| Motor | 2 | Célula, da Pistola | 2500 |
+| Luzes | 3 | Lâmpada UV, do Drone, e uma criação com Brilho ≥ 75, Energia ≥ -30 e Fumaça ≤ 20 | 2500 |
 
-Medido em 31/12/2026 com `npm run economia`: o jogador cuidadoso termina no dia 19 (de 15 a 29), com 5 dias por encomenda. Só funciona para quem guarda a peça que serve; quem gasta tudo em criação para vender leva de 8 a 15 dias em cada encomenda.
+- A peça da lista vem da mochila, sem pino, sem defeito e sem desgaste. A criação segue a regra das encomendas: aceita defeito e peça fundida.
+- Entrega-se um item por vez, em qualquer ordem, e cada um paga a instalação na hora. Com a lista e as encomendas completas, "Consertar" é grátis.
+- No código: `REPAIRS`, em `src/engine/content/orders.ts`, e `fitPart`, em `sim/orders.ts`.
+
+**Ritmo, decidido por Victor em 01/01/2027:** a nave inteira, com os 8 trechos, leva de 15 a 20 dias reais para quem fecha a oficina umas 10 vezes por dia: de 150 a 200 dias de jogo. Cada trecho, um por setor, leva de 19 a 25. Só por turnos, sem espera em tempo real: quem se empenha mais termina antes, e isso é o prêmio. O custo dos trechos 2 a 8 sai na etapa 16.
+
+Medido em 01/01/2027 com `npm run economia`: o jogador cuidadoso termina o primeiro trecho no dia 24 (de 16 a 33), com 5 dias por encomenda. Só funciona para quem guarda a peça que serve; quem gasta tudo em criação para vender leva de 8 a 15 dias em cada encomenda. As listas que não couberam estão em [plano-d.md](../../etapas/etapa7/plano-d.md).
+
+A nave fica no pátio, grande, e muda a cada reparo. O conserto continua sendo no Escritório, e é lá que fica o desenho de lado.
 
 ## Por que o contrato sempre tem solução (Witness-First)
 

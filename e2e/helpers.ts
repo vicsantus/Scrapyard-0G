@@ -1,4 +1,7 @@
 import { expect, type Page } from '@playwright/test';
+import { ptBR } from '../src/i18n/pt-BR.ts';
+import type { Dict } from '../src/i18n/index.ts';
+import type { Side } from '../src/ui/input/pointerController.ts';
 import { newPart, PARTS } from '../src/engine/content/parts.ts';
 import { benchSockets, seamOf } from '../src/engine/sim/weld.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
@@ -14,9 +17,45 @@ import { BLOCK, SHELF_COLS } from '../src/ui/canvas/workbenchRenderer.ts';
 
 /** A linha de leitura, que o leitor de tela também ouve, é a prova do que aconteceu na bancada. */
 export const status = (page: Page) => page.locator('.status');
-export const HINT = 'Arraste peças da prateleira para a bancada.';
+export const HINT = ptBR.game.hint;
 
-/** Abre uma partida pronta por backup, como quem troca de aparelho. */
+/** As páginas com o relógio parado: nelas, esperar é andar com ele. */
+const still = new WeakSet<Page>();
+async function until(page: Page, what: string, seen: () => Promise<boolean>) {
+  for (const end = Date.now() + 25_000; !(await seen());) {
+    if (Date.now() > end) throw new Error(`não aconteceu: ${what}`);
+    await (still.has(page) ? page.clock.runFor(200) : page.waitForTimeout(40));
+  }
+}
+const shown = (page: Page, q: string) => async () => (await page.locator(q).count()) > 0;
+/** No pátio, na frente da estação em que a partida abre: entra nela. */
+export async function enter(page: Page) {
+  await until(page, 'o pátio aparecer', shown(page, '.yard-hud'));
+  await until(page, 'o personagem estar no pátio', shown(page, '.world[data-at]')); // o lugar sai no primeiro quadro, e o WebKit demora
+  if ((await page.locator('.world').getAttribute('data-at')) === '9,10') return walkTo(page, 'strip'); // partida intocada: começa na porta
+  await page.keyboard.press('e');
+  await until(page, 'a estação abrir', shown(page, '.here'));
+}
+/** Sai de onde está, anda até a estação pela lista "Ir até..." e entra. Com o sino, espera o cliente chegar ao Balcão. */
+export async function walkTo(page: Page, to: Side | 'bell', t: Dict = ptBR) {
+  if (await page.locator('.here').count()) await page.getByRole('button', { name: t.yard.leave, exact: true }).click();
+  await until(page, 'o pátio aparecer', shown(page, '.yard-hud'));
+  await page.getByRole('button', { name: to === 'bell' ? t.counter.bell : t.yard.go[to], exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await until(page, `chegar: ${to}`, to === 'bell' ? shown(page, '.client:is(.buying, .selling)') : async () => (await page.locator('.here').allInnerTexts())[0] === t.strip.side[to]);
+}
+/** Do menu, volta à partida e entra na estação em que ela abre. */
+export async function resume(page: Page) {
+  await page.getByRole('button', { name: /^(Continuar|Continue)/ }).click();
+  await enter(page);
+}
+/** De qualquer lugar da partida, Esc até o menu. */
+export async function toMenu(page: Page) {
+  for (let i = 0; i < 6 && !(await page.locator('.screen').count()); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(60); }
+  await expect(page.locator('.screen')).toBeVisible();
+}
+
+/** Abre uma partida pronta por backup, como quem troca de aparelho, e entra na estação em que ela abre. */
 export async function openGame(page: Page, game: GameState, url = './') {
   await page.goto(url);
   await page.getByRole('button', { name: 'Backup' }).click();
@@ -24,6 +63,7 @@ export async function openGame(page: Page, game: GameState, url = './') {
   await expect(page.getByText(`${game.name} está neste aparelho.`)).toBeVisible();
   await page.getByRole('button', { name: 'Voltar' }).click();
   await page.getByRole('button', { name: `Continuar: ${game.name}` }).click();
+  await enter(page);
 }
 /** Uma partida com as 24 peças na prateleira, no lado Montar. */
 export async function startGame(page: Page, name = 'Oficina 1', url?: string) {
@@ -32,7 +72,7 @@ export async function startGame(page: Page, name = 'Oficina 1', url?: string) {
 }
 
 /** Espera o jogo receber o tamanho da janela. O aviso chega num quadro seguinte: numa máquina lenta, medir antes pega a escala velha. */
-export const settled = (page: Page) => expect.poll(() => page.evaluate(() => { const c = document.querySelector('canvas')!; return [c.width - Math.round(innerWidth * devicePixelRatio), c.height - Math.round(innerHeight * devicePixelRatio)].every((d) => Math.abs(d) <= 1); })).toBe(true);
+export const settled = (page: Page) => expect.poll(() => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.bench-canvas')!; return [c.width - Math.round(innerWidth * devicePixelRatio), c.height - Math.round(innerHeight * devicePixelRatio)].every((d) => Math.abs(d) <= 1); })).toBe(true);
 export async function resize(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([width, height]);
@@ -44,11 +84,11 @@ export interface Spot { x: number; y: number }
 export async function layout(page: Page) {
   await page.locator('.bench').waitFor();
   const m = await page.evaluate(() => {
-    const c = document.querySelector('canvas')!, r = (q: string) => { const { x, y, width, height } = document.querySelector(q)!.getBoundingClientRect(); return { x, y, width, height }; };
+    const c = document.querySelector<HTMLCanvasElement>('.bench-canvas')!, r = (q: string) => { const { x, y, width, height } = document.querySelector(q)!.getBoundingClientRect(); return { x, y, width, height }; };
     return { w: c.width, h: c.height, css: c.getBoundingClientRect().width, height: innerHeight, bench: r('.bench'), shelf: r('.shelf') };
   });
-  const s = scaleFor(m.w, m.h), unit = (s.k * m.css) / m.w, slot = Math.max(36, Math.ceil(44 / unit)), room = Math.min(0, Math.floor(m.bench.width / unit) - BENCH.cols * BLOCK);
-  const left = Math.floor(m.bench.x / unit) + Math.round(room / 2), top = Math.floor(m.bench.y / unit), shelfX = Math.floor(m.shelf.x / unit + (m.shelf.width / unit - slot * SHELF_COLS) / 2);
+  const s = scaleFor(m.w, m.h), unit = (s.k * m.css) / m.w, slot = Math.max(36, Math.ceil(44 / unit));
+  const left = Math.floor(m.bench.x / unit), top = Math.floor(m.bench.y / unit), shelfX = Math.floor(m.shelf.x / unit + (m.shelf.width / unit - slot * SHELF_COLS) / 2);
   const bench = (x: number, y: number): Spot => ({ x: (left + x * BLOCK) * unit, y: (top + y * BLOCK) * unit });
   return {
     unit, k: s.k, height: m.height, rows: Math.floor(m.shelf.height / unit / slot),
@@ -66,7 +106,7 @@ export async function layout(page: Page) {
 /** O mesmo com uma linha de corte ampliada na tela. */
 export async function nearLayout(page: Page, path: readonly Spot[]) {
   await expect(page.locator('.near')).toBeVisible();
-  const m = await page.evaluate(() => { const c = document.querySelector('canvas')!, { x, y, width, height } = document.querySelector('.bench')!.getBoundingClientRect(); return { w: c.width, h: c.height, css: c.getBoundingClientRect().width, area: { x, y, w: width, h: height } }; });
+  const m = await page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>('.bench-canvas')!, { x, y, width, height } = document.querySelector('.bench')!.getBoundingClientRect(); return { w: c.width, h: c.height, css: c.getBoundingClientRect().width, area: { x, y, w: width, h: height } }; });
   const base = scaleFor(m.w, m.h), { scale, view } = zoomOn(path, base, (base.k * m.css) / m.w, m.area);
   return { k: scale.k, unit: view.unit, area: m.area, bench: (x: number, y: number): Spot => ({ x: (view.bench.x + x * BLOCK) * view.unit, y: (view.bench.y + y * BLOCK) * view.unit }) };
 }
@@ -88,6 +128,7 @@ export async function place(page: Page, n: number, col: number, row: number, tur
 export async function freeze(page: Page) {
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 60_000);
+  still.add(page);
 }
 /** Passa a ponta de `a` a `b` em `ms`, no relógio parado. `until`: solta antes do fim. */
 export async function stroke(page: Page, a: Spot, b: Spot, ms: number, until = 1) {
@@ -131,7 +172,7 @@ export async function expectCrisp(page: Page, near?: { k: number; bench: (x: num
   const at = near ?? (await layout(page));
   await page.addStyleTag({ content: '.hud, .tag, .readout, .notices { visibility: hidden }' });
   const [size, physical, ratio] = await page.evaluate(() => {
-    const c = document.querySelector('canvas')!, r = c.getBoundingClientRect();
+    const c = document.querySelector<HTMLCanvasElement>('.bench-canvas')!, r = c.getBoundingClientRect();
     return [[c.width, c.height], [r.width, r.height].map((v) => Math.round(v * devicePixelRatio)), c.width / r.width] as const;
   });
   expect(size).toEqual(physical);
@@ -154,11 +195,11 @@ export async function expectCrisp(page: Page, near?: { k: number; bench: (x: num
   // A captura do Playwright parte da largura CSS arredondada: com densidade quebrada, perde até 1 pixel da borda.
   expect(Math.max(Math.abs(seen.width - size[0]), Math.abs(seen.height - size[1]))).toBeLessThanOrEqual(1);
   expect(seen.colors.filter((c) => !allowed.includes(c))).toEqual([]);
-  // Os trechos dentro da bancada. Se ela não cabe na tela, o primeiro e o último saem cortados.
+  // Os trechos dentro da bancada. Do lado em que ela não cabe na tela, o da ponta sai cortado.
   const from = Math.max(0, Math.round(at.bench(0, 0).x * ratio)), to = Math.min(seen.width - 1, Math.round(at.bench(BENCH.cols, 0).x * ratio)), cut: number[] = [];
   let left = 0;
   for (const [, n] of seen.runs) { const a = Math.max(from, left), b = Math.min(to, left + n); left += n; if (b > a) cut.push(b - a); }
-  const whole = at.bench(0, 0).x >= 0 ? cut : cut.slice(1, -1);
+  const whole = cut.slice(at.bench(0, 0).x >= 0 ? 0 : 1, at.bench(BENCH.cols, 0).x * ratio <= seen.width ? undefined : -1);
   expect(whole.length).toBeGreaterThan(near ? 3 : BENCH.cols);
   expect(whole.filter((n) => n % at.k !== 0)).toEqual([]);
 }

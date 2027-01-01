@@ -1,22 +1,23 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { drop, join, take } from '../src/engine/sim/worldState.ts';
+import { newPart } from '../src/engine/content/parts.ts';
+import { drop, join, receive, take } from '../src/engine/sim/worldState.ts';
 import type { GameState, TipoAcabamento } from '../src/engine/types/schema.ts';
 import { t } from '../src/i18n/index.ts';
-import { slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
+import { rackCorner, slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
 import { createHands, type Host } from '../src/ui/input/hands.ts';
 import type { Action, Side, Tool } from '../src/ui/input/pointerController.ts';
 import { stocked } from './helpers.ts';
 
 const view: View = { w: 600, h: 270, unit: 4 / 3, bench: { x: 100, y: 40 }, shelf: { x: 370, y: 40, slot: 36, rows: 4 } };
-let side: Side, steady: boolean, game: GameState, tool: Tool, selected: string | null, said: string, menus: number, scrolled: number, panned: number, holding: boolean, now: number;
+let side: Side, steady: boolean, game: GameState, tool: Tool, selected: string | null, said: string, menus: number, scrolled: number, holding: boolean, now: number;
 let hands: ReturnType<typeof createHands>;
 beforeEach(() => {
-  [game, tool, selected, said, menus, scrolled, panned, holding, now] = [stocked('g', 'x', 1), 'hand', null, '', 0, 0, 0, false, 0];
+  [game, tool, selected, said, menus, scrolled, holding, now] = [stocked('g', 'x', 1), 'hand', null, '', 0, 0, false, 0];
   [side, steady] = ['build', false];
   const host: Host = {
     side: () => side, tip: () => 'hex', steady: () => steady,
-    game: () => game, view: () => view, tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id), setTool: (x) => void (tool = x),
-    scroll: (down) => void (scrolled += down ? 1 : -1), pan: (by) => void (panned += by), menu: () => void menus++, say: (text) => void (said = text), holding: (on) => void (holding = on),
+    game: () => game, view: () => view, tool: () => tool, top: () => 0, page: () => 0, leaf: () => {}, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id), setTool: (x) => void (tool = x),
+    scroll: (down) => void (scrolled += down ? 1 : -1), leave: () => void menus++, say: (text) => void (said = text), holding: (on) => void (holding = on),
     zoom: () => null, setZoom: () => {}, play: () => {}, open: () => true,
   };
   hands = createHands(host);
@@ -44,11 +45,11 @@ const where = (n: number) => { const b = game.bench.find((q) => q.id === `p${n}`
 const finishes = () => game.joints.map((c) => c.tipo_acabamento);
 
 describe('mão', () => {
-  it('leva da prateleira à bancada e de volta, no mouse e no dedo', () => {
+  it('leva da mochila à bancada e de volta, no mouse e no dedo', () => {
     drag(slot(1), cell(3, 2));
     expect([where(2), said]).toEqual([[3, 2, 0], t.game.at(t.parts['peca.02'], 4, 3, 0)]);
     drag(cell(3, 2), slot(1));
-    expect([where(2), said]).toEqual([undefined, t.game.shelved(t.parts['peca.02'])]);
+    expect([where(2), said]).toEqual([undefined, t.game.bagged(t.parts['peca.02'])]);
     drag(slot(1), under(cell(3, 2)), true); // a peça fica 52 px CSS acima do dedo
     expect(where(2)).toEqual([3, 2, 0]);
   });
@@ -126,15 +127,7 @@ describe('mão', () => {
     hands.act({ type: 'wheel', ...cell(0, 0), down: true });
     expect(where(1)).toEqual([2, 2, 1]);
   });
-  it('o vazio não pega nada; só rola a bancada quando ela não cabe na tela', () => {
-    expect(hands.hits(cell(0, 0).x, cell(0, 0).y)).toBe(false);
-    Object.assign(view, { w: 240 });
-    expect(hands.hits(cell(0, 0).x, cell(0, 0).y)).toBe(true);
-    send('grab', cell(0, 0));
-    send('move', { x: cell(0, 0).x - 6, y: 60 });
-    expect(panned).toBe(-6);
-    Object.assign(view, { w: 600 });
-  });
+  it('o vazio não pega nada', () => expect(hands.hits(cell(0, 0).x, cell(0, 0).y)).toBe(false));
 });
 
 describe('maçarico', () => {
@@ -335,4 +328,37 @@ it('no lado Desmontar a mão só mexe na prateleira', () => {
   expect([where(4), said]).toEqual([undefined, t.game.noRoom]);
   drag(slot(3), slot(23));
   expect(game.stock.find((o) => o.peca.id === 'p4')!.slot).toBe(23);
+});
+
+describe('estante', () => {
+  const shelf = (n: number) => { const c = rackCorner(view, n); return { x: c.x + 19, y: c.y + 19 }; }, spotOf = (id: string) => { const o = game.stock.find((x) => x.peca.id === id)!; return [o.place, o.slot]; };
+  beforeEach(() => { side = 'shelf'; });
+  it('tocar passa a peça de um lado para o outro, no mouse e no dedo', () => {
+    for (const touch of [false, true]) {
+      send('tap', slot(4), touch);
+      expect([spotOf('p5'), said]).toEqual([['shelf', 0], t.game.shelved(t.parts['peca.05'])]);
+      send('tap', shelf(0), touch);
+      expect([spotOf('p5'), said]).toEqual([['bag', 4], t.game.bagged(t.parts['peca.05'])]);
+    }
+  });
+  it('segurar abre a etiqueta e não passa; arrastar escolhe a vaga; soltar fora não muda nada', () => {
+    send('hold', slot(4));
+    expect([selected, spotOf('p5')]).toEqual(['p5', ['bag', 4]]);
+    drag(slot(4), shelf(9));
+    expect(spotOf('p5')).toEqual(['shelf', 9]);
+    drag(shelf(9), shelf(2));
+    expect(spotOf('p5')).toEqual(['shelf', 2]);
+    const before = game;
+    drag(shelf(2), { x: 20, y: 250 });
+    expect(game).toBe(before);
+    drag(shelf(2), slot(0)); // a vaga tem dona: as duas trocam dentro da mochila
+    expect([spotOf('p5'), spotOf('p1')]).toEqual([['bag', 0], ['bag', 4]]);
+  });
+  it('mochila cheia: a peça fica na estante, com aviso', () => {
+    send('tap', slot(0));
+    while (game.stock.filter((o) => o.place === 'bag').length < 36) game = receive(game, newPart('peca.12', `p${game.nextId}`));
+    const before = game;
+    send('tap', shelf(0));
+    expect([game, said]).toEqual([before, t.game.full]);
+  });
 });

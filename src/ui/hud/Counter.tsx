@@ -1,14 +1,15 @@
-// O lado Balcão: o sino, o cliente e a barganha. As contas são de engine/sim/counter.ts; aqui só se mostra e se pergunta.
+// O Balcão: o cliente, a barganha e o fim do dia. O sino fica no pátio, em world/Yard.tsx. As contas são de engine/sim/counter.ts; aqui só se mostra e se pergunta.
 import type { ReactNode } from 'react';
 import { ECONOMY } from '../../engine/content/clients.ts';
-import { type Answer, buyFrom, dismiss, type Face, type Item, limitOf, referenceOf, refusalOf, ringBell, sellable, sellTo } from '../../engine/sim/counter.ts';
+import { type Answer, buyFrom, dismiss, type Face, type Item, limitOf, referenceOf, refusalOf, sellable, sellTo } from '../../engine/sim/counter.ts';
 import { billOf, closeDay } from '../../engine/sim/day.ts';
 import type { ClientId, GameState } from '../../engine/types/schema.ts';
-import { lang, t } from '../../i18n/index.ts';
+import { t } from '../../i18n/index.ts';
 import { replyCues } from '../audio/cues.ts';
 import { sound } from '../audio/sound.ts';
 import { nameOf } from '../input/hands.ts';
 import type { Ask } from './Confirm.tsx';
+import { credits } from './credits.ts';
 import type { Knob } from './guide.ts';
 import { Portrait } from './Portrait.tsx';
 import { prefs } from './prefs.ts';
@@ -19,8 +20,6 @@ type Manner = 'buying' | 'selling';
 /** O que se conversa no Balcão e a partida não guarda: o objeto fechado da fila que está à mostra, a oferta em curso, e a última cara de quem ouviu uma. Mora na Bancada, para trocar de lado não apagar nada. */
 export interface Talk { closed: number | null; bid: { on: string; amount: number } | null; last: { client: ClientId; kind: Manner; face: Face } | null }
 export const QUIET: Talk = { closed: null, bid: null, last: null };
-
-export const credits = (n: number) => n.toLocaleString(lang);
 
 interface Props {
   game: GameState;
@@ -64,7 +63,6 @@ export function Counter({ game, shown, onShow, talk: { closed, bid, last }, onTa
         {last && <Speech client={last.client} face={last.face} text={t.clients[last.client][last.kind][last.face]}><span className="muted">{w.gone(t.clients[last.client].name)}</span></Speech>}
         <p>{game.visits.length ? w.waiting(game.visits.length) : w.empty}</p>
         <div className="row">
-          <button className={look('bell', true)} disabled={!game.visits.length || !may('bell')} onClick={() => (onTalk(QUIET), onShow(null), onSay(''), onChange(ringBell))}>{w.bell}</button>
           <button className={look('closeDay')} disabled={!may('closeDay')} onClick={close}>{w.close}</button>
         </div>
       </section>

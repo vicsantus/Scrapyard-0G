@@ -2,7 +2,7 @@
 
 Etapas 7 a 17: tudo o que falta depois do protótipo ([PLANO.md](PLANO.md), etapas 1 a 6). Depois da 17, só polimento. Aprovado por Victor em 30/12/2026.
 
-**Mudou em 01/01/2027.** O jogo é um ferro-velho visto de cima, com um astronauta que anda, e a bancada é o que se abre ao chegar numa estação ([ferro-velho.md](regras/mundo/ferro-velho.md)). Entraram as etapas 7C, 7D e 10B, e o conteúdo cresceu para 34 objetos, umas 104 peças e 20 clientes.
+**Mudou em 01/01/2027.** O jogo é um ferro-velho visto de cima, com um personagem que anda, e a bancada é o que se abre ao chegar numa estação ([ferro-velho.md](regras/mundo/ferro-velho.md)). Entraram as etapas 7C, 7D e 10B, e o conteúdo cresceu para 34 objetos, umas 104 peças e 20 clientes.
 
 Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN/plano.md` antes de começar, com arquivos, testes e passos. As regras do jogo não se repetem aqui: cada etapa diz o que ler em `docs/regras/`. As decisões de Victor estão em [visao.md](regras/visao.md).
 
@@ -10,9 +10,9 @@ Este é o plano geral. Cada etapa ganha um plano próprio em `docs/etapas/etapaN
 |---|---|---|---|
 | 7 | Balcão e dinheiro (**feita em 30/12/2026**) | 6 | comprar sucata, vender criação e fechar o dia |
 | 7B | Encomendas e a nave (**código pronto em 31/12/2026**) | 7 | ter o que buscar em dias e em semanas |
-| **7C** | **O ferro-velho: a próxima** | 7B | andar pelo pátio e pela oficina, e jogar tudo o que já existe chegando às estações |
-| 7D | Sucata, mochila e Nível tecnológico | 7C | catar peça no chão, escolher o que carregar e montar uma bomba |
-| 8 | Consequências | 7D, dossiê 5A | enganar ou avisar o cliente, e ver o que volta |
+| 7C | O ferro-velho (**código pronto em 01/01/2027**) | 7B | andar pelo pátio e pela oficina, e jogar tudo o que já existe chegando às estações |
+| 7D | Sucata, mochila e Nível tecnológico (**código pronto em 01/01/2027**) | 7C | catar peça no chão, escolher o que carregar e montar uma bomba |
+| **8** | **Consequências: a próxima** | 7D, dossiê 5A | enganar ou avisar o cliente, e ver o que volta |
 | 9 | Preparar, e lote A | 8, dossiê 5B | descontaminar e testar antes de abrir 7 objetos novos |
 | 10 | Manual, Vitrine e tempo real | 8 | registrar descobertas e expor criações que ajudam a oficina |
 | 10B | Habilidades | 8, 9, 10 | escolher o que aprender em Solda, Desmonte e Comércio |
@@ -33,22 +33,22 @@ Uma só, em dois prompts que Victor roda no Gemini: [prompt-dossie-5.md](ideias/
 ## Vale para todas as etapas
 
 - Continua valendo a lista de [PLANO.md](PLANO.md): computador e celular iguais, motor puro, textos em `i18n/`, bancos e chaves com `scrapyard-0g`.
-- Todo sistema novo leva junto som (`voices.ts`, `cues.ts`), lição, "Segurar", texto em português e inglês, e arte com as 32 cores.
+- Todo sistema novo leva junto som (`voices.ts`, `cues.ts`), lição, "Segurar", texto em português e inglês, e arte com as 38 cores.
 - Mudou o save: `SAVE_VERSION`, passo em `registry.ts` e regra em `validator.ts`. Os ids já publicados não mudam.
 - Cada etapa termina jogável. `npm run economia` nasce na 7 e roda em todas.
-- **Nas etapas 7, 12 e 15, parar e perguntar:** ainda é gostoso mexer na peça? Se não, conserta antes de seguir. **Na 7C e na 7D, também:** andar e carregar peça ainda é gostoso depois de uma semana de jogo? Sem atalho entre estações, é o maior risco do plano.
+- **Nas etapas 7, 12 e 15, parar e perguntar:** ainda é gostoso mexer na peça? Se não, conserta antes de seguir. **Com a 7D pronta, também:** andar e carregar peça ainda é gostoso depois de uma semana de jogo? Sem atalho entre estações, é o maior risco do plano.
 - Da 7C em diante, o celular é só deitado, e todo sistema novo ganha um lugar no pátio ou na oficina.
 
 ## Tamanho do conteúdo
 
 - **Objetos:** 4 lotes de 7, com umas 20 peças novas e 8 repetidas por lote. No fim, **34 objetos e perto de 104 peças**. Até os setores chegarem na 16, os lotes A, B e C entram aos poucos, conforme os dias passam.
 - **Clientes:** 3 novos por lote, de 8 para **20**. Os 12 nomes propostos estão em [clientes-compradores.md](regras/conteudo/clientes-compradores.md).
-- **Setor:** de 15 a 20 dias de jogo, para caber uma crise (7 a 15) e um megaprojeto (3 a 6).
+- **Setor:** de 19 a 25 dias de jogo, com um trecho da nave em cada um, para caber uma crise (7 a 15) e um megaprojeto (3 a 6).
 - **Arte, o maior custo.** Falta desenhar, tudo por código:
 
 | O quê | Quanto | Etapa |
 |---|---|---|
-| Personagens andando, em 3 vistas | 21: o astronauta e 20 clientes, sobre um corpo-base | 7C (9), 9, 11, 13 e 16 (3 em cada) |
+| Personagens andando, em 3 vistas | 21: o personagem e 20 clientes, sobre um corpo-base | 7C (9), 9, 11, 13 e 16 (3 em cada) |
 | Cenário do pátio e da oficina | 1 completo; depois, 7 setores com chão, fundo e destroços próprios | 7C e 16 |
 | Nave dos sonhos, inclinada | 4 estados do primeiro trecho; depois, os outros 7 trechos | 7C e 16 |
 | Objetos | 28 | 9, 11, 13 e 16 |
@@ -101,7 +101,7 @@ Victor jogou o Balcão e achou legal, mas repetitivo: o dinheiro só compra mais
 **Entra:**
 - **Encomendas**, de 3 a 6 dias. São 3 módulos, entregues aos poucos, cada um com duas exigências que se contrariam na sucata, como "Temperatura ≥ 80 com Energia ≤ 20". Aparecem quando o Rádio é liberado, e o jogador escolhe uma entre duas. Sem prazo e sem punição.
 - O laudo diz se a criação serve, ou quanto falta. A encomenda paga mais que vender os módulos separados.
-- **Nave dos sonhos:** a carcaça à vista no Escritório, a tela nova. O primeiro trecho pede 3 encomendas e 4500 créditos, uns 15 a 20 dias.
+- **Nave dos sonhos:** a carcaça à vista no Escritório, a tela nova. O primeiro trecho pedia 3 encomendas e 4500 créditos, uns 15 a 20 dias; na 7D ganhou a lista de peças.
 - `npm run economia` passa a cumprir encomendas.
 
 **O que o motor mostrou** (30/12/2026, 1500 montagens ao acaso de cada tamanho, solda limpa):
@@ -120,12 +120,12 @@ Victor jogou o Balcão e achou legal, mas repetitivo: o dinheiro só compra mais
 
 ## Etapa 7C: o ferro-velho
 
-Plano detalhado: [plano-c.md](etapas/etapa7/plano-c.md).
+**Código pronto em 01/01/2027.** Falta Victor jogar e dizer se andar é gostoso. Plano detalhado: [plano-c.md](etapas/etapa7/plano-c.md).
 
 **Ler:** [ferro-velho.md](regras/mundo/ferro-velho.md), [pixel-art.md](regras/bancada/pixel-art.md), [mobile.md](regras/tecnico/mobile.md), [oficio.md](regras/bancada/oficio.md).
 
 **Entra:**
-- O pátio e a oficina vistos de cima, com câmera inclinada, e o astronauta que anda por teclado, mouse e dedo.
+- O pátio e a oficina vistos de cima, com câmera inclinada, e o personagem que anda por teclado, mouse e dedo.
 - Os quatro lados da bancada viram estações. Saem os quatro botões da barra e a tecla `M`.
 - O sino no mundo, e os clientes que vêm da Doca andando.
 - A nave dos sonhos no pátio, em 4 estados. Fornalha, rebocador, área de sucata e Quadro aparecem como cenário.
@@ -141,6 +141,8 @@ Plano detalhado: [plano-c.md](etapas/etapa7/plano-c.md).
 
 ## Etapa 7D: sucata, mochila e Nível tecnológico
 
+**Código pronto em 01/01/2027.** Falta Victor jogar e dizer se carregar peça entre estações é gostoso. O que mudou e o que se mediu: [plano-d.md](etapas/etapa7/plano-d.md).
+
 **Ler:** [ferro-velho.md](regras/mundo/ferro-velho.md), [avaliacao.md](regras/motor/avaliacao.md), [tesouros-estoque.md](regras/bancada/tesouros-estoque.md), [clientes-compradores.md](regras/conteudo/clientes-compradores.md), [save.md](regras/tecnico/save.md), [nomes.md](regras/motor/nomes.md).
 
 **Entra:**
@@ -149,14 +151,15 @@ Plano detalhado: [plano-c.md](etapas/etapa7/plano-c.md).
 - **Nível tecnológico**, o 13º atributo: no preço, na identidade e na Lupa. Não reage.
 - **Bomba**, o primeiro tipo de criação por faixa: Energia ≥ 75 com instabilidade ≥ 40.
 - O jogador simulado Catador em `npm run economia`.
+- A lista de peças dos três reparos da nave.
 
 Nível tecnológico e Bomba mexem no preço. Ficam na mesma etapa para reequilibrar a economia uma vez só.
 
-**Fecha:** as propostas da 7D em [divergencias.md](regras/divergencias.md).
+**Fechou:** P10 a P14 em [divergencias.md](regras/divergencias.md).
 
 **Pronto quando:**
 - Quem só cata nunca trava, e ganha menos que quem compra.
-- O cuidadoso continua terminando a nave em 15 a 20 dias.
+- O cuidadoso termina o primeiro trecho entre os dias 19 e 25.
 - Partida da versão 5 abre na 6 sem perder peça.
 - Sem Bomba e com Nível tecnológico 50 em tudo, o oráculo dá os números de hoje.
 - Victor joga uma semana de jogo e diz se carregar peça é gostoso.
@@ -308,7 +311,7 @@ Nível tecnológico e Bomba mexem no preço. Ficam na mesma etapa para reequilib
 - Três finais, conforme a reputação, e a oficina segue aberta.
 - Lote D: 7 objetos de fumaça, contrabando e anomalias (S7 e S8), e 3 clientes novos.
 
-**Pronto quando:** o simulador chega ao S8 pelos três caminhos, em 15 a 20 dias por setor, e o jogo continua depois do final.
+**Pronto quando:** o simulador chega ao S8 pelos três caminhos, em 19 a 25 dias de jogo por setor, e o jogo continua depois do final.
 
 ## Etapa 17: fechamento
 

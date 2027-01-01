@@ -21,11 +21,11 @@ Fechado na etapa 7. No código: `src/engine/content/clients.ts` (números), `sim
 
 - **Dia:** três visitas, na ordem compra, vende, compra, sem repetir cliente. Com a [nave consertada](../metas/megaprojetos.md), vem mais um comprador no fim. O sino chama cada uma. No Dia 1 vem só o Contrabandista, comprando.
 - **Uma coisa por visita:** fechou, vai embora.
-- **Previsto para a 7C:** o sino fica no mundo, em cima do balcão, e o cliente vem andando da Doca ([ferro-velho.md](../mundo/ferro-velho.md)).
+- **No pátio:** o sino fica no mundo, em cima do balcão, e o cliente vem andando da Doca ([ferro-velho.md](../mundo/ferro-velho.md)).
 - **O que trazem:** só objeto já liberado. Metade vem com segredo. O pedido é 1.1 × a soma dos valores-base, ±10%, e ninguém paga mais do que ele.
 - **Barganha:** o jogador propõe o valor, e o cliente responde com uma de 4 expressões, uma fala e a voz dele. Cada um tem 10 falas, porque reage diferente ao comprar e ao vender. Até 3 ofertas. A cada recusa ele cede um pouco. Referência: [figura do Recettear](../../pesquisa/2-bancada/1.1-benchmarks.md).
 - **Paciência:** cada ferramenta (uma vez por objeto) e cada oferta gastam um ponto; oferta absurda, dois. O último ponto é das ofertas: a ferramenta é recusada. O relógio não conta. Há opção de desligar, e aí só valem as 3 ofertas.
-- **Dívida:** a luz custa 40 créditos por dia. O que falta vira dívida, e metade de cada venda a paga. Sem objeto, sem criação, com menos de 4 peças e sem dinheiro para a Pistola mais barata, chega um lote grátis e sem segredo do programa de reciclagem.
+- **Dívida:** a luz custa 40 créditos por dia. O que falta vira dívida, e metade de cada venda a paga. Sem objeto, sem criação, com menos de 4 peças (ou só peças que juntas valem menos de 150 créditos) e sem dinheiro para a Pistola mais barata, chega um lote grátis e sem segredo do programa de reciclagem.
 
 | Expressão | Vendendo a ele | Comprando dele |
 |---|---|---|
@@ -39,11 +39,11 @@ Fechado na etapa 7. No código: `src/engine/content/clients.ts` (números), `sim
 | Cliente | Paga até | Cede (2ª, 3ª oferta) | Paciência | Traz | Recusa |
 |---|---|---|---|---|---|
 | Caminhoneiro | 1.00 | 4%, 2% | 3 | 2, 3 | Barulho ou Vibração ≥ 85 |
-| Colecionadora | 1.20 | 0%, 0% | 4 | 6 | qualquer defeito |
+| Colecionadora | 1.20 | 0%, 0% | 4 | 6 | qualquer defeito; objeto fechado com marca |
 | Contrabandista | 1.00 | 5%, 5% | 3 | 1, 4 | |
-| Bio-Cultivadora | 0.95 | 5%, 3% | 7 | 4, 5 | |
-| Inspetor | 1.00 | 3%, 0% | 5 | todos | Radiação ≥ 15 |
-| Novato | 0.90 | 10%, 10% | 6 | todos | Radiação ou Vivo > 50 |
+| Bio-Cultivadora | 0.95 | 5%, 3% | 7 | 4, 5 | Bomba |
+| Inspetor | 1.00 | 3%, 0% | 5 | todos | Radiação ≥ 15; Bomba |
+| Novato | 0.90 | 10%, 10% | 6 | todos | Radiação ou Vivo > 50; Bomba |
 | Cientista | 1.05 | 5%, 0% | 5 | 5, 6 | |
 | Revendedor | 0.95 | 0%, 10% | 5 | 1, 2, 3 | |
 
@@ -61,8 +61,8 @@ Os pesos e gostos à parte dão um nicho a cada um. Sem eles, em criações limp
 | Bio-Cultivadora | Bio-Contrabandista | `w_instab` 0 |
 | Inspetor | Engenheiro | `s_limpo` 2.50 · Refrigeração 0.95, Iluminação 1.20, Gerador 1.50, Propulsor 1.35, Música 1.55, Sucata 1.10 |
 | Novato | Fazendeiro | `s_defeito` 0 |
-| Cientista | Colecionador | `w_instab` 0.90, `s_limpo` 0 · Radiação 0.90, Gravidade 0.80, Vibração 0.60 · Refrigeração 0.55, Iluminação 0.65, Gerador 0.55, Propulsor 0.60 |
-| Revendedor | Engenheiro | `s_limpo` 2 · Magnetismo 0.90 · Refrigeração 1.00, Iluminação 1.25 |
+| Cientista | Colecionador | `w_instab` 0.90, `s_limpo` 0 · Radiação 0.90, Gravidade 0.80, Vibração 0.60 · Refrigeração 0.55, Iluminação 0.65, Gerador 0.55, Propulsor 0.60, Bomba 1.20 |
+| Revendedor | Engenheiro | `s_limpo` 2 · Magnetismo 0.90 · Refrigeração 1.00, Iluminação 1.25, Bomba 0.90 |
 
 ## Os 5 perfis de preço
 
@@ -92,15 +92,15 @@ Gravidade negativa favorece empuxo; positiva, atração. Com Radiação ≥ 75, 
 | `s_limpo` | 1.00 † | 1.50 | 0.00 | 0.25 | 0.25 |
 | `w_linhagem_extra` | 0.05 † | 0.10 † | 0.10 † | 0.55 | 0.35 † |
 
-`peso_funcao`. Os 8 com † ou vindos da fonte são de antes; os outros 32 e a coluna Sucata saíram da simulação da etapa 7. Iguais em `conferir.mjs`.
+`peso_funcao`. Os 8 com † ou vindos da fonte são de antes; os outros 32 e a coluna Sucata saíram da simulação da etapa 7; a coluna Bomba, da 7D. Iguais em `conferir.mjs`.
 
-| Perfil | Refrig. | Ilum. | Gerador | Propulsor | Música | Arma | Biocultivo | Arte | Sucata |
-|---|---|---|---|---|---|---|---|---|---|
-| Fazendeiro | 1.30 † | 1.15 † | 1.10 | 0.90 | 0.85 | 0.55 | 1.30 | 0.75 | 1.15 |
-| Engenheiro | 1.15 | 1.30 | 1.35 † | 1.50 | 1.05 | 0.95 | 0.80 | 0.75 | 1.20 |
-| Pirata | 0.85 | 0.95 | 0.75 | 0.75 | 1.45 | 1.40 | 0.75 | 0.85 | 0.75 |
-| Colecionador | 0.75 | 0.80 | 0.65 | 0.75 | 1.20 † | 0.75 | 0.80 | 1.45 † | 0.60 |
-| Bio-Contrabandista | 0.95 | 1.05 | 0.80 | 0.75 | 0.70 | 0.90 | 1.35 † | 0.95 | 0.70 |
+| Perfil | Refrig. | Ilum. | Gerador | Propulsor | Música | Arma | Biocultivo | Arte | Sucata | Bomba |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Fazendeiro | 1.30 † | 1.15 † | 1.10 | 0.90 | 0.85 | 0.55 | 1.30 | 0.75 | 1.15 | 0.50 |
+| Engenheiro | 1.15 | 1.30 | 1.35 † | 1.50 | 1.05 | 0.95 | 0.80 | 0.75 | 1.20 | 0.70 |
+| Pirata | 0.85 | 0.95 | 0.75 | 0.75 | 1.45 | 1.40 | 0.75 | 0.85 | 0.75 | 1.60 |
+| Colecionador | 0.75 | 0.80 | 0.65 | 0.75 | 1.20 † | 0.75 | 0.80 | 1.45 † | 0.60 | 0.80 |
+| Bio-Contrabandista | 0.95 | 1.05 | 0.80 | 0.75 | 0.70 | 0.90 | 1.35 † | 0.95 | 0.70 | 0.50 |
 
 † Deduzido dos 10 exemplos numéricos do dossiê 1, supondo valores em passos de 0.05. Não está escrito na fonte, mas reproduz os preços publicados.
 
@@ -127,7 +127,7 @@ Entram 3 por lote, nas etapas 9, 11, 13 e 16. Nomes, gostos e perfis são sugest
 
 **Equilíbrio:** com 8 clientes vale a regra de hoje, cada um o melhor comprador em 5% a 35% das criações. Com 20 ela não cabe, porque a média já é 5%: a proposta é de 1% a 20%.
 
-**Bomba** (7D): o Contrabandista paga bem, e o Inspetor recusa. Os outros saem no plano da 7D.
+**Bomba:** os pesos e as recusas dos 8 de hoje estão nas tabelas acima. Dos 12 propostos, cada um ganha o seu quando entrar.
 
 ---
 Origem: [8 clientes](../../pesquisa/2-bancada/4.3-clientes.md) · [matriz de compradores](../../pesquisa/1-motor/3-avaliacao-e-nomes.md)

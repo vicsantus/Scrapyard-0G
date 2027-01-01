@@ -30,7 +30,7 @@ type Grip = {
   last: Map<number, number>;
   /** "Segurar": anda sozinho. */
   auto: boolean;
-  /** Peça solta, a caminho da prateleira. */
+  /** Peça solta, a caminho da mochila. */
   part?: PartId;
   /** Corte ampliado: a ponta espera em `from` e anda o mesmo que o dedo, que pode estar em qualquer lugar. `shift`, em blocos: da ponta ao dedo, medido só no primeiro movimento, para a folga do toque não virar corte. */
   near?: { from: Point; shift: Point | null };
@@ -55,8 +55,8 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
   /** O que já se avançou em cada fixador. Mora só aqui: fechar a aba no meio volta ao começo, sem erro. */
   let works = new Map<string, Work>(), masks = new Map<string, Scrub>(), owner: unknown = null;
   const g = () => host.game()!, set = (next: Grip | null) => ((grip = next), host.holding(!!next?.part));
-  /** No Balcão e no Escritório não se desmonta nada. */
-  const away = () => host.side() === 'counter' || host.side() === 'office';
+  /** Só se desmonta no Desmontador. */
+  const away = () => host.side() !== 'strip';
   const inBlocks = (p: Point) => toBlocks(host.view(), p);
   /** Afagar e polir são com o dedo em cima; o resto, com a ponta acima dele. */
   const direct = (kind: Target['kind']) => kind === 'living' || kind === 'crust' || kind === 'treasure';
@@ -262,7 +262,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
       sync();
       const s = host.game();
       if (!s) return;
-      // No Balcão o objeto é do cliente: só se olha. O resto é da prateleira.
+      // No Balcão o objeto é do cliente: só se olha. O resto é da mochila.
       if (away()) {
         if (hands.busy() || !('x' in a) || a.type === 'nudge' || !inBench(a)) return hands.act(a);
         return a.type === 'tap' ? toggle(host, insideAt(a)) : a.type === 'hold' || a.type === 'miss' ? host.select(insideAt(a) ?? null) : undefined;
@@ -321,7 +321,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
       }
       return hands.tick(now);
     },
-    /** Põe na prateleira a peça solta. */
+    /** Põe na mochila a peça solta. */
     take,
     /** Por onde passa o corte ampliado; null sem ampliação. */
     near(): readonly Point[] | null { const s = host.game(), f = s && zoomed(s); return f ? pathOf(s, f) : null; },
@@ -352,7 +352,7 @@ export function createStrip(host: Host, hands: ReturnType<typeof createHands>) {
   };
 
   function take(part: PartId, slot?: number) {
-    host.change((s) => { const next = extract(s, part, slot); host.say(next === s ? heldBy(s, part) : next.salvage ? t.game.shelved(partName(part)) : t.strip.finished(t.objects[s.salvage!.object])); return next; });
+    host.change((s) => { const next = extract(s, part, slot); host.say(next === s ? (free(s, part) ? t.game.full : heldBy(s, part)) : next.salvage ? t.game.bagged(partName(part)) : t.strip.finished(t.objects[s.salvage!.object])); return next; });
   }
 }
 const middleOf = (s: GameState, part: PartId): Point => { const b = spotOf(s, part); return { x: b.x + b.w / 2, y: b.y + b.h / 2 }; };

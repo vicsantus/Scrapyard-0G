@@ -72,10 +72,10 @@ describe('idiomas', () => {
 
 it('o guia chama cada botão pelo nome que ele tem na tela', () => {
   for (const d of [ptBR, en]) {
-    const { guide: { steps, hold, touch, lessons, tooMuch }, strip: { tools, tips }, game } = d;
-    const { side } = d.strip, named: [string, string][] = [[steps.counter, side.counter], [steps.bell, d.counter.bell.split(' ').at(-1)!], [steps.offer, d.counter.offer.slice(0, 5)], [steps.closeDay, d.counter.close.split(' ').at(-1)!], [steps.show, d.clients.contrabandista.name], [steps.wrench, tools.wrench], [steps.pliers, tools.pliers], [steps.pliersAgain, tools.pliers], [steps.cutter, tools.cutter], [steps.torch, tools.torch], [steps.power, game.power], [steps.tip, tips.tri.replace('Ponteira ', '')]];
+    const { guide: { steps, go, leave, hold, touch, lessons, tooMuch }, strip: { tools, tips }, game } = d;
+    const { side } = d.strip, named: [string, string][] = [[go.strip, side.strip], [go.build, side.build], [go.counter, side.counter], [leave.yard, d.yard.leave], [leave.build, side.build], [steps.bell, d.counter.bell.split(' ').at(-1)!], [steps.offer, d.counter.offer.slice(0, 5)], [steps.closeDay, d.counter.close.split(' ').at(-1)!], [steps.show, d.clients.contrabandista.name], [steps.wrench, tools.wrench], [steps.pliers, tools.pliers], [steps.pliersAgain, tools.pliers], [steps.cutter, tools.cutter], [steps.torch, tools.torch], [steps.power, game.power], [steps.tip, tips.tri.replace('Ponteira ', '')]];
     for (const [text, name] of named) expect(text.toLowerCase()).toContain(name.toLowerCase());
-    for (const text of [...Object.values(steps), ...Object.values(hold), ...Object.values(touch), ...Object.values(lessons), tooMuch]) expect(text.length, text).toBeLessThanOrEqual(82); // cabe no cartão do menor celular
+    for (const text of [...Object.values(steps), ...Object.values(go), ...Object.values(leave), ...Object.values(hold), ...Object.values(touch), ...Object.values(lessons), tooMuch]) expect(text.length, text).toBeLessThanOrEqual(82); // cabe no cartão do menor celular
   }
 });
 

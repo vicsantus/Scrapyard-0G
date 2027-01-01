@@ -8,21 +8,21 @@ import { ptBR } from '../src/i18n/pt-BR.ts';
 import { stocked } from '../test/helpers.ts';
 import { busyDay, misplaced } from './counter.ts';
 import { officeDay } from './office.ts';
-import { layout, openGame } from './helpers.ts';
+import { layout, openGame, walkTo, resume } from './helpers.ts';
 
-const PHONES = [['em pé', 360, 740, 3], ['deitado', 740, 360, 3], ['720p em pé, no navegador', 360, 560, 2], ['deitado, no navegador', 800, 280, 3], ['deitado, tela HD', 740, 360, 2]] as const;
+const PHONES = [['deitado', 740, 360, 3], ['deitado, no navegador', 800, 280, 3], ['deitado, tela HD', 740, 360, 2]] as const;
 for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang, t] of [['pt-BR', ptBR], ['en', en]] as const) {
-  test(`celular ${name}, ${lang}: os lados e o painel do cliente cabem na tela, e o dedo faz tudo`, async ({ browser }) => {
+  test(`celular ${name}, ${lang}: a barra e o painel do cliente cabem na tela, e o dedo faz tudo`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage();
     // Saldo de 5 dígitos e dívida: o pior caso da barra. A Colecionadora tem a fala mais comprida, e o Motor, o nome.
     await openGame(page, { ...stocked('teste', 'Oficina 1', 12345), money: 12846, debt: 130, unlocked: 6, queue: [whole(5, 4)], met: ['novato'], visits: [visitOf('colecionadora'), { ...visitOf('contrabandista'), kind: 'sell', offer: whole(5, 9, true), ask: 1318 }, visitOf('cientista')] });
-    if (lang === 'en') { await page.evaluate(() => localStorage.setItem('scrapyard-0g:lang', 'en')); await page.reload(); await page.getByRole('button', { name: en.menu.resume('Oficina 1') }).tap(); }
+    if (lang === 'en') { await page.evaluate(() => localStorage.setItem('scrapyard-0g:lang', 'en')); await page.reload(); await resume(page); }
     const tap = (label: string) => page.getByRole('button', { name: label, exact: true }).tap(), check = async (what: string) => expect(await page.evaluate(misplaced), what).toEqual([]);
     await expect(page.getByRole('button', { name: t.game.power })).toBeVisible();
     await check('montar');
-    await tap(t.strip.side.counter);
+    await walkTo(page, 'counter', t);
     await check('sem cliente');
-    await tap(t.counter.bell);
+    await walkTo(page, 'bell', t);
     const { x, y } = (await layout(page)).slot(2);
     await page.touchscreen.tap(x, y);
     const buyer = page.getByRole('region', { name: t.clients.colecionadora.name });
@@ -35,7 +35,7 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang,
     await expect(buyer).toContainText(t.objects[5]);
     await check('objeto fechado');
     await tap(t.counter.refuse);
-    await tap(t.counter.bell);
+    await walkTo(page, 'bell', t);
     const seller = page.getByRole('region', { name: t.clients.contrabandista.name });
     await expect(seller).toContainText(t.counter.asks((1318).toLocaleString(lang)));
     await check('vendedor');
@@ -55,10 +55,9 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang,
 }
 
 test('a prateleira continua arrumável no Balcão, e a peça mostrada volta com o dedo', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage();
+  const context = await browser.newContext({ viewport: { width: 740, height: 360 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage();
   await openGame(page, busyDay());
-  await page.getByRole('button', { name: 'Balcão' }).tap();
-  await page.getByRole('button', { name: ptBR.counter.bell }).tap();
+  await walkTo(page, 'bell');
   const at = await layout(page);
   await page.touchscreen.tap(at.slot(1).x, at.slot(1).y);
   await expect(page.getByRole('region', { name: 'Novato' })).toContainText(ptBR.parts['peca.01']);
@@ -72,7 +71,7 @@ for (const [name, width, height, deviceScaleFactor] of PHONES) for (const [lang,
     const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, isMobile: true, hasTouch: true, locale: 'pt-BR' }), page = await context.newPage(), day = officeDay({ met: [...CLIENT_IDS] });
     // A criação na primeira vaga: não precisa passar a página da prateleira.
     await openGame(page, { ...day, stock: day.stock.map((o) => ({ ...o, slot: o.slot === 24 ? 0 : o.slot === 0 ? 24 : o.slot })) });
-    if (lang === 'en') { await page.evaluate(() => localStorage.setItem('scrapyard-0g:lang', 'en')); await page.reload(); await page.getByRole('button', { name: en.menu.resume('Oficina 1') }).tap(); }
+    if (lang === 'en') { await page.evaluate(() => localStorage.setItem('scrapyard-0g:lang', 'en')); await page.reload(); await resume(page); }
     await page.getByRole('button', { name: t.strip.inspect }).tap();
     await page.getByRole('button', { name: t.strip.tools.lens }).tap();
     const at = await layout(page), box = page.locator('.readout.priced');

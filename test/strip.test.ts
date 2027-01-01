@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fixadoresOf, OBJECTS } from '../src/engine/content/objects.ts';
 import { extract, free, loosen, trigger, valveCenter } from '../src/engine/sim/salvage.ts';
-import { newGame } from '../src/engine/sim/worldState.ts';
+import { newPart } from '../src/engine/content/parts.ts';
+import { newGame, receive } from '../src/engine/sim/worldState.ts';
 import { type FixadorId, type GameState, type ObjectId, type PartId, partsOf, type Tip } from '../src/engine/types/schema.ts';
 import { t } from '../src/i18n/index.ts';
 import { slotCorner, type View } from '../src/ui/canvas/workbenchRenderer.ts';
@@ -20,8 +21,8 @@ beforeEach(() => {
   open(1);
   [tool, tip, steady, selected, said, now, touch, zoom, side] = ['hand', 'hex', false, null, '', 0, false, null, 'strip'];
   const host: Host = {
-    side: () => side, tip: () => tip, steady: () => steady, game: () => game, view: () => (zoom ? near : view), tool: () => tool, top: () => 0, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id),
-    setTool: (x) => void (tool = x), scroll: () => {}, pan: () => {}, menu: () => {}, say: (text) => void (said = text), holding: () => {},
+    side: () => side, tip: () => tip, steady: () => steady, game: () => game, view: () => (zoom ? near : view), tool: () => tool, top: () => 0, page: () => 0, leaf: () => {}, selected: () => selected, change: (f) => void (game = f(game)), select: (id) => void (selected = id),
+    setTool: (x) => void (tool = x), scroll: () => {}, leave: () => {}, say: (text) => void (said = text), holding: () => {},
     zoom: () => zoom, setZoom: (id) => void (zoom = id), play: () => {}, open: () => true,
   };
   strip = createStrip(host, createHands(host));
@@ -315,7 +316,14 @@ describe('mão', () => {
     expect(free(game, 'peca.04')).toBe(true);
     const from = spot(1.5, 1.5);
     send('grab', from); send('move', slot(7)); send('drop', slot(7));
-    expect([game.salvage!.out, game.stock.map((o) => [o.peca.blueprint_id, o.slot]), said]).toEqual([['peca.04'], [['peca.04', 7]], t.game.shelved(t.parts['peca.04'])]);
+    expect([game.salvage!.out, game.stock.map((o) => [o.peca.blueprint_id, o.slot]), said]).toEqual([['peca.04'], [['peca.04', 7]], t.game.bagged(t.parts['peca.04'])]);
+  });
+  it('com a mochila cheia, a peça solta fica no objeto, com aviso', () => {
+    game = (['04.1', '04.2', '04.3'] as FixadorId[]).reduce((s, id) => loosen(s, id), game);
+    while (game.stock.length < 36) game = receive(game, newPart('peca.12', `p${game.nextId}`));
+    const before = game, from = spot(1.5, 1.5);
+    send('grab', from); send('move', slot(7)); send('drop', slot(7));
+    expect([game, said]).toEqual([before, t.game.full]);
   });
   it('tocar escolhe a peça do objeto; ferramenta errada diz qual serve', () => {
     send('tap', spot(3.5, 1.5));

@@ -1,5 +1,5 @@
 // O Escritório: as encomendas, a entrega dos módulos e os reparos da nave. Ação recusada devolve o próprio estado. Regra: docs/regras/metas/megaprojetos.md
-import { type Level, MODULES, type ModuleSpec, REWARD, SHIP, THEMES, wantOf } from '../content/orders.ts';
+import { type Item, type Level, MODULES, type ModuleSpec, REPAIRS, REWARD, THEMES, wantOf } from '../content/orders.ts';
 import { sum } from '../math.ts';
 import { Sfc32Stream } from '../rng/prng.ts';
 import { AT, type GameState, type Order, type Peca, type Rule, THEME_IDS, type ThemeId } from '../types/schema.ts';
@@ -58,7 +58,20 @@ export function deliver(s: GameState, id: string, at: number): GameState {
 }
 
 // ───────── A nave ─────────
-/** Falta reparo, e há encomenda completa e dinheiro para ele? */
-export const canRepair = (s: GameState): boolean => s.repairs < SHIP.repairs && s.filled > s.repairs && s.money >= SHIP.cost;
-export const repair = (s: GameState): GameState =>
-  canRepair(s) ? { ...s, money: s.money - SHIP.cost, repairs: s.repairs + 1, today: { ...s.today, spent: s.today.spent + SHIP.cost } } : s;
+/** O reparo de agora, ou undefined com a nave pronta. */
+export const repairOf = (s: Pick<GameState, 'repairs'>) => REPAIRS[s.repairs] as (typeof REPAIRS)[number] | undefined;
+/** Esta peça é a que o item pede? A criação segue a regra das encomendas: aceita defeito e peça fundida. */
+export const suits = (item: Item, p: Peca): boolean => ('part' in item ? p.blueprint_id === item.part && !p.defeitos.length && !p.esgotada : isMade(p) && !gaps(item.rules, p).length);
+/** Esta peça pode ser instalada agora no item `at`? Falta de dinheiro não conta aqui. */
+export function installs(s: GameState, id: string, at: number): boolean {
+  const item = repairOf(s)?.items[at], peca = s.stock.find((o) => o.peca.id === id)?.peca;
+  return !!item && !s.fitted.includes(at) && !!peca && sellable(s, id) && suits(item, peca);
+}
+/** Entrega a peça e paga a instalação dela. */
+export function fitPart(s: GameState, id: string, at: number): GameState {
+  const fee = repairOf(s)?.fee ?? 0;
+  return installs(s, id, at) && s.money >= fee ? { ...s, money: s.money - fee, fitted: [...s.fitted, at], stock: s.stock.filter((o) => o.peca.id !== id), today: { ...s.today, spent: s.today.spent + fee } } : s;
+}
+/** A lista está completa, e as encomendas também? O conserto já foi pago, item a item. */
+export const canRepair = (s: GameState): boolean => { const now = repairOf(s); return !!now && s.filled >= now.orders && s.fitted.length === now.items.length; };
+export const repair = (s: GameState): GameState => (canRepair(s) ? { ...s, repairs: s.repairs + 1, fitted: [] } : s);

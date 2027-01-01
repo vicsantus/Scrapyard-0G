@@ -1,6 +1,6 @@
 # Etapa 7C: o ferro-velho, visto de cima
 
-**A próxima.** A direção foi aprovada por Victor em 01/01/2027; o que está marcado como PROPOSTA ele ainda pode riscar. O lugar, os controles e o mapa estão em [ferro-velho.md](../../regras/mundo/ferro-velho.md), e aqui não se repetem.
+**Código pronto em 01/01/2027.** O que mudou ao fazer está no [fim](#o-que-mudou-ao-fazer). A direção foi aprovada por Victor em 01/01/2027; o que está marcado como PROPOSTA ele ainda pode riscar. O lugar, os controles e o mapa estão em [ferro-velho.md](../../regras/mundo/ferro-velho.md), e aqui não se repetem.
 
 ## Contexto
 
@@ -10,7 +10,7 @@ Hoje o jogo é uma bancada com quatro lados, trocados por quatro botões. A idei
 - Câmera inclinada, tipo Stardew; a bancada continua reta.
 - Só andando: saem os quatro botões e a tecla `M`.
 - Celular só deitado, no jogo todo.
-- Blocos de 32×32, astronauta de 32×48, oficina de 14×7 inteira na tela.
+- Blocos de 32×32, personagem de 32×48, oficina de 14×7 inteira na tela.
 - O Dia 1 começa no pátio, perto da porta.
 - Arte toda por código, com a skill [pixels-for-ai](https://github.com/vicsantus/pixels-for-ai).
 
@@ -33,11 +33,11 @@ Com a fórmula de `scaleFor` (`viewportScaler.ts`) e a barra de hoje. A oficina 
 | Janela de 1000×700 | 500×350 | 500×326 |
 | 4K | 480×270 | 480×246 |
 
-Cabe em todas, com 8 px de folga na mais baixa. No Android de 720p o astronauta fica com 32×48 px CSS.
+Cabe em todas, com 8 px de folga na mais baixa. No Android de 720p o personagem fica com 32×48 px CSS.
 
 ## Passo 1: amostra de arte, e parada
 
-Antes de qualquer outro desenho: o **astronauta** de frente, a **fornalha acesa** e um **pedaço de chão** de 6×4 blocos, com terra, aço e uma parede. Nas 32 cores, luz de cima e da esquerda, contorno de `#0d1117`.
+Antes de qualquer outro desenho: o **personagem** de frente, a **fornalha acesa** e um **pedaço de chão** de 6×4 blocos, com terra, aço e uma parede. Nas 38 cores, luz de cima e da esquerda, contorno de `#0d1117`.
 
 Victor olha no tamanho do jogo, no computador e no celular, e aprova ou muda. Só depois vem o resto. O fogo da fornalha sai do `bake.mjs` da skill, colado sobre a base desenhada.
 
@@ -55,7 +55,7 @@ Pasta nova, `src/ui/world/`:
 |---|---|
 | `Yard.tsx` | o canvas do mundo, a barra, a lista de botões "Ir até...", os avisos |
 | `yardRenderer.ts` | chão pré-desenhado uma vez; por cima, móveis, personagens e efeitos em ordem de altura |
-| `camera.ts` | segue o astronauta, para na borda do mapa e, na oficina, enquadra a oficina. Sempre em pixel inteiro |
+| `camera.ts` | segue o personagem, para na borda do mapa e, na oficina, enquadra a oficina. Sempre em pixel inteiro |
 | `yardInput.ts` | teclado, mouse e dedo viram "ande para lá" ou "abra isto". Sem DOM, testado em Node |
 
 - A escala sai de `watchCanvas`, a mesma da bancada: um tamanho de pixel só no jogo.
@@ -94,7 +94,7 @@ Pasta nova, `src/ui/world/`:
 
 - **Cenário:** chão, paredes, porta, bancada, Desmontador, Prateleira, balcão, sino, mesa, Quadro apagado, Doca, rebocador, cascos rasgados, painéis solares, cabos e o fundo de espaço.
 - **Nave dos sonhos** em 9×3 blocos, nos 4 estados. O desenho de lado que já existe fica no painel do Escritório.
-- **Astronauta:** parado e andando, nas três vistas.
+- **Personagem:** parado e andando, nas três vistas.
 - **Som** (`voices.ts`, `cues.ts`): passo no aço, passo na terra, abrir e sair da estação, a fornalha de longe. Tudo toca em `sons.html`.
 - **Menu:** o pátio ao fundo, vivo, sem jogador. Com "reduzir movimento", parado.
 - A lista dos desenhos, com tamanho e estado, fica em `arte/prompts.md`.
@@ -123,3 +123,14 @@ Pasta nova, `src/ui/world/`:
 - `npm run economia` e `test/oracle.test.ts` dão os números de hoje, e `SAVE_VERSION` continua 5.
 - O CI passa numa cópia limpa e em inglês, nos três navegadores.
 - Victor joga uns dias de jogo e diz se andar é gostoso. Se não for, conserta-se antes da 7D.
+
+## O que mudou ao fazer
+
+- **Lore:** Victor recusou a primeira amostra de arte. O lugar virou um planeta de ferro-velho, onde se respira: sai o astronauta, entra um personagem comum, com óculos na testa e mochila nas costas. Nas bordas, montanhas de sucata; o céu só aparece na beirada de cima.
+- **Paleta:** ganhou 6 tons de terra, medidos na imagem de referência. São 38 cores; o teto é 48.
+- **Guia:** 17 passos, e não 19. Andar não é um passo: fora do lugar dele, o cartão do passo manda ir até lá.
+- **Frente das estações:** declarada no mapa. No Balcão e no sino, só pelo lado de dentro: o de fora é do cliente.
+- **Barra do pátio:** sem a folga de 20 px do topo. Com ela, a oficina não caberia no Android.
+- **Rolagem da bancada:** saiu. Só servia ao celular em pé.
+- **Consertos achados no caminho:** o painel do vendedor ficou estreito sem os quatro botões, que alargavam a coluna; e, em "Segurar", o botão da etiqueta cobria a casa onde a peça ia pousar.
+- **Só com teclado** se anda, se abre tudo, se barganha e se fecha o dia. Escolher e arrastar peça continua pedindo mouse ou dedo, como antes desta etapa.

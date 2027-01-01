@@ -2,15 +2,6 @@
 # 0 carcaça, 1 casco fechado, 2 motor no lugar, 3 luzes acesas. Uso: arte/prompts.md.
 from tela import *
 
-def dentro(*pts):
-    """Teste de "está dentro" de um contorno qualquer."""
-    lados = list(zip(pts, pts[1:]+pts[:1]))
-    def f(x, y):
-        a = False
-        for (x0, y0), (x1, y1) in lados:
-            if (y0 <= y+.5) != (y1 <= y+.5) and x+.5 < x0+(y+.5-y0)*(x1-x0)/(y1-y0): a = not a
-        return a
-    return f
 CASCO = dentro((46, 19), (58, 14), (140, 14), (166, 17), (196, 26), (214, 35), (206, 40), (176, 46), (60, 47), (46, 42))
 LEME = dentro((56, 17), (68, 4), (86, 4), (80, 17))
 PORAO = dentro((90, 44), (98, 53), (146, 53), (156, 44))

@@ -11,7 +11,7 @@ import { closeDay } from '../src/engine/sim/day.ts';
 import { diffCues, replyCues, runCues } from '../src/ui/audio/cues.ts';
 import { ASK, busyDay } from '../e2e/counter.ts';
 import { officeDay, OPEN } from '../e2e/office.ts';
-import { accept, deliver, quit, repair } from '../src/engine/sim/orders.ts';
+import { accept, deliver, fitPart, quit, repair } from '../src/engine/sim/orders.ts';
 import { at, opened, stocked } from './helpers.ts';
 
 const open = (n: ObjectId): GameState => opened(n);
@@ -66,7 +66,7 @@ describe('o que mudou na partida, em som', () => {
 describe('o Balcão', () => {
   it('o sino chama, e quem entra fala; dispensar é só o clique', () => {
     const s = busyDay(), here = ringBell(s);
-    expect([diffCues(s, here), diffCues(here, dismiss(here))]).toEqual([['bell', 'novato'], []]);
+    expect([diffCues(s, here), diffCues(here, dismiss(here))]).toEqual([['bell'], []]);
   });
   it('a oferta: fechou, moedas e a cara; não fechou, a cara e a voz. A partida em si não soa', () => {
     expect([replyCues('novato', 'bright'), replyCues('novato', 'smile'), replyCues('inspetor', 'sigh'), replyCues('inspetor', 'angry')]).toEqual([['coins', 'bright'], ['coins', 'smile'], ['sigh', 'inspetor'], ['angry', 'inspetor']]);
@@ -76,7 +76,9 @@ describe('o Balcão', () => {
   });
   it('no Escritório: módulo entregue, encomenda completa e reparo da nave têm o seu som', () => {
     const open = officeDay({ offers: [], order: OPEN }), one = deliver(open, 'p25', 0), last = { ...open, order: { ...OPEN, modules: OPEN.modules.map((m, i) => ({ ...m, done: i > 0 })) } }, full = deliver(last, 'p25', 0);
-    expect([diffCues(open, one), diffCues(last, full), diffCues(full, repair(full))]).toEqual([['coins', 'smile'], ['coins', 'finished'], ['repair']]);
+    expect([diffCues(open, one), diffCues(last, full), diffCues(full, repair({ ...full, fitted: [0] }))]).toEqual([['coins', 'smile'], ['coins', 'finished'], ['repair']]);
+    const rich = { ...full, money: 9000, stock: stocked('g', 'x', 1).stock };
+    expect(diffCues(rich, fitPart(rich, 'p8', 0))).toEqual(['snap']);
     expect([diffCues(open, quit(open)), diffCues(officeDay(), accept(officeDay(), 0))]).toEqual([[], []]);
   });
   it('achar o segredo do objeto do cliente soa como na bancada, e pegar a ferramenta não', () => {

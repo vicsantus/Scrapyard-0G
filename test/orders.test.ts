@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CLIENTS, ECONOMY } from '../src/engine/content/clients.ts';
-import { type Level, MODULES, REWARD, SHIP, THEMES, wantOf } from '../src/engine/content/orders.ts';
+import { type Level, MODULES, REPAIRS, REWARD, THEMES, wantOf } from '../src/engine/content/orders.ts';
 import { newPart } from '../src/engine/content/parts.ts';
 import { drawVisits, ringBell } from '../src/engine/sim/counter.ts';
 import { closeDay } from '../src/engine/sim/day.ts';
-import { accept, canRepair, deliver, drawOffers, fits, gaps, inOrder, meets, quit, readings, repair, themesAt } from '../src/engine/sim/orders.ts';
-import { newGame, pin } from '../src/engine/sim/worldState.ts';
+import { accept, canRepair, deliver, drawOffers, fitPart, fits, gaps, inOrder, installs, meets, quit, readings, repair, themesAt } from '../src/engine/sim/orders.ts';
+import { move, newGame, pin } from '../src/engine/sim/worldState.ts';
 import { type AtributoId, type GameState, type Order, type Peca, type Rule, THEME_IDS } from '../src/engine/types/schema.ts';
 import { isGameState } from '../src/persistence/migrations/validator.ts';
 import { isTrap, LEVELS, rawParts, sample } from '../tools/encomendas.ts';
@@ -14,9 +14,9 @@ import { fake, stocked, vector } from './helpers.ts';
 const rule = (attr: AtributoId, op: Rule['op'], value: number): Rule => ({ attr, op, value });
 /** Uma criação guardada, com o laudo dela. */
 const made = (id: string, attrs: Partial<Record<AtributoId, number>>): Peca =>
-  ({ ...fake(id, attrs), blueprint_id: 'BAKED', laudo: { vector: vector(attrs), reactions: [], parts: 2, idle: 0, value: 100, origins: 1, fused: 0, depth: 0, discount: 0, instability: 0 } }) as Peca;
+  ({ ...fake(id, attrs), blueprint_id: 'BAKED', laudo: { vector: vector(attrs), reactions: [], parts: 2, idle: 0, value: 100, origins: 1, fused: 0, depth: 0, discount: 0, instability: 0, tech: 50 } }) as Peca;
 const order: Order = { theme: 'estufa', bonus: 500, modules: [[rule('umidade', '>=', 60), rule('vivo', '<=', 10)], [rule('brilho', '>=', 70), rule('radiacao', '<=', 10)], [rule('energia', '<=', -60), rule('temp', '<=', 10)]].map((rules, i) => ({ rules, pay: 100 * (i + 1), done: false })) };
-const shelf = (...pecas: Peca[]): GameState => ({ ...stocked('g', 'x', 7), nextId: 50, money: 1000, order, stock: pecas.map((peca, slot) => ({ peca, slot, day: 1, pinned: false })), lineageLedger: pecas.map((p) => ({ id: p.id, kind: 'BAKED', name: p.nome, day: 1, origin: 'ORIG_ORBITAL', parents: [] })) });
+const shelf = (...pecas: Peca[]): GameState => ({ ...stocked('g', 'x', 7), nextId: 50, money: 1000, order, stock: pecas.map((peca, slot) => ({ peca, place: 'bag', slot, day: 1, pinned: false })), lineageLedger: pecas.map((p) => ({ id: p.id, kind: 'BAKED', name: p.nome, day: 1, origin: 'ORIG_ORBITAL', parents: [] })) });
 const wet = made('p30', { umidade: 60, vivo: 10 }), lamp = made('p31', { brilho: 80 }), drain = made('p32', { energia: -70 });
 
 describe('o que serve', () => {
@@ -125,11 +125,28 @@ describe('a tabela de módulos, no motor de verdade', () => {
 });
 
 describe('a nave', () => {
-  const rich: GameState = { ...stocked('g', 'x', 7), money: 9000, filled: 1 };
-  it('cada reparo pede uma encomenda completa e o dinheiro', () => {
-    const s = repair(rich);
-    expect([s.repairs, s.money, s.today.spent, canRepair(s), repair(s)]).toEqual([1, 9000 - SHIP.cost, SHIP.cost, false, s]);
-    for (const poor of [{ ...rich, money: SHIP.cost - 1 }, { ...rich, filled: 0 }]) expect(repair(poor)).toBe(poor);
+  const rich: GameState = { ...stocked('g', 'x', 7), money: 9000, filled: 1 }, [hull] = REPAIRS;
+  it('cada item é entregue e pago por vez; com a lista e as encomendas completas, consertar é grátis', () => {
+    expect([canRepair(rich), installs(rich, 'p8', 0), installs(rich, 'p7', 0), fitPart(rich, 'p7', 0)]).toEqual([false, true, false, rich]);
+    const s = fitPart(rich, 'p8', 0);
+    expect([s.fitted, s.money, s.today.spent, s.stock.some((o) => o.peca.id === 'p8'), isGameState(s)]).toEqual([[0], 9000 - hull.fee, hull.fee, false, true]);
+    expect([canRepair(s), canRepair({ ...s, filled: 0 }), repair({ ...s, filled: 0 }).repairs]).toEqual([true, false, 0]);
+    const done = repair(s);
+    expect([done.repairs, done.fitted, done.money, canRepair(done)]).toEqual([1, [], s.money, false]);
+    const poor = { ...rich, money: hull.fee - 1 };
+    expect([installs(poor, 'p8', 0), fitPart(poor, 'p8', 0)]).toEqual([true, poor]);
+  });
+  it('a peça da lista tem de estar inteira, na mochila, sem pino e fora da bancada', () => {
+    const marred = (change: Partial<Peca>): GameState => ({ ...rich, stock: rich.stock.map((o) => (o.peca.id === 'p8' ? { ...o, peca: { ...o.peca, ...change } as Peca } : o)) });
+    for (const s of [marred({ defeitos: ['RISCO_LIXA'] }), marred({ esgotada: true }), pin(rich, 'p8'), move(rich, 'p8', 'shelf'), { ...rich, bench: [{ id: 'p8', x: 0, y: 0, turns: 0 as const }] }]) expect([installs(s, 'p8', 0), fitPart(s, 'p8', 0)]).toEqual([false, s]);
+  });
+  it('a criação da lista aceita defeito e peça fundida, e tem de cumprir as três exigências', () => {
+    const rules = REPAIRS[2].items[1], want = { brilho: 75, energia: -30, fumaca: 20 }, lights = (peca: Peca): GameState => ({ ...rich, stock: [{ peca, place: 'bag', slot: 0, day: 1, pinned: false }], filled: 3, repairs: 2, nextId: 50 });
+    expect('rules' in rules && rules.rules).toHaveLength(3);
+    const good = made('p30', want), scratched = { ...good, defeitos: ['GAMBIARRA'] } as Peca, melted = { ...fake('p30', want, { volatilidade: 20 }) };
+    for (const p of [good, scratched, melted]) expect(installs(lights(p), 'p30', 1)).toBe(true);
+    for (const p of [made('p30', { ...want, brilho: 74 }), made('p30', { ...want, energia: -31 }), made('p30', { ...want, fumaca: 21 }), fake('p30', want)]) expect(installs(lights(p), 'p30', 1)).toBe(false);
+    expect(canRepair(fitPart(lights(good), 'p30', 1))).toBe(false); // falta a Lâmpada
   });
   it('pronta, não aceita um quarto reparo, e traz um comprador a mais por dia', () => {
     const s: GameState = { ...rich, filled: 4, repairs: 3 };
@@ -139,6 +156,6 @@ describe('a nave', () => {
     expect(new Set(next.visits.map((v) => v.client)).size).toBe(4);
     expect([isGameState(next), isGameState(ringBell(next))]).toEqual([true, true]);
     expect(drawVisits({ ...s, repairs: 2 }).visits).toEqual(next.visits.slice(0, 3));
-    expect(ECONOMY.light).toBeLessThan(SHIP.cost);
+    expect(ECONOMY.light).toBeLessThan(REPAIRS[0].fee);
   });
 });

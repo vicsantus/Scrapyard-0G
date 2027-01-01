@@ -27,11 +27,15 @@ afterEach(() => vi.unstubAllGlobals());
 const game = { ...stocked('g1', 'Oficina São João', 42), salvage: whole(1) };
 const copy = (key: string) => box.stored.get(key) as SaveEnvelope<typeof game>;
 /** O que a versão 4 trouxe, numa partida que não tinha dinheiro nem Balcão. */
-const COUNTER = { money: 150, debt: 0, client: null, visits: [], queue: [], sales: [], met: [], today: { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 }, lineageLedger: [], offers: [], order: null, filled: 0, repairs: 0 };
+const COUNTER = { money: 150, debt: 0, client: null, visits: [], queue: [], sales: [], met: [], today: { earned: 0, spent: 0, debtPaid: 0, sold: 0, bought: 0 }, lineageLedger: [], offers: [], order: null, filled: 0, repairs: 0, scrap: [], fitted: [] };
 /** O que a versão 5 trouxe: as encomendas e a nave. */
-const OFFICE = { offers: [], order: null, filled: 0, repairs: 0 };
+const OFFICE = { offers: [], order: null, filled: 0, repairs: 0, scrap: [], fitted: [] };
+/** Como a versão 5 gravava: um lugar só, e peça sem nível tecnológico. */
+const flat = <G extends Pick<GameState, 'stock'>>(g: G) => { const { scrap, fitted, ...rest } = g as G & GameState; return { ...rest, stock: g.stock.map(({ place, ...o }) => { const { tecnologia, ...peca } = o.peca; return { ...o, peca }; }) }; };
+/** E o que a versão 6 faz com isso: tudo na prateleira, menos o que está na bancada, cada lugar com vagas seguidas. */
+const placedIn = (g: Pick<GameState, 'stock' | 'bench'>) => { const next = { bag: 0, shelf: 0 }; return [...g.stock].sort((a, b) => a.slot - b.slot).map((o) => { const place = g.bench.some((b) => b.id === o.peca.id) ? 'bag' as const : 'shelf' as const; return { ...o, place, slot: next[place]++ }; }); };
 /** A mesma partida como a versão 3 gravava. */
-const older = (g: GameState) => { const { offers, order, filled, repairs, money, debt, client, visits, queue, sales, met, today, lineageLedger, salvage, ...rest } = g, { seed, secret, ...object } = salvage!; return { ...rest, salvage: object }; };
+const older = (now: GameState) => { const g = flat(now) as GameState, { offers, order, filled, repairs, money, debt, client, visits, queue, sales, met, today, lineageLedger, salvage, ...rest } = g, { seed, secret, ...object } = salvage!; return { ...rest, salvage: object }; };
 /** A partida com a primeira peça na vaga `30 + x`: um estado diferente para cada número. */
 const at = (x: number) => shelve(game, 'p1', 30 + x);
 
@@ -98,14 +102,14 @@ describe('migração', () => {
   it('save da versão 2 guarda peças, bancada e juntas, e ganha a Pistola para desmontar', async () => {
     const { salvage, opened, unlocked, ...rest } = older(at(3));
     box.stored.set('g1:A', seal(rest, 1, 1, 2));
-    expect((await loadGame('g1')).game).toEqual({ ...rest, salvage: whole(1, 1, true), opened: 1, unlocked: 1, ...COUNTER });
+    expect((await loadGame('g1')).game).toEqual({ ...rest, stock: placedIn(at(3)), salvage: whole(1, 1, true), opened: 1, unlocked: 1, ...COUNTER });
   });
 
   it('save da versão 3 ganha dinheiro e fila, e o objeto aberto mantém o fio-gatilho, a válvula e o segredo', async () => {
     const now = opened(4, 7, at(3)), before = older({ ...now, salvage: { ...now.salvage!, loose: ['13.1'], found: true } });
     box.stored.set('g1:A', seal(before, 1, 1, 3));
     const next = (await loadGame('g1')).game;
-    expect(next).toEqual({ ...before, salvage: { ...before.salvage, seed: 7, secret: true }, ...COUNTER });
+    expect(next).toEqual({ ...before, stock: placedIn(now), salvage: { ...before.salvage, seed: 7, secret: true }, ...COUNTER });
     // A chave de antes era v1|bench|<semente>|<peça>|<quantos abriu>.
     const rng = Sfc32Stream.fromDomain('v1|bench|42|peca.16|7');
     expect(trigger(next)).toBe(['16.1', '16.2', '16.3'][rng.nextInt(3)]);
@@ -114,7 +118,7 @@ describe('migração', () => {
 
   it('criação e fusão da versão 3 entram no livro de linhagem, e o save abre', async () => {
     const s = game.stock[0].peca, baked = { ...s, blueprint_id: 'BAKED', id: 'p30' } as Peca, fused = { ...fake('p31', { temp: 40, brilho: 30 }, { volatilidade: 20 }) };
-    const extra = [baked, fused].map((peca, i) => ({ peca, slot: 30 + i, day: 1, pinned: false }));
+    const extra = [baked, fused].map((peca, i) => ({ peca, place: 'bag' as const, slot: 30 + i, day: 1, pinned: false }));
     box.stored.set('g1:A', seal(older({ ...game, nextId: 40, stock: [...game.stock, ...extra] }), 1, 1, 3));
     const ledger = (await loadGame('g1')).game.lineageLedger;
     expect(ledger).toEqual([
@@ -124,11 +128,34 @@ describe('migração', () => {
   });
 
   it('save da versão 4 abre sem encomenda e com a nave por consertar, e recebe ofertas na próxima manhã', async () => {
-    const { offers, order, filled, repairs, ...before } = { ...game, unlocked: 3 as const };
+    const { offers, order, filled, repairs, ...before } = flat({ ...game, unlocked: 3 as const });
     box.stored.set('g1:A', seal(before, 1, 1, 4));
     const next = (await loadGame('g1')).game;
-    expect(next).toEqual({ ...before, ...OFFICE });
+    expect(next).toEqual({ ...before, stock: placedIn(game), ...OFFICE });
     expect(closeDay(next).offers).toHaveLength(2);
+  });
+
+  it('save da versão 5: mais de 36 peças na bancada, o que passa da mochila volta para a prateleira, com as juntas; nível sai da tabela congelada', async () => {
+    const small = Array.from({ length: 40 }, (_, i) => ({ peca: newPart('peca.02', `p${i + 1}`), place: 'shelf' as const, slot: i * 2, day: 1, pinned: i === 3 }));
+    const bench = small.map((o, i) => ({ id: o.peca.id, x: i % 8, y: Math.floor(i / 8), turns: 0 as const })), tie = (a: number, b: number) => ({ peca_a_id: `p${a}`, socket_a_id: 'L00', peca_b_id: `p${b}`, socket_b_id: 'O00', tipo_acabamento: 'SOLDA_LIMPA' as const });
+    box.stored.set('g1:A', seal(flat({ ...game, nextId: 41, stock: small, bench, joints: [tie(1, 2), tie(36, 37), tie(38, 39)] }), 1, 1, 5));
+    const next = (await loadGame('g1')).game, of = (place: string) => next.stock.filter((o) => o.place === place);
+    expect([of('bag').length, of('shelf').map((o) => o.peca.id), next.bench.length, next.joints]).toEqual([36, ['p37', 'p38', 'p39', 'p40'], 36, [tie(1, 2)]]);
+    expect([of('bag').map((o) => o.slot), next.stock.every((o) => o.peca.tecnologia === 60), next.stock[3].pinned]).toEqual([Array.from({ length: 36 }, (_, i) => i), true, true]);
+  });
+
+  it('na migração, criação e fundida ficam com a média das peças que o resumo lembra, ou 50', async () => {
+    const nome = (chave: string) => ({ tipo: 'chave' as const, chave }), summary = (...l: string[]) => l.map((c) => ({ nome: nome(c), origem_principal: 'ORIG_ORBITAL' }));
+    const s = game.stock[0].peca, laudo = { vector: s.atributos_base, reactions: [], parts: 2, idle: 0, value: 115, origins: 1, fused: 0, depth: 0, discount: 0, instability: 1 };
+    const pecas = [{ ...s, id: 'p30', blueprint_id: 'BAKED', laudo, pecas_consumidas_resumo: summary('peca.01', 'peca.23') }, { ...s, id: 'p31', blueprint_id: 'BAKED', laudo, pecas_consumidas_resumo: summary('fundida.R16') }] as unknown as Peca[];
+    box.stored.set('g1:A', seal(flat({ ...game, nextId: 40, stock: pecas.map((peca, i) => ({ peca, place: 'bag' as const, slot: i, day: 1, pinned: false })) }), 1, 1, 5));
+    const l = (await loadGame('g1')).game.stock.map((o) => o.peca);
+    expect(l.map((p) => [p.tecnologia, (p as { laudo?: { tech: number } }).laudo!.tech])).toEqual([[58, 58], [50, 50]]);
+  });
+
+  it('a tabela congelada da versão 6 é a do catálogo de hoje', () => {
+    const all = MIGRATIONS[5](flat(game)) as unknown as GameState;
+    expect(all.stock.map((o) => o.peca.tecnologia)).toEqual(game.stock.map((o) => o.peca.tecnologia));
   });
 
   it('encomenda e nave inventadas são recusadas, uma regra por vez', () => {
@@ -144,7 +171,7 @@ describe('migração', () => {
   });
 
   it('dinheiro, visita, venda e laudo inventados são recusados', () => {
-    const visit = visitOf('novato'), made = newPart('peca.01', 'p1'), laudo = { vector: made.atributos_base, reactions: ['R12' as const], parts: 2, idle: 0, value: 115, origins: 2, fused: 0, depth: 0, discount: 0.05, instability: 12 };
+    const visit = visitOf('novato'), made = newPart('peca.01', 'p1'), laudo = { vector: made.atributos_base, reactions: ['R12' as const], parts: 2, idle: 0, value: 115, origins: 2, fused: 0, depth: 0, discount: 0.05, instability: 12, tech: 45 };
     const baked = { ...made, blueprint_id: 'BAKED' as const, laudo }, withPart = (peca: object) => ({ ...game, stock: [{ ...game.stock[0], peca }], bench: [], joints: [] });
     const ok: object[] = [game, { ...game, client: visit }, { ...game, visits: [visit, { ...visitOf('caminhoneiro'), kind: 'sell', offer: whole(2, 3), ask: 340 }], unlocked: 2 }, { ...game, queue: [{ ...whole(1, 3), found: true, secret: true }] }, withPart(baked)];
     for (const g of ok) expect(isGameState(g), JSON.stringify(g).slice(0, 200)).toBe(true);

@@ -6,7 +6,7 @@ import { OBJECT_IDS } from '../src/engine/types/schema.ts';
 import { ART } from '../tools/paleta.ts';
 import { readPng } from '../tools/png.ts';
 import { begin, dismantle, fresh, mouse, ORDER, partId, sequence, undo } from './bench.ts';
-import { layout, revision, type Spot, status } from './helpers.ts';
+import { layout, revision, type Spot, status, walkTo, resume } from './helpers.ts';
 
 test.setTimeout(120_000);
 test.use({ trace: 'off' });
@@ -34,7 +34,7 @@ test('erro fica na peça: a marca, o tesouro perdido e a ordem errada continuam 
   await expect(status(page)).toHaveText(t.strip.why.EARTH);
   await expect.poll(() => revision(page)).toBe(2);
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   const at = await layout(page), { x, y } = at.bench(1.5, 1.5), tag = page.getByRole('region', { name: t.parts['peca.04'] });
   await page.mouse.click(x, y);
   await expect(tag).toContainText(t.defects.PONTA_CHAMUSCADA);
@@ -47,7 +47,7 @@ test('erro fica na peça: a marca, o tesouro perdido e a ordem errada continuam 
   await page.getByRole('button', { name: t.tag.shelve }).click();
   await expect.poll(() => revision(page)).toBe(5);
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   const slot = (await layout(page)).slot(1);
   await page.mouse.click(slot.x, slot.y);
   await expect(tag).toContainText(t.defects.PONTA_CHAMUSCADA);
@@ -71,24 +71,28 @@ test('inspeção: número exato, tesouro confirmado antes de abrir, e a réplica
   await expect(page.getByRole('region', { name: t.parts['peca.10'] })).toContainText(t.treasures.REPLICA);
 });
 
-test('partida nova: abre na Pistola, com a prateleira vazia, e M passa pelos três lados', async ({ page }) => {
+test('partida nova: começa no pátio, com a prateleira vazia, e cada estação se abre andando', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await page.getByRole('switch', { name: 'Com guia: sim' }).click();
   await page.getByRole('button', { name: 'Começar' }).click();
-  await expect(page.getByRole('button', { name: 'Ligar' })).toBeHidden();
+  await expect(page.locator('.yard-hud')).toBeVisible();
+  // Sem o guia, ficam as lições: a primeira é a da sucata, e ✓ tira o cartão da frente.
+  await expect(page.getByRole('region', { name: 'Guia' })).toContainText(t.guide.lessons.scrap);
+  await page.getByRole('button', { name: t.guide.got }).click();
   await expect(page.getByRole('region', { name: 'Guia' })).toBeHidden();
+  await walkTo(page, 'strip');
+  await expect(page.getByRole('button', { name: 'Ligar' })).toBeHidden();
   const { x, y } = (await layout(page)).bench(3.5, 1.5);
   await page.mouse.click(x, y);
   await expect(page.getByRole('region', { name: t.parts['peca.02'] })).toContainText('1 parafuso, núcleo no encaixe');
-  await page.keyboard.press('m');
+  await walkTo(page, 'build');
   await expect(page.getByRole('button', { name: 'Ligar' })).toBeVisible();
-  await page.keyboard.press('m');
-  await expect(page.getByRole('button', { name: 'Ligar' })).toBeHidden();
+  await walkTo(page, 'office');
   await expect(page.getByRole('region', { name: t.strip.side.office })).toBeVisible();
-  await page.keyboard.press('m');
-  await expect(page.getByRole('button', { name: t.counter.bell })).toBeVisible();
-  await page.keyboard.press('m');
+  await walkTo(page, 'counter');
+  await expect(page.getByRole('button', { name: t.counter.close })).toBeVisible();
+  await walkTo(page, 'strip');
   await expect(status(page)).toHaveText(t.strip.hints.hand);
 });
 

@@ -52,15 +52,21 @@ export interface Buyer {
 const REFERENCE: Buyer = { pref_atributos: ATTRS.map(() => 0), w_instab: 0, s_defeito: 1, s_limpo: 1, w_linhagem_extra: 0, peso_funcao: {} };
 
 export interface Entry extends Laudo {
+  /** Saiu estável da alavanca: só criação vira Bomba. */
+  made?: true;
   /** Soma dos pesos dos defeitos. */
   flaws: number;
   /** Vetores das últimas vendas, da mais nova para a mais velha. */
   sales?: readonly VetorAtributos12D[];
 }
+/** Energia muito alta numa criação nervosa. Vale seja qual for a função, e nunca em peça bruta nem fundida. */
+export const isBomb = (e: Entry): boolean => !!e.made && e.vector[AT.energia] >= 75 && e.instability >= 40;
+/** O nível de uma peça feita de outras: a média, pesada pelo valor-base. */
+export const techOf = (parts: readonly Pick<Peca, 'tecnologia' | 'valor_base'>[]): number => Math.round(sum(parts.map((p) => p.tecnologia * p.valor_base)) / sum(parts.map((p) => p.valor_base)));
 export type Priced = Omit<Avaliacao, 'conflitos' | 'pecas_ociosas_ids' | 'defeitos'>;
 
 export function price(e: Entry, buyer: Buyer = REFERENCE): Priced {
-  const { main, score, others } = detect(e.vector, e.reactions, e.fused), v = e.vector.map((x) => x / 100);
+  const { main, score, others } = detect(e.vector, e.reactions, e.fused), job: FuncaoEmergente = isBomb(e) ? 'BOMBA' : main, v = e.vector.map((x) => x / 100);
   const effective = e.value <= 500 ? e.value : 500 + 250 * tanhDet((e.value - 500) / 350);
   const bonuses = e.reactions.map((id, i) => ({ reacao_id: id, bonus: USEFUL.find((r) => r.id === id)!.bonus * powInt(0.5, e.reactions.slice(0, i).filter((x) => x === id).length) }));
 
@@ -78,13 +84,18 @@ export function price(e: Entry, buyer: Buyer = REFERENCE): Priced {
   const m_novidade = Math.max(0.35, 1 / (1 + 0.45 * alike));
   const align = dot(v, buyer.pref_atributos) / Math.max(1.5, sum(v.map(Math.abs))) + (e.vector[AT.radiacao] >= 75 ? 0.3 * buyer.pref_atributos[AT.radiacao] : 0);
   const m_cliente = clamp(
-    (buyer.peso_funcao[main] ?? 1) * (1 + 0.55 * align + 0.45 * buyer.w_instab * (e.instability / 100) + buyer.w_linhagem_extra * (m_linhagem - 1)), 0.35, 2.15);
+    (buyer.peso_funcao[job] ?? 1) * (1 + 0.55 * align + 0.45 * buyer.w_instab * (e.instability / 100) + buyer.w_linhagem_extra * (m_linhagem - 1)), 0.35, 2.15);
 
-  const total = Math.max(0.1 * e.value, effective * m_funcao * m_reacoes * m_eficiencia * m_linhagem * m_acabamento * m_novidade * m_cliente);
+  // Duas retas: 0.7 em 0, 1 em 50 e 1.4 em 100.
+  const m_tecnologia = 1 + ((e.tech - 50) / 50) * (e.tech < 50 ? 0.3 : 0.4);
+
+  const total = Math.max(0.1 * e.value, effective * m_funcao * m_reacoes * m_eficiencia * m_linhagem * m_acabamento * m_novidade * m_cliente * m_tecnologia);
   return {
-    funcao_primaria: main, score_funcao_primaria: score, funcoes_secundarias: others.map((x) => x.id),
+    funcao_primaria: job, score_funcao_primaria: score,
+    // Na Bomba, a função que ela teria vira a primeira das secundárias.
+    funcoes_secundarias: [...(job === 'BOMBA' && main !== 'SUCATA_INDEFINIDA' ? [main as FuncaoUtil] : []), ...others.map((x) => x.id)].slice(0, 2),
     valor_base_bruto: e.value, valor_base_efetivo: effective, bonus_reacoes: bonuses,
-    multiplicadores: { m_funcao, m_reacoes, m_eficiencia, m_linhagem, m_acabamento, m_novidade, m_cliente },
+    multiplicadores: { m_funcao, m_reacoes, m_eficiencia, m_linhagem, m_acabamento, m_novidade, m_cliente, m_tecnologia },
     preco_final_creditos: Math.round(total * 100) / 100,
   };
 }
@@ -121,11 +132,12 @@ const serves = (main: FuncaoEmergente, v: VetorAtributos12D) => !!ARCHETYPES.fin
 /** A peça como o preço a vê. A criação traz o laudo de quando nasceu; as outras contam como uma montagem de uma peça só. */
 export function entryOf(peca: Peca, sales: readonly VetorAtributos12D[] = []): Entry {
   const vector = peca.atributos_base, { linhagem: l } = peca, fused = peca.eh_fundida ? 1 : 0;
-  const laudo: Laudo = (!peca.eh_fundida && peca.laudo) || {
+  const own = !peca.eh_fundida && peca.laudo;
+  const laudo: Laudo = own || {
     vector, reactions: [], parts: 1, idle: serves(detect(vector, [], fused).main, vector) ? 0 : 1, value: peca.valor_base,
-    origins: l.origens_dominantes.length, fused, depth: l.profundidade_recursiva, discount: 0, instability: peca.eh_fundida ? peca.volatilidade : 0,
+    origins: l.origens_dominantes.length, fused, depth: l.profundidade_recursiva, tech: peca.tecnologia, discount: 0, instability: peca.eh_fundida ? peca.volatilidade : 0,
   };
-  return { ...laudo, flaws: flawsOf(peca.defeitos), sales };
+  return { ...laudo, ...(own && { made: true as const }), flaws: flawsOf(peca.defeitos), sales };
 }
 
 /** O laudo da montagem ligada, e o que a criação guarda dele. */
@@ -139,7 +151,7 @@ export function appraise(bench: Bench, s: Simulation): Avaliacao & { laudo: Laud
     reactions, parts: parts.length, idle: idle.length, value: sum(parts.map((p) => p.valor_base)),
     origins: new Set(parts.flatMap((p) => p.linhagem.origens_dominantes.map((o) => o.origem))).size, fused,
     depth: Math.max(...parts.map((p) => p.linhagem.profundidade_recursiva)),
-    discount: sum(conflitos.map((c) => c.desconto)), instability: s.instability,
+    tech: techOf(parts), discount: sum(conflitos.map((c) => c.desconto)), instability: s.instability,
   };
-  return { ...price({ ...laudo, flaws: flawsOf(defeitos) }), conflitos, pecas_ociosas_ids: idle.map((p) => p.id), defeitos, laudo };
+  return { ...price({ ...laudo, made: true, flaws: flawsOf(defeitos) }), conflitos, pecas_ociosas_ids: idle.map((p) => p.id), defeitos, laudo };
 }

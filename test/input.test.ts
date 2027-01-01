@@ -118,7 +118,7 @@ describe('ponteiro', () => {
 describe('teclado e roda', () => {
   it('R gira, setas movem, 8 e 9 trocam a ferramenta, Esc avisa', () => {
     for (const k of ['r', 'R', 'ArrowLeft', 'ArrowDown', '1', '9', '0', ' ', 'm', 'T', 'Escape', 'x']) key(k);
-    expect(log).toEqual(['rotate', 'rotate', 'nudge -1,0', 'nudge 0,1', 'slot 1', 'slot 9', 'power', 'flip', 'tip', 'escape']);
+    expect(log).toEqual(['rotate', 'rotate', 'nudge -1,0', 'nudge 0,1', 'slot 1', 'slot 9', 'power', 'tip', 'escape']);
   });
 
   it('com a peça na mão, Esc solta o ponteiro, e as setas esperam', () => {

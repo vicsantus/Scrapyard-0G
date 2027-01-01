@@ -12,11 +12,13 @@ import { Backup, download } from './Backup.tsx';
 import { Bench } from './Bench.tsx';
 import { keepAwake } from '../pwa/mobileGuards.ts';
 import { type Ask, Confirm } from './Confirm.tsx';
-import { BLANK, type Memory, readMemory, writeMemory } from './guide.ts';
+import { BLANK, type Memory, type Place, readMemory, writeMemory, type LessonId } from './guide.ts';
 import { Load } from './Load.tsx';
 import { Menu } from './Menu.tsx';
 import { NewGame } from './NewGame.tsx';
 import { Options } from './Options.tsx';
+import type { Side } from '../input/pointerController.ts';
+import { Yard } from '../world/Yard.tsx';
 
 export type Screen = 'menu' | 'new' | 'load' | 'options' | 'backup' | 'game';
 const TITLES = { new: t.newGame.title, load: t.load.title, options: t.options.title, backup: t.backup.title };
@@ -27,6 +29,8 @@ const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b
 /** `update` se resolve quando há versão nova baixada, com a função que troca para ela. */
 export function AppShell({ update }: { update: Promise<() => void> }) {
   const [screen, setScreen] = useState<Screen>('menu');
+  /** Onde o jogador está; e a última estação, que continua montada atrás do pátio. */
+  const [place, setPlace] = useState<Place>('yard'), [side, setSide] = useState<Side>('strip');
   const [games, setGames] = useState<GameInfo[]>([]);
   const [game, setGame] = useState<GameState | null>(null);
   const [scale, setScale] = useState<Scale | null>(null);
@@ -64,6 +68,7 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
     dirty.current = false;
     setUnsaved(null);
     setGame(g);
+    setPlace('yard');
   };
   const change = (g: GameState) => {
     if (g === live.current) return;
@@ -73,6 +78,8 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
     setGame(g);
     void flush();
   };
+  const learn = (l: readonly LessonId[]) => l.some((x) => !memory.learned.includes(x)) && remember((m) => ({ ...m, learned: [...new Set([...m.learned, ...l])] }));
+  const enter = (to: Side) => (setSide(to), setPlace(to));
   const go = (s: Screen) => {
     setNotice('');
     setScreen(s);
@@ -91,6 +98,7 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
     void requestPersistence();
     if (!(await flush())) return;
     const id = randomHex();
+    setPlace('yard');
     change(newGame(id, name, crypto.getRandomValues(new Uint32Array(1))[0]));
     remember((m) => ({ ...m, game: guided ? id : null, seen: true }));
     go('game');
@@ -148,11 +156,13 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
   const last = game ? { id: game.id, name: game.name, savedAt: 0 } : games.find((g) => !g.problem);
   return (
     <>
-      <Bench game={game} active={screen === 'game'} onChange={(f) => live.current && change(f(live.current))} onMenu={() => go('menu')} onScale={setScale} onAsk={setAsk}
+      <Yard game={game} active={screen === 'game' && place === 'yard'} backdrop={screen === 'menu'} onChange={(f) => live.current && change(f(live.current))} onOpen={enter} onMenu={() => go('menu')}
+        guided={!!game && memory.game === game.id} learned={memory.learned} onGuideEnd={() => remember((m) => ({ ...m, game: null }))} onLearn={learn} />
+      <Bench game={game} side={side} active={screen === 'game' && place !== 'yard'} onLeave={() => (sound.cue(['leave']), setPlace('yard'))} onChange={(f) => live.current && change(f(live.current))} onMenu={() => go('menu')} onScale={setScale} onAsk={setAsk}
         guided={!!game && memory.game === game.id} learned={memory.learned} onGuideEnd={() => remember((m) => ({ ...m, game: null }))}
-        onLearn={(l) => l.some((x) => !memory.learned.includes(x)) && remember((m) => ({ ...m, learned: [...new Set([...m.learned, ...l])] }))} />
+        onLearn={learn} />
       {screen !== 'game' && (
-        <main className="screen">
+        <main className={screen === 'menu' ? 'screen title' : 'screen'}>
           <div className="page">
             {screen !== 'menu' && (
               <header className="row">
@@ -168,6 +178,8 @@ export function AppShell({ update }: { update: Promise<() => void> }) {
           </div>
         </main>
       )}
+      {/* A partida continua montada, e sem receber toque: girar sem querer não perde nada. */}
+      <div className="turn" role="alert"><p>{matchMedia('(pointer: coarse)').matches ? t.yard.turn : t.yard.widen}</p></div>
       <div className="notices">
         {unsaved && game && (
           <div className="card" role="alert">

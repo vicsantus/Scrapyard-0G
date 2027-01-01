@@ -72,34 +72,34 @@ Contêiner arqueológico selado com contenção criostática alienígena.
 
 ## Valor, forma, sockets e origem
 
-Aprovado na etapa 1. Célula de 32×32 px; a forma é largura × altura. Todo socket passa calor e vibração; `E` passa também energia, `F` passa também fluido. `O00E` = lado oeste (`O`) da célula (0,0), com energia; `L`, `N` e `S` são leste, norte e sul. No protótipo todos são `BIDIRECIONAL`.
+Aprovado na etapa 1; o **Nível** tecnológico, na 7D. Célula de 32×32 px; a forma é largura × altura. Todo socket passa calor e vibração; `E` passa também energia, `F` passa também fluido. `O00E` = lado oeste (`O`) da célula (0,0), com energia; `L`, `N` e `S` são leste, norte e sul. No protótipo todos são `BIDIRECIONAL`.
 
-| # | Peça | Valor | Forma | Sockets | Origem | Tag |
-|---|---|---|---|---|---|---|
-| 1 | Cano | 60 | 2×1 | O00E L10F S00 | `ORIG_ORBITAL` | |
-| 2 | Célula | 140 | 1×1 | O00E L00E | `ORIG_SONDA` | |
-| 3 | Empunhadura | 25 | 1×2 | N00 L01 | `ORIG_PIRATA` | |
-| 4 | Bobina | 55 | 1×1 | O00E L00E | `ORIG_ORBITAL` | |
-| 5 | Antena | 45 | 1×2 | N00 S01E | `ORIG_CARGUEIRO` | |
-| 6 | Válvula de Áudio | 90 | 1×1 | O00E L00 S00 | `ORIG_ORBITAL` | |
-| 7 | Caixa-Preta | 120 | 1×1 | O00E S00E | `ORIG_SONDA` | |
-| 8 | Carcaça | 30 | 2×2 | O00F L11F N10 S01 | `ORIG_PIRATA` | `ISOLANTE` |
-| 9 | Serpentina | 80 | 2×1 | O00F L10F S00 | `ORIG_CORP` | |
-| 10 | Compressor | 50 | 2×2 | O01E L11F N00 | `ORIG_CARGUEIRO` | |
-| 11 | Estabilizador | 150 | 1×1 | O00E L00E S00 | `ORIG_CORP` | |
-| 12 | Bandeja | 25 | 2×1 | O00F L10F | `ORIG_PIRATA` | |
-| 13 | Rotor | 75 | 2×2 | S01E O00 L10 | `ORIG_CARGUEIRO` | |
-| 14 | Lâmpada UV | 110 | 1×1 | S00E O00 | `ORIG_COLONIA` | |
-| 15 | Bulbo | 65 | 1×1 | S00F N00 | `ORIG_COLONIA` | |
-| 16 | Tanque | 35 | 1×2 | N00F S01F | `ORIG_PIRATA` | |
-| 17 | Ventrículo | 130 | 2×2 | O00F L10F S01E | `ORIG_COLONIA` | |
-| 18 | Glândula | 120 | 1×1 | O00E L00E N00F | `ORIG_COLONIA` | |
-| 19 | Brânquia | 45 | 2×1 | O00F L10F N10 | `ORIG_CARGUEIRO` | |
-| 20 | Válvula de Alívio | 30 | 1×1 | O00F L00F | `ORIG_PIRATA` | |
-| 21 | Placa | 130 | 2×2 | O00 L10 N00 S11 | `ORIG_SONDA` | `BLINDADO` |
-| 22 | Fechadura | 110 | 2×2 | O00 L10E S01 | `ORIG_SONDA` | |
-| 23 | Núcleo | 220 | 1×1 | N00E S00E L00E O00E | `ORIG_SONDA` | |
-| 24 | Selo | 140 | 2×1 | O00 L10 S00E | `ORIG_CORP` | `BLINDADO` |
+| # | Peça | Valor | Forma | Sockets | Origem | Tag | Nível |
+|---|---|---|---|---|---|---|---|
+| 1 | Cano | 60 | 2×1 | O00E L10F S00 | `ORIG_ORBITAL` | | 30 |
+| 2 | Célula | 140 | 1×1 | O00E L00E | `ORIG_SONDA` | | 60 |
+| 3 | Empunhadura | 25 | 1×2 | N00 L01 | `ORIG_PIRATA` | | 10 |
+| 4 | Bobina | 55 | 1×1 | O00E L00E | `ORIG_ORBITAL` | | 40 |
+| 5 | Antena | 45 | 1×2 | N00 S01E | `ORIG_CARGUEIRO` | | 25 |
+| 6 | Válvula de Áudio | 90 | 1×1 | O00E L00 S00 | `ORIG_ORBITAL` | | 35 |
+| 7 | Caixa-Preta | 120 | 1×1 | O00E S00E | `ORIG_SONDA` | | 70 |
+| 8 | Carcaça | 30 | 2×2 | O00F L11F N10 S01 | `ORIG_PIRATA` | `ISOLANTE` | 10 |
+| 9 | Serpentina | 80 | 2×1 | O00F L10F S00 | `ORIG_CORP` | | 45 |
+| 10 | Compressor | 50 | 2×2 | O01E L11F N00 | `ORIG_CARGUEIRO` | | 20 |
+| 11 | Estabilizador | 150 | 1×1 | O00E L00E S00 | `ORIG_CORP` | | 80 |
+| 12 | Bandeja | 25 | 2×1 | O00F L10F | `ORIG_PIRATA` | | 5 |
+| 13 | Rotor | 75 | 2×2 | S01E O00 L10 | `ORIG_CARGUEIRO` | | 40 |
+| 14 | Lâmpada UV | 110 | 1×1 | S00E O00 | `ORIG_COLONIA` | | 50 |
+| 15 | Bulbo | 65 | 1×1 | S00F N00 | `ORIG_COLONIA` | | 35 |
+| 16 | Tanque | 35 | 1×2 | N00F S01F | `ORIG_PIRATA` | | 15 |
+| 17 | Ventrículo | 130 | 2×2 | O00F L10F S01E | `ORIG_COLONIA` | | 55 |
+| 18 | Glândula | 120 | 1×1 | O00E L00E N00F | `ORIG_COLONIA` | | 60 |
+| 19 | Brânquia | 45 | 2×1 | O00F L10F N10 | `ORIG_CARGUEIRO` | | 30 |
+| 20 | Válvula de Alívio | 30 | 1×1 | O00F L00F | `ORIG_PIRATA` | | 10 |
+| 21 | Placa | 130 | 2×2 | O00 L10 N00 S11 | `ORIG_SONDA` | `BLINDADO` | 45 |
+| 22 | Fechadura | 110 | 2×2 | O00 L10E S01 | `ORIG_SONDA` | | 50 |
+| 23 | Núcleo | 220 | 1×1 | N00E S00E L00E O00E | `ORIG_SONDA` | | 85 |
+| 24 | Selo | 140 | 2×1 | O00 L10 S00E | `ORIG_CORP` | `BLINDADO` | 75 |
 
 O valor é o `valor_base` da fórmula, não o preço de compra da sucata.
 

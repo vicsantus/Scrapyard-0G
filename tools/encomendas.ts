@@ -1,9 +1,10 @@
 // Mede com o motor real que pedidos de duas exigências as encomendas podem fazer, em cada nível de objetos liberados.
 //   node tools/encomendas.ts            a tabela para colar em src/engine/content/orders.ts
+//   node tools/encomendas.ts --nave     que parte das montagens cumpre cada criação da lista da nave, em cada nível
 //   node tools/encomendas.ts 4          exige que 4% das montagens ao acaso sirvam, em vez de 3%
 // Entra o par em que alguma peça bruta chega perto do pedido e estoura o limite, e nenhuma cumpre os dois. Regra: docs/regras/metas/megaprojetos.md
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import type { Level, ModuleSpec } from '../src/engine/content/orders.ts';
+import { type Level, type ModuleSpec, REPAIRS } from '../src/engine/content/orders.ts';
 import { PARTS, newPart } from '../src/engine/content/parts.ts';
 import { clientPrice, refusalOf } from '../src/engine/sim/counter.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
@@ -55,7 +56,12 @@ export function measure(level: Level, least: number, n = 2500): (ModuleSpec & { 
 }
 
 if (!isMainThread && workerData?.level) parentPort!.postMessage(measure(workerData.level, workerData.least));
-else if (import.meta.main) {
+else if (import.meta.main && process.argv[2] === '--nave') {
+  for (const { items } of REPAIRS) for (const item of items) if ('rules' in item) {
+    console.log(item.rules.map((r) => `${r.attr} ${r.op} ${r.value}`).join(', '));
+    for (const level of LEVELS) { const n = 2500, builds = sample(level, n); console.log(`  ${level}: ${((100 * builds.filter((k) => meets(item.rules, k.values)).length) / n).toFixed(1)}%   peça bruta que já cumpre: ${rawParts(level).filter((v) => meets(item.rules, v)).length}`); }
+  }
+} else if (import.meta.main) {
   const least = (Number(process.argv[2]) || 3) / 100;
   const all = await Promise.all(LEVELS.map((level) => new Promise<ReturnType<typeof measure>>((resolve, reject) => { const w = new Worker(new URL(import.meta.url), { workerData: { level, least } }); w.once('message', resolve); w.once('error', reject); })));
   all.forEach((l, i) => {

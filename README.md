@@ -1,8 +1,8 @@
 # Scrapyard 0G
 
-Simulador 2D em pixel art de ferro-velho espacial, visto de cima. Desmonte sucata à mão, guarde as sobras, junte pedaços de coisas diferentes, ligue para ver o que virou e venda para quem valoriza aquilo. Roda no navegador e no celular, offline e sem servidor.
+Simulador 2D em pixel art de um planeta de ferro-velho, visto de cima. Ande pelo pátio, cate e desmonte sucata à mão, guarde as sobras, junte pedaços de coisas diferentes, ligue para ver o que virou e venda para quem valoriza aquilo. Roda no navegador e no celular, offline e sem servidor.
 
-O [plano](docs/PLANO.md) tem 6 etapas até o protótipo. As cinco primeiras estão feitas, e a sexta tem o código pronto: dá para tirar as 24 peças dos 6 objetos, montar, soldar, ligar e ver o laudo, com desenho, som e um guia para quem começa. Falta conferir em aparelho real e com quem nunca jogou. O [plano final](docs/PLANO-FINAL.md) tem o resto do jogo. A etapa 7 está pronta: 8 clientes no Balcão, barganha, dinheiro, dívida e o fim do dia, e no Escritório as encomendas de vários dias e a nave para consertar. A próxima é a [7C](docs/etapas/etapa7/plano-c.md): em vez de trocar de tela por botão, um astronauta anda pelo ferro-velho. Endereço: <https://vicsantus.github.io/Scrapyard-0G/>.
+O [plano](docs/PLANO.md) tem 6 etapas até o protótipo. As cinco primeiras estão feitas, e a sexta tem o código pronto: dá para tirar as 24 peças dos 6 objetos, montar, soldar, ligar e ver o laudo, com desenho, som e um guia para quem começa. Falta conferir em aparelho real e com quem nunca jogou. O [plano final](docs/PLANO-FINAL.md) tem o resto do jogo. A etapa 7 está pronta: 8 clientes no Balcão, barganha, dinheiro, dívida e o fim do dia, e no Escritório as encomendas de vários dias e a nave para consertar. Na [7C](docs/etapas/etapa7/plano-c.md), um personagem anda pelo ferro-velho, e cada lugar de trabalho é uma estação; na [7D](docs/etapas/etapa7/plano-d.md) entram a sucata do pátio, a mochila, o Nível tecnológico e a Bomba. A próxima é a 8. Endereço: <https://vicsantus.github.io/Scrapyard-0G/>.
 
 ## Rodar
 

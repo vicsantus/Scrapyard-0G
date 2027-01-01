@@ -17,10 +17,10 @@ const made = (n: number, key: string, finish: () => TipoAcabamento = () => 'SOLD
 };
 
 describe('perfis e clientes', () => {
-  it('os 5 perfis são os do gabarito, com os 9 pesos', () => {
+  it('os 5 perfis são os do gabarito, com os 10 pesos', () => {
     for (const [k, c] of Object.entries<Record<string, never>>(oracle.COMPRADOR)) {
       expect(PROFILES[k as keyof typeof PROFILES], k).toEqual({ pref_atributos: c.pref, w_instab: c.instab, s_defeito: c.defeito, s_limpo: c.limpo, w_linhagem_extra: c.linhagem, peso_funcao: c.peso });
-      expect(Object.keys(c.peso), k).toHaveLength(9);
+      expect(Object.keys(c.peso), k).toHaveLength(10);
     }
     expect(Object.keys(PROFILES)).toHaveLength(5);
   });

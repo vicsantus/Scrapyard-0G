@@ -1,19 +1,20 @@
 // Joga dias de Scrapyard 0G com jogadores de mentira e as ações de verdade, e confere o equilíbrio do dinheiro.
-//   npm run economia             os 5 jogadores e quem é o melhor comprador, em cerca de um minuto
+//   npm run economia             os 6 jogadores e quem é o melhor comprador, em cerca de um minuto
 //   npm run economia -- 3        três vezes mais partidas
 // Os números que ele julga estão em src/engine/content/clients.ts. Sai com erro se um critério falhar.
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { CLIENTS } from '../src/engine/content/clients.ts';
-import { SHIP } from '../src/engine/content/orders.ts';
+import { REPAIRS } from '../src/engine/content/orders.ts';
 import { fixadoresOf, OBJECTS } from '../src/engine/content/objects.ts';
 import type { Sfc32Stream } from '../src/engine/rng/prng.ts';
 import { entryOf, price } from '../src/engine/sim/appraisal.ts';
 import { buyFrom, clientPrice, dismiss, floorOf, type Item, limitOf, refusalOf, ringBell, sellTo, sellable } from '../src/engine/sim/counter.ts';
 import { closeDay } from '../src/engine/sim/day.ts';
 import { facingJoints } from '../src/engine/sim/grid.ts';
-import { accept, canRepair, deliver, fits, isMade, meets, quit, readings, repair } from '../src/engine/sim/orders.ts';
+import { accept, canRepair, deliver, fitPart, fits, installs, isMade, meets, quit, readings, repair, repairOf, suits } from '../src/engine/sim/orders.ts';
 import { bring, extract, inspect, loosen, polish, treasureOf, trigger } from '../src/engine/sim/salvage.ts';
+import { pickUp } from '../src/engine/sim/scrap.ts';
 import { powerOn } from '../src/engine/sim/workbench.ts';
 import { newGame, switchOn, keep } from '../src/engine/sim/worldState.ts';
 import { AT, CLIENT_IDS, type ClientId, type FixadorId, type GameState, type Montagem, type PartId, partsOf, type Peca, type Rule, type TipoAcabamento } from '../src/engine/types/schema.ts';
@@ -21,14 +22,16 @@ import { randomArrangement, randomBuild, stream } from './arrangements.ts';
 
 /** `tries`: montagens que testa antes de escolher; 0 só revende. `torn` e `hurt`: em 10, quantas soldas e quantas peças saem marcadas. `sells`: a fração do limite que pede. `rounds`: até que rodada segura a oferta ao comprar.
  * `leftovers`: vende sobra mesmo tendo criação. `waits`: só vende peça solta por mais que isto, sobre o valor-base. `full`: arranca do comprador tudo o que ele cede.
+ * `gathers`: vive só da sucata do pátio, sem comprar objeto.
  * `seeks`: quantas montagens testa por dia para cada módulo da encomenda; sem ele, nem olha o Escritório. `saves`: quantas peças úteis de cada tipo guarda para ela. */
-interface Player { tries: number; torn: number; hurt: number; sells: number; rounds: 0 | 1 | 2; leftovers?: true; waits?: number; full?: true; seeks?: number; saves?: number }
+interface Player { tries: number; torn: number; hurt: number; sells: number; rounds: 0 | 1 | 2; leftovers?: true; waits?: number; full?: true; gathers?: true; seeks?: number; saves?: number }
 export const PLAYERS = {
   cuidadoso: { tries: 8, torn: 1, hurt: 1, sells: 0.95, rounds: 2, seeks: 15, saves: 2 },
   misto: { tries: 3, torn: 2, hurt: 2, sells: 0.9, rounds: 1, leftovers: true, seeks: 15, saves: 2 },
   apressado: { tries: 3, torn: 3, hurt: 4, sells: 0.85, rounds: 0, seeks: 6, saves: 1 },
   preguicoso: { tries: 0, torn: 0, hurt: 3, sells: 0.8, rounds: 0 },
   atravessador: { tries: 0, torn: 0, hurt: 0, sells: 1, rounds: 2, waits: 1.4, full: true },
+  catador: { tries: 3, torn: 2, hurt: 2, sells: 0.9, rounds: 1, leftovers: true, gathers: true },
 } satisfies Record<string, Player>;
 export type PlayerId = keyof typeof PLAYERS;
 export interface Played { who: PlayerId; seed: number; log: number[]; help: number; debt: number; /** Dias seguidos sem negócio nenhum. */ still: number; /** Os dias dos reparos da nave, quantos dias levou cada encomenda completa, e de quantas desistiu. */ repairs: number[]; orders: number[]; quits: number; clients: Partial<Record<ClientId, number>> }
@@ -55,6 +58,10 @@ const near = ({ attr, op, value }: Rule, p: Peca, slack: number) => meets([{ att
 /** Puxa contra o limite: esfria, se ele é de calor. */
 const against = ({ attr, op }: Rule, p: Peca) => (op === '<=' ? -1 : 1) * readings(p)[AT[attr]] >= 30;
 const needsOf = (s: GameState): Need[] => s.order?.modules.filter((m) => !m.done).map((m) => m.rules) ?? [];
+/** O que falta da lista do reparo, pela posição nela. */
+const wanted = (s: GameState) => (repairOf(s)?.items ?? []).map((item, at) => ({ item, at })).filter(({ at }) => !s.fitted.includes(at));
+/** As peças da lista da nave, uma por item: nem montadas, nem vendidas. */
+const listed = (s: GameState, p: Player) => new Set(p.seeks ? wanted(s).flatMap(({ item }) => ('part' in item ? s.stock.find((o) => suits(item, o.peca))?.peca.id ?? [] : [])) : []);
 /** As peças que ele guarda para a encomenda: as que chegam perto do pedido e as que puxam contra o limite. Sem dinheiro para o próximo objeto, não guarda nada. */
 function saved(s: GameState, p: Player): Set<string> {
   if (s.money < SPARE) return new Set();
@@ -63,22 +70,38 @@ function saved(s: GameState, p: Player): Set<string> {
 }
 const finishOf = (p: Player, rng: Sfc32Stream) => (): TipoAcabamento => (oneIn10(rng, p.torn) ? 'SOLDA_TORTA' : 'SOLDA_LIMPA');
 const onBench = (s: GameState, m: Montagem): GameState => ({ ...s, bench: m.pecas_posicionadas.map((q) => ({ id: q.peca.id, x: q.grid_x, y: q.grid_y, turns: (q.rotacao_graus / 90) as 0 | 1 | 2 | 3 })), joints: m.conexoes });
+/** Testa montagens em volta de uma peça que chega perto da primeira exigência, e guarda a que cumpre todas. */
+function attemptAt(s: GameState, p: Player, rng: Sfc32Stream, rules: Need, done: (s: GameState) => boolean): GameState {
+  const finish = finishOf(p, rng), keepOff = listed(s, p);
+  for (let t = 0; t < p.seeks! && !done(s); t++) {
+    const raw = s.stock.map((o) => o.peca).filter((x) => !isMade(x) && !keepOff.has(x.id)), good = raw.filter((x) => near(rules[0], x, 25));
+    if (!good.length || raw.length < 2) break;
+    const first = good[rng.nextInt(good.length)], rest = raw.filter((x) => x !== first), picked = [first];
+    for (let n = Math.min(rest.length, 1 + rng.nextInt(3)); n > 0; n--) picked.push(...rest.splice(rng.nextInt(rest.length), 1));
+    const placed = randomArrangement(picked, rng);
+    if (!placed) continue;
+    const build = { pecas_posicionadas: placed, conexoes: facingJoints(placed, finish) }, r = powerOn(build, 'x');
+    if (!r.falha && meets(rules, readings(r.peca))) s = keep(onBench(s, build));
+  }
+  return s;
+}
+/** Instala na nave o que serve, um item por vez, e conserta. */
+function mend(s: GameState, p: Player, rng: Sfc32Stream): GameState {
+  for (const { item, at } of wanted(s)) {
+    const fee = repairOf(s)!.fee, ready = (g: GameState) => g.stock.find((o) => installs(g, o.peca.id, at))?.peca.id;
+    if (s.money < fee + SPARE) continue;
+    if ('rules' in item) s = attemptAt(s, p, rng, item.rules, (g) => !!ready(g));
+    const id = ready(s);
+    if (id) s = fitPart(s, id, at);
+  }
+  return canRepair(s) ? repair(s) : s;
+}
 /** Entrega o que serve e, para o que falta, testa montagens em volta de uma peça que chega perto do pedido. */
 function fill(s: GameState, p: Player, rng: Sfc32Stream): GameState {
-  const finish = finishOf(p, rng);
   for (let at = 0; at < 3 && s.order; at++) {
     const m = s.order.modules[at];
     if (m.done) continue;
-    for (let t = 0; t < p.seeks! && !s.stock.some((o) => fits(s, o.peca.id, at)); t++) {
-      const raw = s.stock.map((o) => o.peca).filter((x) => !isMade(x)), good = raw.filter((x) => near(m.rules[0], x, 25));
-      if (!good.length || raw.length < 2) break;
-      const first = good[rng.nextInt(good.length)], rest = raw.filter((x) => x !== first), picked = [first];
-      for (let n = Math.min(rest.length, 1 + rng.nextInt(3)); n > 0; n--) picked.push(...rest.splice(rng.nextInt(rest.length), 1));
-      const placed = randomArrangement(picked, rng);
-      if (!placed) continue;
-      const build = { pecas_posicionadas: placed, conexoes: facingJoints(placed, finish) }, r = powerOn(build, 'x');
-      if (!r.falha && meets(m.rules, readings(r.peca))) s = keep(onBench(s, build));
-    }
+    s = attemptAt(s, p, rng, m.rules, (g) => g.stock.some((o) => fits(g, o.peca.id, at)));
     const ready = s.stock.find((o) => fits(s, o.peca.id, at));
     if (ready) s = deliver(s, ready.peca.id, at);
   }
@@ -86,7 +109,7 @@ function fill(s: GameState, p: Player, rng: Sfc32Stream): GameState {
 }
 /** Sorteia montagens com o que há solto, liga, e guarda a que mais rende por peça, na média dos clientes. */
 function build(s: GameState, p: Player, rng: Sfc32Stream): GameState {
-  const finish = finishOf(p, rng), held = saved(s, p);
+  const finish = finishOf(p, rng), held = new Set([...saved(s, p), ...listed(s, p)]);
   while (s.stock.filter((o) => isMade(o.peca)).length < 4) {
     let best: { m: Montagem; worth: number } | null = null;
     for (let t = 0; t < p.tries; t++) {
@@ -108,10 +131,10 @@ function build(s: GameState, p: Player, rng: Sfc32Stream): GameState {
 }
 /** Mostra o que mais rende a este cliente, e barganha. */
 function sell(s: GameState, p: Player): GameState {
-  const held = saved(s, p), { client } = s.client!, made = s.stock.some((o) => isMade(o.peca) && !refusalOf(client, o.peca));
+  const held = saved(s, p), off = listed(s, p), { client } = s.client!, made = s.stock.some((o) => isMade(o.peca) && !refusalOf(client, o.peca));
   let best: { id: Item; score: number } | null = null;
   for (const { peca } of s.stock) {
-    if (!sellable(s, peca.id) || (made && !p.leftovers && !isMade(peca)) || (s.order && s.money >= SPARE && !isMade(peca) && (held.has(peca.id) || s.stock.length < 12))) continue;
+    if (!sellable(s, peca.id) || off.has(peca.id) || (made && !p.leftovers && !isMade(peca)) || (s.order && s.money >= SPARE && !isMade(peca) && (held.has(peca.id) || s.stock.length < 12))) continue;
     const limit = limitOf(s, peca.id);
     if (limit === null) continue;
     const score = p.waits ? limit / peca.valor_base : limit;
@@ -124,7 +147,7 @@ function sell(s: GameState, p: Player): GameState {
   return second.client ? sellTo(second, best.id, limitOf(second, best.id)!, true).game : second;
 }
 function buy(s: GameState, p: Player): GameState {
-  if (s.stock.length >= (p.seeks ? 24 : 20)) return dismiss(s);
+  if (p.gathers || s.stock.length >= (p.seeks ? 24 : 20)) return dismiss(s);
   for (let round = 0; round < p.rounds && s.client; round++) s = buyFrom(s, Math.ceil(floorOf(s)! * 0.9), true).game; // segura um pouco abaixo, para ele ceder
   if (s.client?.kind !== 'sell') return s;
   return dismiss(buyFrom(s, p.rounds ? floorOf(s)! : s.client.ask, true).game);
@@ -145,11 +168,16 @@ export function play(who: PlayerId, seed: number, days = 60, watch?: (s: GameSta
     if (s.filled > filled) out.orders.push(s.day - began + 1);
     else if (needsOf(s).length < left) last = s.day;
     else if (s.order && s.day - last >= GIVE_UP) { s = quit(s); out.quits++; }
-    while (canRepair(s) && s.money >= SHIP.cost + SPARE) { s = repair(s); out.repairs.push(s.day); }
+    const { repairs } = s;
+    s = mend(s, p, rng);
+    if (s.repairs > repairs) out.repairs.push(s.day);
   };
   /** Desmonta e monta tudo o que há. */
   const work = () => { for (;;) { if (!s.salvage) s = bring(s, 0); if (!s.salvage) break; s = stripAll(s, p, rng); } office(); s = build(s, p, rng); };
+  /** Todo mundo cata o que há no chão, enquanto cabe. */
+  const gather = () => { for (const { spot } of s.scrap) if (s.stock.length < 32) s = pickUp(s, spot); };
   for (let d = 0; d < days; d++) {
+    gather();
     work();
     while (s.visits.length) {
       s = ringBell(s);
@@ -193,12 +221,12 @@ export const TARGET = 4500;
 const PURSE = 5739;
 /** O dia em que juntou a taxa do setor 2; Infinity se nunca. */
 /** O dia em que terminou o primeiro trecho da nave; Infinity se nunca. */
-export const sails = (r: Played) => r.repairs[SHIP.repairs - 1] ?? Infinity;
+export const sails = (r: Played) => r.repairs[REPAIRS.length - 1] ?? Infinity;
 export const reach = (r: Played) => { const d = r.log.findIndex((x) => x >= TARGET); return d < 0 ? Infinity : d + 1; };
 
 /** Partidas de cada jogador, por volta. O cuidadoso decide quase tudo, e com 24 a mediana do dinheiro dele erra 10%: joga mais, e só até o dia que se julga. */
-const GAMES: Record<PlayerId, number> = { cuidadoso: 72, misto: 24, apressado: 24, preguicoso: 24, atravessador: 40 };
-const DAYS: Record<PlayerId, number> = { cuidadoso: 40, misto: 60, apressado: 60, preguicoso: 60, atravessador: 60 };
+const GAMES: Record<PlayerId, number> = { cuidadoso: 72, misto: 24, apressado: 24, preguicoso: 24, atravessador: 40, catador: 24 };
+const DAYS: Record<PlayerId, number> = { cuidadoso: 40, misto: 60, apressado: 60, preguicoso: 60, atravessador: 60, catador: 60 };
 type Job = { play: PlayerId; seed: number } | { shares: boolean };
 const run = (j: Job) => ('play' in j ? play(j.play, j.seed, DAYS[j.play]) : shares(3000, j.shares));
 
@@ -223,14 +251,15 @@ else if (import.meta.main) {
   console.log('\nMelhor comprador   limpas   misto');
   for (const id of CLIENT_IDS) console.log(`${id.padEnd(17)}${(100 * clean[id]).toFixed(1).padStart(7)}% ${(100 * mixed[id]).toFixed(1).padStart(6)}%`);
   console.log(`${'nenhum'.padEnd(17)}${(100 * clean.none).toFixed(1).padStart(7)}% ${(100 * mixed.none).toFixed(1).padStart(6)}%\n`);
-  const careful = of('cuidadoso'), done = median(careful.map(sails)), late = median(careful.map(sails), 0.9), pace = median(careful.flatMap((g) => g.orders)), purse = median(careful.map((g) => g.log[19])), fair = CLIENT_IDS.flatMap((id) => [clean[id], mixed[id]]);
+  const d20 = (who: PlayerId) => median(of(who).map((g) => g.log[19])), careful = of('cuidadoso'), done = median(careful.map(sails)), late = median(careful.map(sails), 0.9), pace = median(careful.flatMap((g) => g.orders)), purse = median(careful.map((g) => g.log[19])), fair = CLIENT_IDS.flatMap((id) => [clean[id], mixed[id]]);
   const rules: [string, boolean][] = [
     ['ninguém passa 5 dias sem negócio', games.every((g) => g.still < 5)],
-    [`o cuidadoso termina a nave entre os dias 15 e 20, na mediana (dia ${done})`, done >= 15 && done <= 20],
-    [`9 em 10 cuidadosos terminam em até 30 dias (dia ${late})`, late <= 30],
+    [`o cuidadoso termina a nave entre os dias 19 e 25, na mediana (dia ${done})`, done >= 19 && done <= 25],
+    [`9 em 10 cuidadosos terminam em até 35 dias (dia ${late})`, late <= 35],
     [`uma encomenda leva de 3 a 6 dias, na mediana do cuidadoso (${pace})`, pace >= 3 && pace <= 6],
     [`no dia 20, o cuidadoso não tem mais do que tinha antes de haver nave: ${PURSE} (${purse})`, purse <= PURSE],
     ['cada cliente é o melhor em 5% a 35%, nas limpas e no misto', fair.every((x) => x >= 0.05 && x <= 0.35)],
+    [`quem só cata tem menos que o apressado no dia 20 (${d20('catador')} e ${d20('apressado')})`, d20('catador') < d20('apressado')],
     [`quem só revende nunca junta ${TARGET} em 60 dias`, [...of('preguicoso'), ...of('atravessador')].every((g) => reach(g) === Infinity)],
   ];
   for (const [text, ok] of rules) console.log(`${ok ? 'ok    ' : 'FALHOU'} ${text}`);

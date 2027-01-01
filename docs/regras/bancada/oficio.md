@@ -33,9 +33,9 @@ As 8 micro-interações, as ferramentas e as regras de entrada. Os números do d
 
 ### Barra de 4 espaços
 
-**Previsto para a 7C:** Desmontador e Bancada viram estações separadas, aonde se chega andando. O botão de modo e a tecla `M` saem, e cada estação abre com as suas ferramentas.
+Desmontador e Bancada são estações separadas, aonde se chega andando, cada uma com as suas ferramentas ([ferro-velho.md](../mundo/ferro-velho.md)).
 
-Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e 9.
+Chave e polidor ficam fixos; os espaços 8 e 9 mudam com a estação.
 
 | Tecla | Modo Desmontar | Modo Montar |
 |---|---|---|
@@ -44,12 +44,11 @@ Chave e polidor ficam fixos. O botão de modo (ou `M`) troca só os espaços 8 e
 | `8` | Cortador de solda | Maçarico |
 | `9` | Pinça: fios e núcleo | Remendo: fita ou arame, sempre `GAMBIARRA` |
 
-- `1` a `5` escolhem a ferramenta de inspeção. No celular, um leque com as 5, que fecha ao escolher. Pairar, tocar ou deslizar sobre a peça mostra o número exato, no objeto, na bancada e na prateleira.
-- `M` também vira a bancada: de um lado o objeto, do outro a montagem. Não vira durante um gesto, a alavanca ou o laudo.
+- `1` a `5` escolhem a ferramenta de inspeção. No celular, um leque com as 5, que fecha ao escolher. Pairar, tocar ou deslizar sobre a peça mostra o número exato, no objeto, na bancada, na mochila e na prateleira.
 - `T` troca a ponteira da Chave. `Espaço` puxa a alavanca, só em Montar e sem o foco num botão.
 - **Tocar numa peça a marca** e abre a etiqueta; tocar de novo desmarca. Segurar só marca. No mouse, a etiqueta de pairar só volta depois de sair da peça.
 - **Sem ferramenta, a mão** pega, move, gira, encaixa, solta e acalma peça viva. `Esc` ou tocar na ferramenta ativa volta à mão.
-- `Esc`, nesta ordem: devolve a peça, encerra a solda ou o arame, fecha o laudo, volta à mão, fecha a etiqueta, abre o menu. Na 7C, o último degrau passa a sair para o pátio, e é lá que `Esc` abre o menu.
+- `Esc`, nesta ordem: devolve a peça, encerra a solda ou o arame, fecha o laudo, volta à mão, fecha a etiqueta, sai para o pátio. É lá que `Esc` abre o menu.
 - Na junta, maçarico e chave bem usados dão `SOLDA_LIMPA`; mal usados, `SOLDA_TORTA` e `PARAFUSO_ESPANADO`. A chave só une sockets encostados, com qualquer ponteira, no gesto do parafuso.
 
 ## Juntas

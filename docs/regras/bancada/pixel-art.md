@@ -22,23 +22,23 @@ Especificação visual das peças. O dossiê 2 escreve para Godot/Unity; aqui es
 - Um PNG por peça (32×32 por bloco) e um por chassi (até 256×192), em `src/ui/canvas/art/`. O objeto é o chassi com os sprites das peças por cima, então tirar uma peça mostra o interior.
 - **Retratos dos clientes:** 32 imagens de 64×64, em `art/clients/`. Não passam pelo canvas ([mobile.md](../tecnico/mobile.md)).
 - **Nave dos sonhos:** 4 imagens de 224×64, em `art/ship/`, uma para cada estado. É a única vista de lado: está ao fundo, e não na bancada. Também não passa pelo canvas.
-- Na carga, o PNG vira uma matriz de índices da paleta. Dela saem a troca de cor, o contorno único e a miniatura da prateleira.
+- Na carga, o PNG vira uma matriz de índices da paleta. Dela saem a troca de cor, o contorno único e a miniatura da mochila.
 - **Criação guardada:** chapa na cor da escola com as peças usadas em miniatura; criação dentro de criação vira um ícone padrão. **Peça fundida:** o mesmo, com a cicatriz por cima: uma rachadura, com uma cor para cada um dos 5 tipos.
-- **Tomadas:** energia são dois pinos dourados; fluido, um cano azul largo; comum, um engate de aço. Aparecem na prateleira e no lado Montar; no chassi, não.
-- **Prateleira:** a peça de 1 bloco aparece no tamanho natural; as outras encolhem até 32 px. Criação vira sempre uma chapa de 32 px.
+- **Tomadas:** energia são dois pinos dourados; fluido, um cano azul largo; comum, um engate de aço. Aparecem na mochila, na prateleira e na Bancada; no chassi, não.
+- **Mochila, prateleira e chão do pátio:** a peça de 1 bloco aparece no tamanho natural; as outras encolhem até 32 px. Criação vira sempre uma chapa de 32 px.
 - **O jogo soma ao desenho**, sem gravar nada: geada nas bordas (Temperatura de -15 para baixo, mais forte em -40 e em -75), uma marca por defeito e a cor que pulsa a partir de 40 (brasa, ciano ou carne), 2 vezes por segundo.
 - **Fogo** sai de onde o desenho está em brasa (`#ff6a3a`). Peça quente (40 ou mais) e seca sem brasa solta do meio do desenho: pela borda, a chama nasceria na casa de cima.
 - Com "reduzir movimento" ligado no aparelho, o tremor vira ícone e a fumaça fica parada.
 
-## O mundo (previsto para a 7C)
+## O mundo
 
 O pátio e a oficina são a única parte **inclinada**, tipo Stardew; bancada, peças e chassis continuam retos, de cima. Lugar e mapa: [ferro-velho.md](../mundo/ferro-velho.md). Referência de cor, luz e ângulo: [patio.png](../../../arte/referencias/patio.png).
 
-- **Blocos de 32×32**, no mesmo tamanho de pixel da bancada. Paredes, móveis e destroços mostram a frente e o topo.
+- **Blocos de 32×32**, no mesmo tamanho de pixel da bancada. Até 28 cores por desenho. Paredes, móveis e destroços mostram a frente e o topo.
 - **Personagem de 32×48**, com os pés no bloco de baixo. Três vistas: frente, costas e lado, esta espelhada para o outro. Quem está mais embaixo na tela é desenhado por cima.
 - **Clientes:** um corpo-base animado, com cabeça, cor e um acessório por cliente. Têm de ser reconhecidos pela silhueta, e combinar com o retrato.
-- **Luz:** fria, de cima e da esquerda; a fornalha põe brasa no chão em volta, em faixas duras. O fundo é espaço escuro, com uma nebulosa violeta.
-- **Nada gira:** as vistas são desenhadas. O giro de 90° é só da bancada.
+- **Luz:** fria, de cima e da esquerda; a fornalha põe brasa no chão em volta, em faixas duras. Em volta, montanhas de sucata escuras; só na beirada de cima aparece o céu, com uma nebulosa violeta.
+- **Nada gira:** as vistas são desenhadas. Cada pessoa é uma tira de 9 quadros: 3 vistas, com parado, passo e outro passo. O giro de 90° é só da bancada.
 - **Nave dos sonhos no pátio:** 288×96, em 4 estados. A de lado, de 224×64, fica no painel do Escritório.
 
 ## As 6 camadas de cada peça
@@ -70,13 +70,13 @@ Imagem de referência: [doc2-seis-camadas-da-peca.png](../../pesquisa/figuras/do
 
 ## Paleta
 
-- **32 cores mestras** (teto 48, com espaço para color cycling), em uma tira 1×N comum a bancada, peças, clientes e UI.
+- **38 cores mestras** (teto 48, com espaço para color cycling), em uma tira 1×N comum a bancada, peças, clientes e UI.
 - Rampas de 3 a 5 tons por matiz, com hue shifting de 15° a 20° (sombra para azul/roxo, luz para amarelo/laranja).
 - 6 a 10 cores por peça; teto 15 + transparência.
 - Bancada 60-30-10: 60% neutro, 30% peças e ferramentas, 10% acento saturado só para propriedade ativa, faísca e pista.
 - Todo sprite é revisado em escala de cinza e em miniatura (~230 px de largura de tela).
 
-As 32 cores (etapa 5; a pesquisa não trazia nenhuma em número). No código: `src/ui/canvas/palette.ts`.
+As 38 cores (32 da etapa 5; a pesquisa não trazia nenhuma em número). No código: `src/ui/canvas/palette.ts`.
 
 | Rampa | Do escuro ao claro |
 |---|---|
@@ -88,6 +88,7 @@ As 32 cores (etapa 5; a pesquisa não trazia nenhuma em número). No código: `s
 | Ciano | `#173a5c` `#2577b5` `#4cc3f0` `#bdf3ff` |
 | Violeta | `#3a2a5e` `#7c52c8` `#cfa6ff` |
 | Turquesa e carne | `#1c665f` `#4fc3a4` · `#c9577f` |
+| Terra do pátio (7C) | `#271c31` `#442d3d` `#6e4b48` `#905e49` `#a77b62` `#c9a17c` |
 
 ## O que não usar
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { type Build, BUILDS, credits, drag, expectCrisp, freeze, HINT, layout, place, plan, resize, revision, startGame, status, stroke } from './helpers.ts';
+import { type Build, BUILDS, credits, drag, expectCrisp, freeze, layout, place, plan, resize, revision, startGame, status, stroke, enter, resume, toMenu } from './helpers.ts';
 import { writeName } from '../src/i18n/names.ts';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
 
@@ -35,12 +35,12 @@ test('levar à bancada, girar com o botão direito e recarregar: a peça fica on
   await expect(status(page)).toHaveText(`${CANO}: coluna 6, linha 4, girada 90°.`);
   await expect.poll(() => revision(page)).toBeGreaterThan(2);
   await page.reload();
-  await page.getByRole('button', { name: 'Continuar: Oficina da Lua' }).click();
+  await resume(page);
   await expectPart(page, CANO, 6, 5);
   await expectPart(page, CANO, 6, 4);
 });
 
-test('soltar fora da bancada e Esc com a peça na mão devolvem à origem; Esc de novo abre e fecha o menu', async ({ page }) => {
+test('soltar fora da bancada e Esc com a peça na mão devolvem à origem; Esc de novo sai para o pátio, e de lá abre e fecha o menu', async ({ page }) => {
   await startGame(page);
   await place(page, 1, 3, 3);
   const said = `${CANO}: coluna 3, linha 3, sem giro.`, at = await layout(page), from = at.cell(3, 3), out = at.bench(3, -0.5), to = at.cell(6, 3);
@@ -53,9 +53,13 @@ test('soltar fora da bancada e Esc com a peça na mão devolvem à origem; Esc d
   await page.keyboard.press('Escape');
   await page.mouse.up();
   await expectPart(page, CANO, 3, 3);
+  // De mão vazia, o último degrau sai para o pátio; e lá, abre e fecha o menu.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.yard-hud')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: 'Scrapyard 0G' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await enter(page);
   await expectPart(page, CANO, 3, 3);
 });
 
@@ -162,7 +166,7 @@ test('fusão: já está gravada quando a animação começa, e a peça nova serv
   await expect(status(page)).toContainText('Tick 0');
   await expect.poll(() => revision(page)).toBe(saved + 1);
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   const at = await layout(page), { x, y } = at.slot(2); // a primeira vaga que as duas deixaram
   await page.mouse.click(x, y);
   await expect(tag(page, title)).toContainText('Feita no Dia 1');
@@ -182,12 +186,12 @@ test('fechar no meio de uma solda: a solda não acontece e nenhuma peça some', 
   await page.mouse.down();
   await page.mouse.move(b.x, b.y, { steps: 5 });
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   await expectPart(page, CELULA, 3, 3);
   await expectPart(page, 'Bobina de Gatilho Magnético', 4, 3);
   const joined = at.cell(3, 3);
   await page.mouse.click(joined.x, joined.y);
-  await expect(page.getByRole('button', { name: 'Guardar na prateleira' })).toBeVisible(); // só aparece em peça solta
+  await expect(page.getByRole('button', { name: 'Guardar na mochila' })).toBeVisible(); // só aparece em peça solta
 });
 
 test('redimensionar a janela com a peça na mão: ela continua no cursor', async ({ page }) => {
@@ -208,9 +212,10 @@ test('o primeiro toque já vale no instante em que a bancada aparece', async ({ 
   const at = (await layout(page)).slot(2);
   await expect.poll(() => revision(page)).toBe(1);
   await page.reload(); // vinda do banco, a partida entra fora do clique, e o React demora mais para ligar os efeitos
-  await page.getByRole('button', { name: /^Continuar/ }).waitFor();
+  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await expect(page.locator('.yard-hud')).toBeVisible();
   await page.evaluate(({ x, y }) => new Promise<void>((done) => {
-    const canvas = document.querySelector('canvas')!;
+    const canvas = document.querySelector<HTMLCanvasElement>('.bench-canvas')!;
     canvas.setPointerCapture = () => {}; // recusa ponteiro de mentira
     new MutationObserver((_, watcher) => {
       if (!document.querySelector('.bench')) return;
@@ -218,16 +223,16 @@ test('o primeiro toque já vale no instante em que a bancada aparece', async ({ 
       for (const [type, buttons] of [['pointerdown', 1], ['pointerup', 0]] as const) canvas.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', buttons, clientX: x, clientY: y }));
       done();
     }).observe(document.body, { childList: true, subtree: true });
-    [...document.querySelectorAll('button')].find((b) => b.textContent!.startsWith('Continuar'))!.click();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
   }), at);
   await expect(tag(page, CELULA)).toBeVisible();
 });
 
-test('peça travada não sai da prateleira, e a etiqueta conta o que ela é', async ({ page }) => {
+test('peça travada não sai da mochila, e a etiqueta conta o que ela é', async ({ page }) => {
   await startGame(page);
   const at = await layout(page), { x, y } = at.slot(11), name = 'Estabilizador de Estase Prismático';
   await page.mouse.move(x, y);
-  await expect(tag(page, name)).toHaveText(`${name}Geladeira Orbital "Zero-K" · Dia 1Frio médio, Empuxo alto, Brilho médio`); // pairando, sem botão
+  await expect(tag(page, name)).toHaveText(`${name}Geladeira Orbital "Zero-K" · Dia 1Frio médio, Empuxo alto, Brilho médio, Tecnologia alta`); // pairando, sem botão
   await page.mouse.click(x, y);
   await page.getByRole('button', { name: 'Travar' }).click();
   await drag(page, at.slot(11), at.cell(3, 3));
@@ -255,7 +260,7 @@ test('save da etapa 2 abre com a prateleira vazia e a Pistola para desmontar', a
     db.close();
   });
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   await expect(status(page)).toHaveText('Solte o que prende cada peça.');
   const { x, y } = (await layout(page)).bench(6, 1.5);
   await page.mouse.click(x, y);
@@ -279,7 +284,7 @@ test('a cópia mais nova estragada: abre a outra e avisa', async ({ page }) => {
     db.close();
   });
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   await expect(page.getByRole('alert')).toContainText('danificada');
   const { x, y } = (await layout(page)).slot(2);
   await page.mouse.click(x, y);
@@ -290,7 +295,7 @@ test('backup: o código entra em outro aparelho, e por cima da mesma partida ped
   await startGame(page, 'Órbita & Cia');
   await place(page, 2, 5, 3);
   await expect(status(page)).toHaveText(`${CELULA}: coluna 5, linha 3, sem giro.`);
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Backup' }).click();
   await page.getByRole('button', { name: 'Copiar código' }).click();
   const code = await page.getByLabel('Código de Órbita & Cia').inputValue();
@@ -306,11 +311,11 @@ test('backup: o código entra em outro aparelho, e por cima da mesma partida ped
   await there.getByRole('button', { name: 'Importar' }).click();
   await expect(there.getByText('Órbita & Cia está neste aparelho.')).toBeVisible();
   await there.getByRole('button', { name: 'Voltar' }).click();
-  await there.getByRole('button', { name: 'Continuar: Órbita & Cia' }).click();
+  await resume(there);
   await expectPart(there, CELULA, 5, 3);
 
   await drag(there, (await layout(there)).cell(5, 3), (await layout(there)).cell(1, 1));
-  await there.keyboard.press('Escape');
+  await toMenu(there);
   await there.getByRole('button', { name: 'Backup' }).click();
   await there.getByLabel('Ou cole o código aqui').fill(code);
   await there.getByRole('button', { name: 'Importar' }).click();
@@ -318,14 +323,14 @@ test('backup: o código entra em outro aparelho, e por cima da mesma partida ped
   await there.getByRole('button', { name: 'Trocar' }).click();
   await expect(there.getByText('Órbita & Cia está neste aparelho.')).toBeVisible();
   await there.keyboard.press('Escape');
-  await there.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(there);
   await expectPart(there, CELULA, 5, 3);
   await other.close();
 });
 
 test('backup em arquivo vai e volta', async ({ page }) => {
   await startGame(page, 'São João');
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Backup' }).click();
   await expect(page.getByText('Nunca saiu deste aparelho')).toBeVisible();
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Baixar arquivo' }).click()]);
@@ -346,14 +351,14 @@ test('backup em arquivo vai e volta', async ({ page }) => {
 test('trocar o idioma no meio da partida muda tudo e não perde nada', async ({ page }) => {
   await startGame(page);
   await place(page, 2, 4, 3, 1);
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Opções' }).click();
   await page.getByRole('button', { name: 'English' }).click();
-  await page.getByRole('button', { name: 'Continue: Oficina 1' }).click();
-  await expect(status(page)).toHaveText('Drag parts from the shelf to the bench.');
+  await resume(page);
+  await expect(status(page)).toHaveText('Drag parts from the backpack to the bench.');
   await expectPart(page, 'Leaking Plasma Cell', 4, 3);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Backups' }).click();
   expect(await page.locator('main').innerText()).not.toMatch(/[ãçõáéíóú]/i); // nada em português, nem do navegador
   await page.keyboard.press('Escape');
@@ -363,15 +368,15 @@ test('trocar o idioma no meio da partida muda tudo e não perde nada', async ({ 
 
 test('digitar R no nome não gira nada, e o nome sugerido não repete', async ({ page }) => {
   await startGame(page);
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await expect(page.getByLabel('Nome da oficina')).toHaveValue('Oficina 2');
   await page.getByLabel('Nome da oficina').fill('');
   await expect(page.getByRole('button', { name: 'Começar' })).toBeDisabled();
   await page.getByLabel('Nome da oficina').pressSequentially('rR');
   await page.getByRole('button', { name: 'Começar' }).click();
-  await expect(status(page)).toHaveText('Solte o que prende cada peça.');
-  await page.keyboard.press('Escape');
+  await expect(page.locator('.yard-hud')).toBeVisible();
+  await toMenu(page);
   await page.getByRole('button', { name: 'Carregar' }).click();
   await expect(page.getByRole('listitem')).toHaveCount(2);
 });
@@ -384,15 +389,15 @@ test('segunda aba espera a primeira fechar e abre com o save dela', async ({ pag
   await place(page, 2, 4, 4);
   await expect.poll(() => revision(page)).toBe(2);
   await page.close();
-  await second.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(second);
   await expectPart(second, CELULA, 4, 4);
 });
 
 // Medidas que dão pixel físico inteiro, como em toda tela real: 412 × 2.625 teria meia coluna na borda.
 const SCREENS: [string, number, number, number][] = [
   ['720p', 1280, 720, 1], ['1080p', 1920, 1080, 1], ['1440p', 2560, 1440, 1], ['4K', 3840, 2160, 1], ['4K a 150%', 2560, 1440, 1.5],
-  ['janela qualquer', 1111, 777, 1], ['iPhone em pé', 393, 852, 3], ['iPhone deitado', 852, 393, 3],
-  ['Android em pé', 360, 800, 3], ['Android 720p no navegador', 360, 560, 2], ['Android deitado', 800, 360, 3], ['Android 2.625 em pé', 408, 912, 2.625], ['Android 2.625 deitado', 912, 408, 2.625],
+  ['janela qualquer', 1111, 777, 1], ['iPhone deitado', 852, 393, 3],
+  ['Android deitado no navegador', 800, 280, 3], ['Android deitado', 800, 360, 3], ['Android 2.625 deitado', 912, 408, 2.625],
 ];
 for (const [name, width, height, deviceScaleFactor] of SCREENS) {
   test(`pixel nítido: ${name}`, async ({ browser }) => {
@@ -412,13 +417,13 @@ for (const [name, width, height, deviceScaleFactor] of SCREENS) {
 
 test('Segurar em vez de arrastar: liga em Opções, fica no aparelho e muda a bancada', async ({ page }) => {
   await startGame(page);
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Opções' }).click();
   const hold = page.getByRole('switch', { name: /^Segurar em vez de arrastar/ });
   await hold.click();
   await expect(hold).toBeChecked();
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   const at = await layout(page), from = at.slot(2), to = at.cell(3, 5);
   await page.mouse.click(from.x, from.y);
   await page.mouse.click(to.x, to.y);

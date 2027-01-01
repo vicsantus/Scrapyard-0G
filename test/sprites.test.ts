@@ -8,8 +8,8 @@ const text = (s: Sprite) => Array.from({ length: s.h }, (_, y) => [...s.px.slice
 describe('sprites em índices', () => {
   it('cada cor da paleta vira o índice dela, e um ponto de diferença não muda', () => {
     const rgba = MASTER.flatMap((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(255));
-    expect([...toSprite(rgba, 32, 1).px]).toEqual(MASTER.map(ink));
-    expect([...toSprite(rgba.map((v, i) => (i % 4 === 3 ? v : Math.min(255, v + 1))), 32, 1).px]).toEqual(MASTER.map(ink));
+    expect([...toSprite(rgba, MASTER.length, 1).px]).toEqual(MASTER.map(ink));
+    expect([...toSprite(rgba.map((v, i) => (i % 4 === 3 ? v : Math.min(255, v + 1))), MASTER.length, 1).px]).toEqual(MASTER.map(ink));
     expect([...toSprite([9, 9, 9, 0], 1, 1).px]).toEqual([0]);
   });
   it('gira no sentido do relógio, e 4 giros voltam ao começo', () => {

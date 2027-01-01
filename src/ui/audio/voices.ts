@@ -229,6 +229,8 @@ export const SHOTS = {
   pick: shot(0.12, 0.05, { wave: 'triangle', hz: 420, to: 640, gain: 1 }),
   drop: shot(0.2, 0.08, { wave: 'triangle', hz: 240, to: 110, gain: 1 }, { wave: 'low', hz: 900, gain: 1, length: 0.05 }),
   snap: shot(0.16, 0.1, { wave: 'square', hz: 900, to: 600, gain: 0.7, length: 0.03 }, { wave: 'sine', hz: 1800, gain: 0.8, length: 0.14, after: 0.02 }),
+  /** Sucata puxada da terra: areia, e um tinido de lata. */
+  scoop: shot(0.4, 0.08, { wave: 'band', hz: 900, gain: 1.1, length: 0.16 }, { wave: 'triangle', hz: 520, to: 380, gain: 0.8, length: 0.12, after: 0.12 }, { wave: 'sine', hz: 1560, gain: 0.25, length: 0.2, after: 0.14 }),
   shelve: shot(0.25, 0.07, { wave: 'triangle', hz: 330, to: 200, gain: 1, length: 0.12 }, { wave: 'band', hz: 1200, gain: 0.7, length: 0.06 }, { wave: 'triangle', hz: 280, gain: 0.5, length: 0.1, after: 0.1 }),
   turn: shot(0.09, 0.07, { wave: 'square', hz: 700, gain: 0.6, length: 0.02 }, { wave: 'square', hz: 950, gain: 0.6, length: 0.02, after: 0.04 }),
   screw: shot(0.4, 0.08, { wave: 'sine', hz: 2100, gain: 1, length: 0.12 }, { wave: 'sine', hz: 2600, gain: 0.7, length: 0.12, after: 0.13 }, { wave: 'sine', hz: 2350, gain: 0.4, length: 0.1, after: 0.24 }),
@@ -261,8 +263,15 @@ export const SHOTS = {
   smile: shot(0.45, 0.065, { wave: 'triangle', hz: 523, gain: 1, length: 0.2 }, { wave: 'triangle', hz: 659, gain: 1, length: 0.32, after: 0.12 }),
   sigh: shot(0.6, 0.05, { wave: 'band', hz: 1100, q: 0.8, gain: 1, length: 0.55, rise: 0.25 }, { wave: 'sine', hz: 480, to: 300, gain: 0.45, length: 0.5, rise: 0.2 }),
   angry: shot(0.45, 0.1, { wave: 'saw', hz: 185, to: 150, gain: 1, length: 0.16, beat: [40, 0.6] }, { wave: 'saw', hz: 174, to: 120, gain: 1, length: 0.24, after: 0.18, beat: [40, 0.6] }, { wave: 'square', hz: 523, to: 440, gain: 0.3, length: 0.14 }),
+  // O pátio: o passo no aço tine e o na terra arrasta; abrir é um trinco, sair é ele ao contrário.
+  stepSteel: shot(0.16, 0.035, { wave: 'triangle', hz: 420, to: 260, gain: 1, length: 0.06 }, { wave: 'sine', hz: 1900, gain: 0.3, length: 0.11 }, { wave: 'low', hz: 1400, gain: 0.8, length: 0.03 }),
+  stepDirt: shot(0.14, 0.035, { wave: 'low', hz: 900, gain: 1.4, length: 0.05 }, { wave: 'band', hz: 2400, q: 0.7, gain: 0.7, length: 0.09, after: 0.02, rise: 0.4 }),
+  open: shot(0.26, 0.06, { wave: 'triangle', hz: 520, to: 780, gain: 1, length: 0.09 }, { wave: 'low', hz: 1600, gain: 0.9, length: 0.04 }, { wave: 'sine', hz: 1180, gain: 0.5, length: 0.14, after: 0.08 }),
+  leave: shot(0.24, 0.055, { wave: 'triangle', hz: 700, to: 430, gain: 1, length: 0.1 }, { wave: 'low', hz: 1300, gain: 0.9, length: 0.05, after: 0.07 }),
   click: shot(0.05, 0.05, { wave: 'triangle', hz: 900, to: 600, gain: 1, length: 0.04 }),
 } satisfies Record<string, Voice>;
+/** A fornalha do pátio, em laço: o ronco baixo e o estalo da lenha. Quem regula o volume é a distância. */
+export const FURNACE: Voice = { seconds: 2.4, loud: 0.06, layers: [{ wave: 'low', hz: 420, gain: 1.6, beat: [2.5, 0.35] }, { wave: 'band', hz: 1100, q: 0.6, gain: 0.5, beat: [5, 0.6] }, { wave: 'high', hz: 3200, gain: 0.9, every: 0.4, length: 0.025, loose: 0.9 }] };
 export type Shot = keyof typeof SHOTS;
 
 /** Um som em laço: `key` diz se é o mesmo de antes, que então só muda de volume. */

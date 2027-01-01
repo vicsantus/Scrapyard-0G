@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cyrb128, Sfc32Stream } from '../src/engine/rng/prng.ts';
 import { lay } from '../src/engine/sim/grid.ts';
-import { assembly, drop, group, join, keep, loose, newGame, pin, shelve, snap, spin, switchOn, take, tear, untie } from '../src/engine/sim/worldState.ts';
+import { assembly, drop, group, isFull, join, keep, loose, move, newGame, pin, receive, shelve, snap, spin, store, stored, stow, switchOn, take, tear, untie } from '../src/engine/sim/worldState.ts';
+import { newPart } from '../src/engine/content/parts.ts';
 import { seams, WELD } from '../src/engine/sim/weld.ts';
 import type { GameState, TipoAcabamento } from '../src/engine/types/schema.ts';
 import { isGameState } from '../src/persistence/migrations/validator.ts';
@@ -237,4 +238,28 @@ it('300 sequências sorteadas: nenhuma peça some, duplica, sobrepõe ou reprova
     }
   }
   expect(Math.min(on, fused)).toBeGreaterThan(20); // o sorteio chega mesmo a ligar
+});
+
+describe('mochila e prateleira', () => {
+  const s = stocked('g', 'x', 1), bag = (g: GameState) => stored(g, 'bag').length, fill = (g: GameState) => { while (!isFull(g)) g = receive(g, newPart('peca.12', `p${g.nextId}`)); return g; };
+  it('a mochila leva 36; cheia, não recebe; a prateleira não tem fim', () => {
+    const full = fill(s);
+    expect([bag(full), receive(full, newPart('peca.12', `p${full.nextId}`)) === full]).toEqual([36, true]);
+    const two = fill(stow(full));
+    expect([bag(two), stored(two, 'shelf').length, isGameState(two)]).toEqual([36, 36, true]);
+    expect([move(two, 'p1', 'bag') === two, store(two, 'p1', 'bag', 3) === two]).toEqual([true, true]);
+  });
+  it('só a mochila vai para a bancada, e a peça da bancada não vai para a prateleira', () => {
+    const away = move(s, 'p2', 'shelf'), placed = drop(s, take(s, 'p2')!, 0, 0);
+    expect([take(away, 'p2'), move(placed, 'p2', 'shelf') === placed, take(move(away, 'p2', 'bag'), 'p2')]).toEqual([null, true, [{ id: 'p2', x: 0, y: 0, turns: 0 }]]);
+  });
+  it('"Guardar tudo" deixa o que tem pino e o que está na bancada', () => {
+    const ready = drop(pin(s, 'p3'), take(s, 'p2')!, 0, 0), done = stow(ready);
+    expect(stored(done, 'bag').map((o) => o.peca.id)).toEqual(['p2', 'p3']);
+    expect([stow(done) === done, isGameState(done)]).toEqual([true, true]);
+  });
+  it('criar nunca trava: com a mochila cheia, a criação entra no lugar das que gastou', () => {
+    const full = fill(lantern());
+    expect([bag(full), bag(keep(full)), keep(full).stock.at(-1)!.place]).toEqual([36, 34, 'bag']);
+  });
 });

@@ -57,23 +57,22 @@ Dreno médio (Energia de -40 a -74) ligado a gerador não é conflito: é o uso 
 
 `m_cli = 1`, `m_nov = 1`, `s_defeito = 1`, `s_limpo = 1`. É o valor do laudo no protótipo, que não tem clientes, e o `ValorLocal` da peça viajante.
 
-## Nível tecnológico e Bomba (previsto para a 7D)
+## Nível tecnológico e Bomba
 
-Nada disto está no código, no oráculo nem em `conferir.mjs`. Decisões de Victor de 01/01/2027.
+Da 7D, e no oráculo. Decisões de Victor de 01/01/2027.
 
-**Nível tecnológico** é um número de 0 a 100 por peça, fora do vetor de 12 atributos: não se propaga, não reage e não entra na detecção de função. Pesa bastante no preço, como um oitavo fator, `m_tec`. PROPOSTA, a acertar em simulação:
+**Nível tecnológico** é um número de 0 a 100 por peça, fora do vetor de 12 atributos: não se propaga, não reage e não entra na detecção de função. Pesa no preço como um oitavo fator, `m_tec`:
 
-- `m_tec` vale 1 em 50, 0.7 em 0 e 1.4 em 100, em duas retas.
-- Criação e peça fundida ficam com a média das peças usadas, pesada pelo valor-base.
-- Cada cliente pode gostar mais de alto ou de baixo.
+- `m_tec` vale 1 em 50, 0.7 em 0 e 1.4 em 100, em duas retas: `1 - 0.3 × (50 - t) / 50` até 50, e `1 + 0.4 × (t - 50) / 50` depois.
+- Criação e peça fundida ficam com a média das peças usadas, pesada pelo valor-base e arredondada.
+- Nenhum cliente prefere alto ou baixo por enquanto.
 
 **Bomba** é um tipo de criação:
 
-- **Regra:** Energia final ≥ 75 **e** instabilidade final ≥ 40, numa criação que não fundiu.
-- **Vale sobre qualquer função.** Não importa se ela seria Gerador, Arma ou Arte: o laudo passa a dizer Bomba. PROPOSTA: a função que seria fica como secundária.
-- Não explode, e não estraga nada na oficina. Muda quem compra: o Contrabandista paga bem, o Inspetor recusa. Vendê-la a quem não devia tem volta na etapa 8.
-- É rara: de 0.4% a 1% das montagens ao acaso. A medição está em [divergencias.md](../divergencias.md).
-- Ganha peso em cada perfil, núcleo de nome próprio ([nomes.md](nomes.md)) e tradução ([idiomas.md](../tecnico/idiomas.md)).
+- **Regra:** Energia final ≥ 75 **e** instabilidade final ≥ 40, numa criação. Peça bruta e peça fundida nunca são: 13% das fundidas passariam na conta.
+- **Vale sobre qualquer função.** Função, peças ociosas e `m_func` se calculam antes, com as 8 de sempre; só depois o laudo passa a dizer Bomba, e a função de antes vira a primeira secundária, se não era sucata.
+- Não explode, e não estraga nada na oficina. Muda quem compra: cada perfil tem um peso para ela, e três clientes a recusam ([clientes](../conteudo/clientes-compradores.md)). Vendê-la a quem não devia terá volta na etapa 8.
+- É rara: 0.77% das montagens ao acaso. A medição está em [divergencias.md](../divergencias.md).
 
 ## Setor
 

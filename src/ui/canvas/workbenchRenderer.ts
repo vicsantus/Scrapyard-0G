@@ -3,9 +3,9 @@
 import { facingJoints, lay } from '../../engine/sim/grid.ts';
 import { inside, spotOf } from '../../engine/sim/salvage.ts';
 import { benchSockets, type Seam, seamOf } from '../../engine/sim/weld.ts';
-import { assembly, position } from '../../engine/sim/worldState.ts';
+import { assembly, position, stored } from '../../engine/sim/worldState.ts';
 import { WORK } from '../../engine/sim/work.ts';
-import { AT, BENCH, type GameState, type PartId, type Peca, type Placed, type TipoAcabamento, type Turns } from '../../engine/types/schema.ts';
+import { AT, BENCH, type GameState, type Owned, type PartId, type Peca, type Placed, type TipoAcabamento, type Turns } from '../../engine/types/schema.ts';
 import type { StripScene } from '../input/strip.ts';
 import type { Side } from '../input/pointerController.ts';
 import { type Body, shake, specks } from './effects.ts';
@@ -17,7 +17,12 @@ import { drawStrip } from './stripRenderer.ts';
 import type { Scale } from './viewportScaler.ts';
 
 export const BLOCK = 32, BENCH_W = BENCH.cols * BLOCK;
+/** Colunas da mochila. */
 export const SHELF_COLS = 6;
+/** A estante, que na estação Prateleira ocupa o lugar da bancada. Infinita: o que passa de uma tela vai para a seguinte. */
+export const RACK = { cols: 6, rows: 5, slot: 38 } as const;
+export const RACK_SIZE = RACK.cols * RACK.rows;
+const rackAt = ({ bench }: View): Point => ({ x: bench.x + ((BENCH_W - RACK.cols * RACK.slot) >> 1), y: bench.y + 1 });
 const FLAME = { good: PALETTE.gold, fast: PALETTE.white, slow: PALETTE.smoke };
 
 export interface Point { x: number; y: number }
@@ -38,13 +43,23 @@ export function raise(p: Point, area: { w: number; h: number }, lift: number): P
   return y >= 0 ? { x: p.x, y } : { x: p.x + (p.x < area.w / 2 ? -y : y), y: 0 };
 }
 
-/** A vaga da prateleira neste ponto. `top` é a primeira linha à vista. */
+/** A vaga da mochila neste ponto. `top` é a primeira linha à vista. */
 export function slotAt({ shelf }: View, top: number, p: Point): number | null {
   const col = Math.floor((p.x - shelf.x) / shelf.slot), row = Math.floor((p.y - shelf.y) / shelf.slot);
   return col >= 0 && row >= 0 && col < SHELF_COLS && row < shelf.rows ? (row + top) * SHELF_COLS + col : null;
 }
 export const slotCorner = ({ shelf }: View, top: number, slot: number): Point =>
   ({ x: shelf.x + (slot % SHELF_COLS) * shelf.slot, y: shelf.y + (Math.floor(slot / SHELF_COLS) - top) * shelf.slot });
+
+/** A vaga da estante neste ponto, e o canto de uma vaga dela na tela. */
+export function rackSlotAt(view: View, page: number, p: Point): number | null {
+  const at = rackAt(view), col = Math.floor((p.x - at.x) / RACK.slot), row = Math.floor((p.y - at.y) / RACK.slot);
+  return col >= 0 && row >= 0 && col < RACK.cols && row < RACK.rows ? page * RACK_SIZE + row * RACK.cols + col : null;
+}
+export function rackCorner(view: View, slot: number): Point {
+  const at = rackAt(view), i = slot % RACK_SIZE;
+  return { x: at.x + (i % RACK.cols) * RACK.slot, y: at.y + Math.floor(i / RACK.cols) * RACK.slot };
+}
 
 /** A peça da bancada neste ponto. */
 export function partAt(s: GameState, { bench }: View, p: Point): string | undefined {
@@ -94,6 +109,8 @@ export interface Scene {
   /** Fios em preto e branco. */
   contrast: boolean;
   top: number;
+  /** A tela da estante que está à vista. */
+  page: number;
   selected: string | null;
   hand: Hand | null;
   /** Linhas onde dá para soldar ou passar fita, e sockets de onde sai cordão ou arame. */
@@ -184,9 +201,10 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scale, view: View, s
   fill(PALETTE.space, 0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(s.k, 0, 0, s.k, 0, 0);
   ctx.imageSmoothingEnabled = false; // cada redimensionamento religa
-  picture('bench', bench.x, bench.y);
+  const racked = scene.side === 'shelf';
+  if (racked) { fill(PALETTE.space, bench.x, bench.y, BENCH_W, BENCH.rows * BLOCK); frame(PALETTE.edge, bench.x, bench.y, BENCH_W, BENCH.rows * BLOCK, 2); } else picture('bench', bench.x, bench.y);
   if (!game) return;
-  if (scene.side !== 'build') drawStrip(pen, game, scene);
+  if (scene.side !== 'build' && !racked) drawStrip(pen, game, scene);
 
   const building = scene.side === 'build', away = new Set(hand?.parts.map((b) => b.id)), find = (id: string) => game.stock.find((o) => o.peca.id === id)!.peca;
   if (building && hand?.ghost) for (const c of hand.ghost.flatMap((b) => lay(position(game, b)).cells).map(px)) frame(PALETTE.target, c.x, c.y, BLOCK, BLOCK, 2);
@@ -221,21 +239,18 @@ export function drawScene(ctx: CanvasRenderingContext2D, s: Scale, view: View, s
   if (scene.dial) dial(scene.dial);
   if (scene.wire) dots(hanging(scene.wire.from, scene.wire.to), scene.wire.ok ? PALETTE.wire : PALETTE.smoke, 2);
 
-  for (let row = 0; row < shelf.rows; row++) for (let col = 0; col < SHELF_COLS; col++) {
-    const x = shelf.x + col * shelf.slot, y = shelf.y + row * shelf.slot;
-    fill(PALETTE.line, x, y, shelf.slot, shelf.slot);
-    fill(PALETTE.space, x + 1, y + 1, shelf.slot - 2, shelf.slot - 2);
-  }
-  for (const o of game.stock) {
-    const row = Math.floor(o.slot / SHELF_COLS) - top, { x, y } = slotCorner(view, top, o.slot);
-    if (row < 0 || row >= shelf.rows) continue;
-    if (away.has(o.peca.id) || game.bench.some((b) => b.id === o.peca.id)) {
-      fill(PALETTE.line, x + (shelf.slot >> 1) - 2, y + (shelf.slot >> 1) - 2, 4, 4); // o gancho dela, à espera
-      continue;
-    }
-    icon(o.peca, x, y, shelf.slot);
-    if (o.pinned) fill(PALETTE.pin, x + shelf.slot - 8, y + 3, 5, 5);
-    if (o.peca.id === scene.selected) frame(PALETTE.select, x, y, shelf.slot, shelf.slot, 2);
+  const cell = (x: number, y: number, size: number) => { fill(PALETTE.line, x, y, size, size); fill(PALETTE.space, x + 1, y + 1, size - 2, size - 2); };
+  const stow = (o: Owned, { x, y }: Point, size: number) => {
+    if (away.has(o.peca.id) || game.bench.some((b) => b.id === o.peca.id)) return fill(PALETTE.line, x + (size >> 1) - 2, y + (size >> 1) - 2, 4, 4); // o gancho dela, à espera
+    icon(o.peca, x, y, size);
+    if (o.pinned) fill(PALETTE.pin, x + size - 8, y + 3, 5, 5);
+    if (o.peca.id === scene.selected) frame(PALETTE.select, x, y, size, size, 2);
+  };
+  for (let row = 0; row < shelf.rows; row++) for (let col = 0; col < SHELF_COLS; col++) cell(shelf.x + col * shelf.slot, shelf.y + row * shelf.slot, shelf.slot);
+  for (const o of stored(game, 'bag')) { const row = Math.floor(o.slot / SHELF_COLS) - top; if (row >= 0 && row < shelf.rows) stow(o, slotCorner(view, top, o.slot), shelf.slot); }
+  if (racked) {
+    for (let i = 0; i < RACK_SIZE; i++) { const c = rackCorner(view, i); cell(c.x, c.y, RACK.slot); fill('#7a3b24', c.x, c.y + RACK.slot - 3, RACK.slot, 3); }
+    for (const o of stored(game, 'shelf')) if (Math.floor(o.slot / RACK_SIZE) === scene.page) stow(o, rackCorner(view, o.slot), RACK.slot);
   }
 
   // O que o guia aponta pisca; com menos movimento, fica aceso.

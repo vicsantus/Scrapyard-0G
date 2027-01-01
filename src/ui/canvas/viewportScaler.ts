@@ -1,10 +1,9 @@
 /** `k`: pixels físicos por pixel de arte, sempre inteiro. `w` e `h`: área lógica. */
 export interface Scale { k: number; w: number; h: number }
 
-/** Fórmula de docs/regras/tecnico/mobile.md. A área cresce no lugar de deixar barra preta. */
+/** Fórmula de docs/regras/tecnico/mobile.md. A área cresce no lugar de deixar barra preta. Só deitado: em pé há um aviso por cima. */
 export function scaleFor(physW: number, physH: number): Scale {
-  const fit = physW >= physH ? Math.min(physW / 480, physH / 270) : Math.min(physW / 240, physH / 320);
-  const k = Math.max(2, Math.floor(fit));
+  const k = Math.max(2, Math.floor(Math.min(physW / 480, physH / 270)));
   return { k, w: Math.floor(physW / k), h: Math.floor(physH / k) };
 }
 

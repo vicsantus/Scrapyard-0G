@@ -12,13 +12,10 @@ describe('escala', () => {
     ['ultrawide', 3440, 1440, 5, 688, 288],
     ['4K', 3840, 2160, 8, 480, 270],
     ['iPhone deitado', 2556, 1179, 4, 639, 294],
-    ['iPhone em pé', 1179, 2556, 4, 294, 639],
     ['Android deitado', 2400, 1080, 4, 600, 270],
-    ['Android em pé', 1080, 2400, 4, 270, 600],
     // fora da tabela
-    ['360 px a 2×', 720, 1280, 3, 240, 426],
+    ['Android a 2.625', 2402, 1082, 4, 600, 270],
     ['Android deitado com barra de status', 2400, 1008, 3, 800, 336],
-    ['Android a 2.625', 1082, 2402, 4, 270, 600],
     ['5120×1440', 5120, 1440, 5, 1024, 288],
     ['menor janela', 1000, 700, 2, 500, 350],
     ['minúscula', 200, 100, 2, 100, 50],
@@ -57,7 +54,7 @@ describe('deslocamento do dedo', () => {
     expect(raise({ x: 700, y: 20 }, area, 52)).toEqual({ x: 668, y: 0 });
   });
   it('alcança as 48 casas até no Android deitado dentro do navegador, em que a bancada acaba a 20 px da borda', () => {
-    for (const [w, h, unit, bottom] of [[800, 280, 1, 260], [600, 270, 4 / 3, 243], [240, 373, 1.5, 237]]) for (let row = 0; row < 6; row++) {
+    for (const [w, h, unit, bottom] of [[800, 280, 1, 260], [600, 270, 4 / 3, 243]]) for (let row = 0; row < 6; row++) {
       const target = bottom - 192 + row * 32 + 16, ys = Array.from({ length: h + 1 }, (_, y) => raise({ x: w / 2, y }, { w, h }, 52 / unit).y);
       expect(ys.some((y) => Math.abs(y - target) <= 2), `linha ${row + 1} em ${w}×${h}`).toBe(true);
     }

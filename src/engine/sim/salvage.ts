@@ -99,13 +99,17 @@ const EFFECT: Partial<Record<DefectId, Partial<Record<AtributoId, (v: number) =>
 /** Os dois casos que o catálogo traz à parte. */
 const OWN: Partial<Record<PartId, typeof EFFECT>> = { 'peca.14': { PARAFUSO_ESPANADO: { brilho: (v) => v * 0.7 } }, 'peca.21': { RISCO_CORTE: { radiacao: (v) => v + 10 } } };
 
-/** A peça como está agora, ainda no objeto. É a mesma que nasce ao sair. */
-export function inside(s: GameState, part: PartId, id = ''): PecaInteira {
-  const o = s.salvage!, treasure = treasureOf(o), base = newPart(part, id), defeitos = o.marks.filter((m) => m.part === part).map((m) => m.defect), attrs = [...base.atributos_base];
-  for (const d of defeitos) for (const [a, f] of Object.entries({ ...EFFECT[d], ...OWN[part]?.[d] }) as [AtributoId, (v: number) => number][]) {
+/** A peça com estas marcas, e o que cada uma muda nela. */
+export function scarred(base: PecaInteira, defeitos: readonly DefectId[]): PecaInteira {
+  const attrs = [...base.atributos_base];
+  for (const d of defeitos) for (const [a, f] of Object.entries({ ...EFFECT[d], ...OWN[base.blueprint_id as PartId]?.[d] }) as [AtributoId, (v: number) => number][]) {
     if (attrs[AT[a]]) attrs[AT[a]] = Math.round(clamp(f(attrs[AT[a]]), AT[a] < 3 ? -100 : 0, 100));
   }
-  const peca = { ...base, atributos_base: attrs, defeitos };
+  return { ...base, atributos_base: attrs, defeitos: [...defeitos] };
+}
+/** A peça como está agora, ainda no objeto. É a mesma que nasce ao sair. */
+export function inside(s: GameState, part: PartId, id = ''): PecaInteira {
+  const o = s.salvage!, treasure = treasureOf(o), base = newPart(part, id), defeitos = o.marks.filter((m) => m.part === part).map((m) => m.defect), peca = scarred(base, defeitos);
   if (part !== treasure?.part) return peca;
   // A réplica vale metade sempre: se desmascarar é que baixasse o valor, compensaria não olhar.
   if (treasure.id === 'REPLICA') return { ...peca, valor_base: Math.round(base.valor_base * FAKE), tesouro: { id: treasure.id, revelado: o.found } };
@@ -122,9 +126,10 @@ export function spotOf(s: GameState, part: PartId): { x: number; y: number; w: n
 export const free = (s: GameState, part: PartId): boolean =>
   !!s.salvage && partsOf(s.salvage.object).includes(part) && !s.salvage.out.includes(part) && fixadoresOf(s.salvage.object, part).every((f) => gone(s.salvage!, f.id));
 
-/** Tira a peça solta para a prateleira. A quarta encerra o objeto e libera o próximo. */
+/** Tira a peça solta para a mochila. Cheia, a peça fica no objeto. A quarta encerra o objeto e libera o próximo. */
 export function extract(s: GameState, part: PartId, slot?: number): GameState {
   if (!free(s, part)) return s;
   const o = s.salvage!, out = [...o.out, part], next = receive(s, inside(s, part, `p${s.nextId}`), slot);
+  if (next === s) return s;
   return out.length < 4 ? change(next, { out }) : { ...next, salvage: null, unlocked: Math.max(s.unlocked, Math.min(6, o.object + 1)) as ObjectId };
 }

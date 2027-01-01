@@ -1,11 +1,11 @@
 // O lado Montar, e a prateleira nos dois lados: o que a mão, o maçarico, a chave e o remendo fazem com cada gesto. Não toca no DOM: recebe ações e devolve a cena.
 import { advance, type Bead, benchSockets, type BenchSocket, finishOf, type Seam, seamOf, seams, startBead, WELD } from '../../engine/sim/weld.ts';
 import { startWork, turn, type Work, WORK } from '../../engine/sim/work.ts';
-import { assembly, box, drop, join, shelve, snap, spin, take, untie } from '../../engine/sim/worldState.ts';
-import { BENCH, type FixadorId, type GameState, type Placed, type Tip } from '../../engine/types/schema.ts';
+import { assembly, box, drop, join, move, shelve, snap, spin, store, take, untie } from '../../engine/sim/worldState.ts';
+import { BENCH, type FixadorId, type GameState, type Owned, type Placed, type Tip } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { writeName } from '../../i18n/names.ts';
-import { BENCH_W, BLOCK, partAt, type Point, type Scene, slotAt, type View } from '../canvas/workbenchRenderer.ts';
+import { BENCH_W, BLOCK, partAt, type Point, rackSlotAt, type Scene, slotAt, type View } from '../canvas/workbenchRenderer.ts';
 import { along, CATCH, createSpin, distance, reach, RISE, SLIP, TAP, tipPoint, toBlocks } from './aim.ts';
 import type { Action, Side, Tool } from './pointerController.ts';
 
@@ -22,13 +22,17 @@ export interface Host {
   steady(): boolean;
   /** Primeira linha da prateleira à vista. */
   top(): number;
+  /** A tela da estante à vista. */
+  page(): number;
   selected(): string | null;
   change(f: (g: GameState) => GameState): void;
   select(id: string | null): void;
   setTool(tool: Tool): void;
   scroll(down: boolean): void;
-  pan(by: number): void;
-  menu(): void;
+  /** Passa para outra tela da estante. */
+  leaf(next: boolean): void;
+  /** Sai da estação, para o pátio. */
+  leave(): void;
   /** Diz na linha de leitura o que aconteceu. */
   say(text: string): void;
   /** Tem peça na mão? */
@@ -45,7 +49,6 @@ export interface Host {
 /** `since`: quando pegou; no maçarico, a hora do último aviso do ponteiro. */
 type Grip = { p: Point; touch: boolean; since: number } & (
   | { kind: 'part'; hand: Placed[]; grip: Point }
-  | { kind: 'pan' }
   /** `aim`: a ponta encostou no começo de uma linha e falta ver para que lado vai. `auto`: anda sozinha enquanto se segura. */
   | { kind: 'torch'; aim: { tip: Point; time: number } | null; seam: Seam | null; bead: Bead | null; over: boolean; auto?: boolean }
   | { kind: 'bolt'; seam: Seam; work: Work; spin: ReturnType<typeof createSpin> | null }
@@ -58,29 +61,33 @@ const flip = (s: Seam): Seam => ({ ...s, a: s.b, b: s.a, from: s.to, to: s.from 
 export const nameOf = (s: GameState, id: string) => writeName(s.stock.find((o) => o.peca.id === id)!.peca.nome, lang);
 export function describe(s: GameState, id: string): string {
   const b = s.bench.find((q) => q.id === id);
-  return b ? t.game.at(nameOf(s, id), b.x + 1, b.y + 1, b.turns) : t.game.shelved(nameOf(s, id));
+  return b ? t.game.at(nameOf(s, id), b.x + 1, b.y + 1, b.turns) : (s.stock.find((o) => o.peca.id === id)!.place === 'bag' ? t.game.bagged : t.game.shelved)(nameOf(s, id));
 }
 
 export function createHands(host: Host) {
   let grip: Grip | null = null;
   /** Em "Segurar", o socket tocado que espera o outro para o arame. */
   let waiting: BenchSocket | null = null;
-  const g = () => host.game()!, set = (next: Grip | null) => ((grip = next), host.holding(next?.kind === 'part')), building = () => host.side() === 'build';
+  const g = () => host.game()!, set = (next: Grip | null) => ((grip = next), host.holding(next?.kind === 'part')), building = () => host.side() === 'build', racked = () => host.side() === 'shelf';
   const tipOf = (h: Grip, now = Infinity) => tipPoint(h.p, h.touch, host.view(), h.kind === 'part' ? Math.min(1, Math.max(0, now - h.since) / RISE) : 1);
   const inBlocks = (p: Point) => toBlocks(host.view(), p);
   /** Aplica e diz o que houve; `f` que devolve o próprio estado foi recusada. */
   const apply = (f: (s: GameState) => GameState, done: (s: GameState) => string, refused: string) =>
     host.change((s) => { const next = f(s); host.say(next === s ? refused : done(next)); return next; });
 
-  /** A peça neste ponto, na bancada ou na prateleira. */
+  /** A vaga neste ponto: a mochila está sempre à vista, e a estante, só na estação dela. */
+  function spaceAt(p: Point): Pick<Owned, 'place' | 'slot'> | null {
+    const bag = slotAt(host.view(), host.top(), p), rack = racked() ? rackSlotAt(host.view(), host.page(), p) : null;
+    return bag !== null ? { place: 'bag', slot: bag } : rack !== null ? { place: 'shelf', slot: rack } : null;
+  }
+  /** A peça neste ponto, na bancada, na mochila ou na estante. */
   function pieceAt(p: Point): string | undefined {
-    const s = g(), slot = slotAt(host.view(), host.top(), p), owned = slot === null ? undefined : s.stock.find((o) => o.slot === slot)?.peca.id;
+    const s = g(), at = spaceAt(p), owned = at ? s.stock.find((o) => o.place === at.place && o.slot === at.slot)?.peca.id : undefined;
     return owned ? (s.bench.some((b) => b.id === owned) ? undefined : owned) : building() ? partAt(s, host.view(), p) : undefined;
   }
   const overBench = (p: Point) => { const { bench } = host.view(), q = inBlocks(p); return p.y >= bench.y && q.y < BENCH.rows && q.x >= 0 && q.x < BENCH.cols; };
-  const pannable = (p: Point) => host.view().w < BENCH_W && overBench(p);
   /** Em "Segurar", com peça escolhida, tocar num lugar vazio leva ela para lá. */
-  const placeable = (p: Point) => host.steady() && host.selected() !== null && g().stock.some((o) => o.peca.id === host.selected()) && (slotAt(host.view(), host.top(), p) !== null || (building() && overBench(p)));
+  const placeable = (p: Point) => host.steady() && !racked() && host.selected() !== null && g().stock.some((o) => o.peca.id === host.selected()) && (slotAt(host.view(), host.top(), p) !== null || (building() && overBench(p)));
   /** O socket que espera, se ainda está livre: a peça pode ter andado. */
   const pending = () => (waiting ? (benchSockets(assembly(g())).find((q) => q.id === waiting!.id && q.socket === waiting!.socket && !q.used) ?? null) : null);
   const nearest = (p: Point, far: number, ok: (q: BenchSocket) => boolean) =>
@@ -90,8 +97,8 @@ export function createHands(host: Host) {
 
   /** Onde o que está na mão vai cair. */
   function landing(h: Grip & { kind: 'part' }, now?: number) {
-    const tip = tipOf(h, now), at = { x: tip.x - h.grip.x, y: tip.y - h.grip.y }, corner = inBlocks(at), slot = slotAt(host.view(), host.top(), tip);
-    return { at, slot, spot: slot === null && building() ? snap(g(), h.hand, corner.x, corner.y) : null };
+    const tip = tipOf(h, now), at = { x: tip.x - h.grip.x, y: tip.y - h.grip.y }, corner = inBlocks(at), space = spaceAt(tip);
+    return { at, space, spot: space === null && building() ? snap(g(), h.hand, corner.x, corner.y) : null };
   }
 
   function weldFrom(h: Grip & { kind: 'torch' }, time: number) {
@@ -160,6 +167,8 @@ export function createHands(host: Host) {
     }, (s) => describe(s, id), t.game.noRoom);
   }
 
+  /** Por que a peça não mudou de lugar. */
+  const refusal = (id: string, to: Owned['place']) => (to === 'bag' && g().stock.find((o) => o.peca.id === id)!.place === 'shelf' ? t.game.full : describe(g(), id));
   const corner = (hand: readonly Placed[]) => [Math.min(...hand.map((b) => b.x)), Math.min(...hand.map((b) => b.y))] as const;
   function release() {
     const h = grip;
@@ -172,11 +181,12 @@ export function createHands(host: Host) {
       else host.say(t.game.patchHint);
     }
     if (h?.kind !== 'part') return;
-    const { slot, spot } = landing(h), [{ id }] = h.hand;
-    if (slot !== null) {
+    const { space, spot } = landing(h), [{ id }] = h.hand;
+    if (space) {
       if (h.hand.length > 1) return host.say(t.game.noShelf);
-      return apply((s) => shelve(s, id, slot), (s) => describe(s, id), describe(g(), id));
+      return apply((s) => store(s, id, space.place, space.slot), (s) => describe(s, id), refusal(id, space.place));
     }
+    if (racked()) return host.say(describe(g(), id)); // soltou fora: fica onde estava
     if (!spot) return host.say(t.game.noRoom);
     apply((s) => drop(s, spot, ...corner(spot)), (s) => describe(s, id), describe(g(), id));
   }
@@ -194,7 +204,7 @@ export function createHands(host: Host) {
   return {
     /** Tem gesto no meio? */
     busy: () => grip !== null,
-    hits: (x: number, y: number) => (building() && host.tool() !== 'hand') || pieceAt({ x, y }) !== undefined || pannable({ x, y }) || placeable({ x, y }),
+    hits: (x: number, y: number) => (building() && host.tool() !== 'hand') || pieceAt({ x, y }) !== undefined || placeable({ x, y }),
     pieceAt,
     act(a: Action) {
       if (!host.game()) return;
@@ -219,9 +229,9 @@ export function createHands(host: Host) {
           }
           if (tool !== 'hand') return;
           const id = pieceAt(a);
-          if (!id) return void (grip = { ...base, kind: 'pan' });
+          if (!id) return;
           if (!host.open(id)) return;
-          const hand = take(g(), id);
+          const hand = racked() ? [{ id, x: 0, y: 0, turns: 0 as const }] : take(g(), id);
           if (!hand) return host.say(t.game.pinned(nameOf(g(), id)));
           const all = box(g(), hand), { bench } = host.view(), loose = !g().bench.some((b) => b.id === id);
           host.select(null);
@@ -230,7 +240,6 @@ export function createHands(host: Host) {
         }
         case 'move':
           if (!grip) return;
-          if (grip.kind === 'pan') host.pan(a.x - grip.p.x);
           grip.p = { x: a.x, y: a.y };
           if (grip.kind === 'torch') weldFrom(grip, (grip.since = a.time));
           else if (grip.kind === 'bolt') { if (grip.spin) bolt(grip, grip.spin(inBlocks(tipOf(grip))), (grip.since = a.time)); }
@@ -245,12 +254,19 @@ export function createHands(host: Host) {
           // Com solda no meio, Esc conta como soltar: senão bastaria apagar a que ia saindo torta.
           if (grip) return grip.kind === 'torch' ? release() : set(null);
           if (host.tool() !== 'hand') return host.setTool('hand');
-          return host.selected() ? host.select(null) : host.menu();
+          return host.selected() ? host.select(null) : host.leave();
         case 'tap':
           if (tool === 'patch') return patch({ p: a, touch: a.touch });
           if (tool === 'torch') return host.steady() ? undefined : host.say(t.game.torchHint);
           if (tool === 'wrench') return host.steady() ? undefined : host.say(t.game.boltHint);
           if (tool !== 'hand') return;
+          if (racked()) {
+            const id = pieceAt(a);
+            host.select(null);
+            if (!id) return;
+            const to = g().stock.find((o) => o.peca.id === id)!.place === 'bag' ? 'shelf' : 'bag';
+            return apply((s) => move(s, id, to), (s) => describe(s, id), refusal(id, to));
+          }
           if (pieceAt(a) === undefined && placeable(a)) return send(a);
           return toggle(host, pieceAt(a));
         case 'hold':
@@ -260,6 +276,7 @@ export function createHands(host: Host) {
         case 'rotate':
           return rotate();
         case 'wheel':
+          if (!grip && racked() && rackSlotAt(host.view(), 0, a) !== null) return host.leaf(a.down);
           return !grip && a.x >= host.view().shelf.x && slotAt(host.view(), 0, a) !== null ? host.scroll(a.down) : rotate();
         case 'nudge': {
           const id = host.selected();

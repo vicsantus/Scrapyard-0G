@@ -47,11 +47,24 @@ function trimmed(s: Sprite): Sprite {
   return compose(Math.max(...xs) - x + 1, Math.max(...ys) - y + 1, [{ sprite: s, x: -x, y: -y }]);
 }
 
+/** Nível tecnológico em três faixas: a etiqueta as diz por extenso, e a chapa de uma criação as mostra. */
+export const techBand = (level: number): 'low' | 'middle' | 'high' => (level <= 34 ? 'low' : level <= 69 ? 'middle' : 'high');
+/** Peça esgotada: cada cor viva cai para a apagada da mesma família. */
+const FADED: Uint8Array = (() => {
+  const to = Uint8Array.from({ length: 256 }, (_, i) => i), pairs: [MasterColor, MasterColor][] = [['#fff0b0', '#b3802b'], ['#ffc93d', '#6e4a1a'], ['#ff6a3a', '#7a3b24'], ['#eb9a5a', '#c0623a'], ['#c6322f', '#6e1a2a'], ['#eef5fa', '#aebfce'], ['#bdf3ff', '#7890a8'], ['#4cc3f0', '#4a5d73'], ['#2577b5', '#173a5c'], ['#c3e46a', '#3f6b38'], ['#6fa84a', '#1f3a2b'], ['#cfa6ff', '#7c52c8'], ['#7c52c8', '#3a2a5e'], ['#c9577f', '#6e1a2a']];
+  for (const [a, b] of pairs) to[ink(a)] = ink(b);
+  return to;
+})();
+
 /** Uma chapa com o rebaixo onde ficam as peças usadas, em miniatura. Também é o que aparece se um PNG faltar. */
 function plate(peca: Peca, w: number, h: number): Sprite {
   const s: Sprite = { w, h, px: new Uint8Array(w * h) }, [dark, middle, light] = METAL[peca.escola].map(ink), used = peca.pecas_consumidas_resumo ?? [];
   box(s, 3, 2, w - 6, h - 4, INK); box(s, 2, 3, w - 4, h - 6, INK);
   box(s, 3, 3, w - 6, h - 6, dark); box(s, 3, 3, w - 7, h - 7, light); box(s, 4, 4, w - 8, h - 8, middle);
+  // Tecnologia baixa: rebites nos cantos e remendo. Média: pintada, com uma faixa. Alta: lisa, com um fio de luz.
+  const band = techBand(peca.tecnologia);
+  if (band === 'low') for (const [x, y] of [[4, 4], [w - 6, 4], [4, h - 6], [w - 6, h - 6]]) { box(s, x, y, 2, 2, INK); box(s, x, y, 1, 1, light); }
+  if (band === 'high') { box(s, 4, 4, w - 8, h - 8, light); box(s, w >> 2, 3, w >> 1, 1, ink('#4cc3f0')); box(s, w >> 2, h - 4, w >> 1, 1, ink('#4cc3f0')); }
   box(s, 5, 5, w - 10, h - 10, INK); box(s, 6, 6, w - 11, h - 11, ink('#1b2430'));
   const room = [w - 12, h - 12], fit = (cols: number) => Math.min(Math.floor((room[0] + 1) / cols) - 1, Math.floor((room[1] + 1) / Math.ceil(used.length / cols)) - 1);
   const cols = [1, 2, 3, 4, 5, 6].slice(0, used.length).reduce((a, b) => (fit(b) > fit(a) ? b : a), 1), size = fit(cols), rows = Math.ceil(used.length / cols);
@@ -113,6 +126,7 @@ function plug(s: Sprite, peca: Peca, turns: Turns) {
 
 /** O que a vida da peça deixou por cima do desenho. Muda `s`. */
 function finish(s: Sprite, peca: Peca): Sprite {
+  if (peca.esgotada) s.px.forEach((c, i) => (s.px[i] = FADED[c]));
   frost(s, peca.atributos_base[AT.temp]);
   if (peca.eh_fundida) crack(s, CRACKS[peca.cicatriz_visual_tipo].map(ink));
   peca.defeitos.slice(0, 12).forEach((d, i) => scar(s, MARKS[d], i));
@@ -126,7 +140,7 @@ export function kept<T>(store: Map<string, T>, key: string, make: () => T): T {
   if (found === undefined) { if (store.size > 800) store.clear(); store.set(key, (found = make())); }
   return found;
 }
-export const keyOf = (p: Peca) => [p.blueprint_id, p.escola, p.atributos_base[AT.temp], p.defeitos.join(), p.eh_fundida ? p.cicatriz_visual_tipo : '', p.forma_celulas.length, p.pecas_consumidas_resumo ? JSON.stringify([p.forma_celulas, p.pecas_consumidas_resumo]) : '', ART.size].join('|');
+export const keyOf = (p: Peca) => [p.blueprint_id, p.escola, p.atributos_base[AT.temp], p.defeitos.join(), p.eh_fundida ? p.cicatriz_visual_tipo : '', p.forma_celulas.length, p.esgotada ? 'faded' : '', techBand(p.tecnologia), p.pecas_consumidas_resumo ? JSON.stringify([p.forma_celulas, p.pecas_consumidas_resumo]) : '', ART.size].join('|');
 
 /** A peça já girada. `plugs`: com as tomadas, como na bancada; sem, como no chassi. */
 export const lookOf = (peca: Peca, turns: Turns, plugs: boolean): Sprite => kept(looks, `${keyOf(peca)}|${turns}|${plugs}`, () => {

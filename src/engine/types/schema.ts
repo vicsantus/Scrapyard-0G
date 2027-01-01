@@ -8,13 +8,17 @@ export type Turns = 0 | 1 | 2 | 3;
 /** Uma peça do jogador. Mora aqui mesmo quando está na bancada, que só guarda o `id`: assim ela nunca some nem duplica. */
 export interface Owned {
   peca: Peca;
-  /** Vaga na prateleira, da esquerda para a direita e de cima para baixo. Continua dela enquanto está na bancada. */
+  /** Na mochila, que vai com o jogador e é a única que as estações veem, ou na prateleira, que é infinita. */
+  place: 'bag' | 'shelf';
+  /** Vaga nesse lugar, da esquerda para a direita e de cima para baixo. Continua dela enquanto está na bancada. */
   slot: number;
   /** Dia em que chegou. */
   day: number;
-  /** Com o pino de trava, não sai da prateleira. */
+  /** Com o pino de trava, não vai para a bancada, não se vende e fica em "Guardar tudo". */
   pinned: boolean;
 }
+/** Espaços da mochila. */
+export const BAG = 36;
 /** `x` e `y` são o canto de cima, à esquerda, da peça já girada. */
 export interface Placed { id: string; x: number; y: number; turns: Turns }
 
@@ -58,6 +62,10 @@ export interface GameState {
   /** Encomendas completas até hoje, e reparos já feitos na nave. */
   filled: number;
   repairs: number;
+  /** Itens já entregues da lista do reparo atual, pela posição nela. */
+  fitted: number[];
+  /** O que há no chão da área de sucata. */
+  scrap: Scrap[];
   /** Cada criação e fusão, na ordem em que nasceram. */
   lineageLedger: LineageRecord[];
 }
@@ -66,7 +74,7 @@ export interface GameState {
 export const CLIENT_IDS = ['caminhoneiro', 'colecionadora', 'contrabandista', 'cultivadora', 'inspetor', 'novato', 'cientista', 'revendedor'] as const;
 export type ClientId = (typeof CLIENT_IDS)[number];
 /** Por que um cliente não compra uma peça. */
-export type Refusal = 'NOISY' | 'FLAWED' | 'RADIATION' | 'ALIVE';
+export type Refusal = 'NOISY' | 'FLAWED' | 'RADIATION' | 'ALIVE' | 'BOMB';
 interface VisitBase {
   client: ClientId;
   patience: number;
@@ -165,6 +173,10 @@ export interface Salvage {
   found: boolean;
   polished: boolean;
 }
+/** Quantas coisas cabem no chão da área de sucata. */
+export const SCRAP_MAX = 8;
+/** Uma coisa no chão: uma peça, ainda sem `id`, ou um objeto inteiro e estragado. `spot`: qual dos lugares, de 0 a 7. */
+export type Scrap = { spot: number; day: number } & ({ peca: Peca } | { object: Salvage });
 
 /** Na ordem de prioridade do sufixo do nome, que desempata a origem dominante. */
 export const ORIGINS = ['ORIG_COLONIA', 'ORIG_PIRATA', 'ORIG_SONDA', 'ORIG_ORBITAL', 'ORIG_CARGUEIRO', 'ORIG_CORP'] as const;
@@ -184,7 +196,8 @@ export type Direcao = (typeof DIRECTIONS)[number];
 
 export type FuncaoUtil =
   | 'REFRIGERACAO' | 'ILUMINACAO' | 'GERADOR_ENERGIA' | 'PROPULSOR' | 'MUSICA_ALERTA' | 'ARMA_IMPROVISADA' | 'BIOCULTIVO_SUPORTE' | 'ARTE_BIZARRA';
-export type FuncaoEmergente = FuncaoUtil | 'SUCATA_INDEFINIDA';
+/** `BOMBA` vale por cima da função que a criação teria. */
+export type FuncaoEmergente = FuncaoUtil | 'BOMBA' | 'SUCATA_INDEFINIDA';
 export const USEFUL_IDS = ['R01', 'R02', 'R03', 'R04', 'R05', 'R06', 'R07', 'R08', 'R09', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15', 'R26'] as const;
 export type UtilId = (typeof USEFUL_IDS)[number];
 export const FAILURE_IDS = ['R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25'] as const;
@@ -201,7 +214,7 @@ export const PREFIXES = ['CRONO', 'NEO', 'PSEUDO', 'HIPER', 'PROTO', 'CRIO', 'TE
 export type PrefixoId = (typeof PREFIXES)[number];
 export const NUCLEI = [
   'GELADEIRA', 'CONDENSADOR', 'FRIGOBAR', 'LANTERNA', 'FAROL', 'HOLOFOTE', 'REATOR', 'DINAMO', 'BATERIA', 'CHALEIRA', 'PROPULSOR', 'TURBINA', 'CATAPULTA',
-  'ORGAO', 'SIRENE', 'BUZINA', 'CANHAO', 'RIFLE', 'MORTEIRO', 'INCUBADORA', 'ESTUFA', 'DIGESTOR', 'ESCULTURA', 'TOTEM', 'MONOLITO', 'TRAMBOLHO',
+  'ORGAO', 'SIRENE', 'BUZINA', 'CANHAO', 'RIFLE', 'MORTEIRO', 'INCUBADORA', 'ESTUFA', 'DIGESTOR', 'ESCULTURA', 'TOTEM', 'MONOLITO', 'TRAMBOLHO', 'BOMBA', 'PETARDO', 'DETONADOR',
 ] as const;
 export type NucleoId = (typeof NUCLEI)[number];
 export const MODIFIERS = [
@@ -242,6 +255,10 @@ interface PecaBase {
   nome: NomeRef;
   escola: EscolaId;
   valor_base: number;
+  /** Nível tecnológico, de 0 a 100: o 13º atributo. Fora do vetor, porque não se propaga nem reage. */
+  tecnologia: number;
+  /** Perdeu a força: atributos pela metade. Só na área de sucata. */
+  esgotada?: true;
   /** 2 a 3 valores diferentes de zero. */
   atributos_base: VetorAtributos12D;
   forma_celulas: { dx: number; dy: number }[];
@@ -273,6 +290,8 @@ export interface Laudo {
   value: number;
   /** Origens diferentes, peças fundidas e a maior profundidade. */
   origins: number; fused: number; depth: number;
+  /** Nível tecnológico: a média das peças, pesada pelo valor-base. */
+  tech: number;
   /** Soma dos descontos dos conflitos. */
   discount: number;
   instability: number;
@@ -297,7 +316,7 @@ export interface Avaliacao {
   funcoes_secundarias: FuncaoUtil[];
   valor_base_bruto: number;
   valor_base_efetivo: number;
-  multiplicadores: { m_funcao: number; m_reacoes: number; m_eficiencia: number; m_linhagem: number; m_acabamento: number; m_novidade: number; m_cliente: number };
+  multiplicadores: { m_funcao: number; m_reacoes: number; m_eficiencia: number; m_linhagem: number; m_acabamento: number; m_novidade: number; m_cliente: number; m_tecnologia: number };
   /** As parcelas de `m_reacoes`, uma por reação ativa; a repetida vale metade. */
   bonus_reacoes: { reacao_id: UtilId; bonus: number }[];
   conflitos: { conflito_id: ConflitoId; desconto: number }[];

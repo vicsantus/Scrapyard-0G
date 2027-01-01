@@ -14,13 +14,15 @@ export function diffCues(a: GameState | null, b: GameState): Shot[] {
   const brought = !!b.salvage && b.salvage.seed !== a.salvage?.seed, offer = (s: GameState) => s.client?.kind === 'sell' && s.client.offer.found;
   if (b.day !== a.day) return brought ? ['shutter', 'bring'] : ['shutter'];
   if (brought) return ['bring'];
-  if (b.client && !a.client) return ['bell', b.client.client];
+  if (b.client && !a.client) return ['bell']; // a voz dele soa ao chegar, em world/Yard.tsx
   // O Escritório: a nave ganhou um pedaço, a encomenda fechou, ou só um módulo saiu.
   if (b.repairs > a.repairs) return ['repair'];
+  if (b.fitted.length > a.fitted.length) return ['snap'];
   if (b.filled > a.filled) return ['coins', 'finished'];
   if (a.order && b.order && b.today !== a.today && a.order !== b.order) return ['coins', 'smile'];
   if (b.today !== a.today) return []; // fechou negócio: quem soa é `replyCues`
   if (a.client && b.client && offer(a) !== offer(b)) return ['treasure'];
+  if (b.scrap.length < a.scrap.length) return b.queue.length > a.queue.length ? ['bring'] : ['scoop'];
   const added = b.stock.filter((o) => !a.stock.some((q) => q.peca.id === o.peca.id)), before = a.salvage, now = b.salvage;
   // A fusão é gravada ao puxar a alavanca, segundos antes de aparecer: quem soa é `runCues`.
   if (added.some((o) => o.peca.eh_fundida)) return [];
@@ -36,7 +38,7 @@ export function diffCues(a: GameState | null, b: GameState): Shot[] {
   if (b.joints.length < a.joints.length) return [a.joints.some((c) => c.tipo_acabamento !== 'GAMBIARRA' && !b.joints.includes(c)) ? 'tear' : 'patch'];
   if (b.bench.length < a.bench.length) return ['shelve'];
   if (b.bench.some((p) => !a.bench.includes(p))) return [touching(b) > touching(a) ? 'snap' : b.bench.some((p) => a.bench.some((q) => q.id === p.id && q.turns !== p.turns)) ? 'turn' : 'drop'];
-  const slots = (s: GameState) => s.stock.map((o) => o.slot).join(), pins = (s: GameState) => s.stock.map((o) => o.pinned).join();
+  const slots = (s: GameState) => s.stock.map((o) => o.place + o.slot).join(), pins = (s: GameState) => s.stock.map((o) => o.pinned).join();
   return slots(a) !== slots(b) ? ['shelve'] : pins(a) !== pins(b) ? ['click'] : [];
 }
 

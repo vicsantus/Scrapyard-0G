@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
 import { t } from '../../i18n/index.ts';
-import type { Tool } from '../input/pointerController.ts';
+import type { Side, Tool } from '../input/pointerController.ts';
 import { type Lesson, type Step, STEPS } from './guide.ts';
 
 /** Como a pessoa joga: muda a frase do gesto. `near`: a linha de corte está ampliada. */
 export interface Manner { touch: boolean; hold: boolean; near: boolean; tool: Tool }
 
-export function wordsOf({ text }: Step, { touch, hold, near, tool }: Manner): string {
+export function wordsOf({ text, place }: Step, { touch, hold, near, tool }: Manner): string {
   if (text === 'putAway') return t.guide.putAway(t.strip.tools[tool]);
+  if (text === 'go') return t.guide.go[place as Side];
+  if (text === 'leave') return t.guide.leave[place];
   const pick = (words: Partial<Record<Step['text'], string>>) => words[text];
-  return (near ? t.guide.touch.cutNear : hold ? pick(t.guide.hold) : touch ? pick(t.guide.touch) : undefined) ?? t.guide.steps[text];
+  return (near ? t.guide.touch.cutNear : hold ? pick(t.guide.hold) : touch ? pick(t.guide.touch) : undefined) ?? t.guide.steps[text as keyof typeof t.guide.steps];
 }
 
 /** O cartão do guia. Depois de um erro só diz que voltou: o motivo está na linha de leitura, e a frase do passo retorna no próximo toque. `className` diz onde ele cabe sem tapar o alvo. */

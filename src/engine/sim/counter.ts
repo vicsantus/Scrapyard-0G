@@ -1,17 +1,19 @@
 // O Balcão: quem vem, inspecionar, barganhar, comprar e vender. Ação recusada devolve o próprio estado. Regra: docs/regras/conteudo/clientes-compradores.md
 import { CLIENTS, ECONOMY, visitOf } from '../content/clients.ts';
 import { whole } from '../content/objects.ts';
-import { SHIP } from '../content/orders.ts';
+import { REPAIRS } from '../content/orders.ts';
 import { newPart } from '../content/parts.ts';
+import { SCRAP } from '../content/scrap.ts';
 import { sum } from '../math.ts';
 import { Sfc32Stream } from '../rng/prng.ts';
-import { AT, CLIENT_IDS, type ClientId, type GameState, type Inspector, type ObjectId, type PartId, partsOf, type Peca, type Refusal, type VetorAtributos12D, type Visit } from '../types/schema.ts';
-import { entryOf, price } from './appraisal.ts';
+import { AT, CLIENT_IDS, type ClientId, type GameState, type Inspector, type ObjectId, type PartId, partsOf, type Peca, type Refusal, type Salvage, type VetorAtributos12D, type Visit } from '../types/schema.ts';
+import { entryOf, isBomb, price } from './appraisal.ts';
 import { inspect } from './salvage.ts';
 
 /** Por que o cliente não quer a peça; null se ele compra. Lê o laudo: a peça guardada perdeu os atributos fracos. */
 export function refusalOf(client: ClientId, peca: Peca): Refusal | null {
-  const { vector } = entryOf(peca), v = (a: keyof typeof AT) => vector[AT[a]];
+  const entry = entryOf(peca), { vector } = entry, v = (a: keyof typeof AT) => vector[AT[a]];
+  if ((client === 'inspetor' || client === 'novato' || client === 'cultivadora') && isBomb(entry)) return 'BOMB';
   if (client === 'caminhoneiro' && (v('barulho') >= 85 || v('vibracao') >= 85)) return 'NOISY';
   if (client === 'colecionadora' && peca.defeitos.length) return 'FLAWED';
   if (client === 'inspetor' && v('radiacao') >= 15) return 'RADIATION';
@@ -25,6 +27,9 @@ export const clientPrice = (client: ClientId, peca: Peca, sales: readonly VetorA
 /** Soma dos valores-base das 4 peças. */
 export const objectValue = (object: ObjectId): number => sum(partsOf(object).map((id) => newPart(id, '').valor_base));
 
+/** Quanto se pede por um objeto fechado: cada marca à vista tira um pouco. */
+const closedValue = ({ object, marks }: Salvage): number => objectValue(object) * ECONOMY.closed * Math.max(SCRAP.least, 1 - SCRAP.mark * marks.length);
+
 // ───────── Quem vem ─────────
 /** As visitas de um dia: compra, vende, compra. Com a nave consertada, mais um comprador. Anda o sorteio do mundo e numera o objeto que vem. */
 export function drawVisits(s: GameState): Pick<GameState, 'visits' | 'world' | 'opened'> {
@@ -35,7 +40,7 @@ export function drawVisits(s: GameState): Pick<GameState, 'visits' | 'world' | '
   const ask = Math.round((objectValue(object) * ECONOMY.ask * (100 - ECONOMY.spread + rng.nextInt(2 * ECONOMY.spread + 1))) / 100);
   const sell: Visit = { ...visitOf(seller), kind: 'sell', offer: whole(object, opened, rng.nextInt(2) === 0), ask };
   const buy = () => { const id = next(left); return visitOf(id, id === 'cientista' ? 92 + rng.nextInt(17) : 100); };
-  const visits = [buy(), sell, buy(), ...(s.repairs >= SHIP.repairs ? [buy()] : [])];
+  const visits = [buy(), sell, buy(), ...(s.repairs >= REPAIRS.length ? [buy()] : [])];
   return { visits, opened, world: rng.snapshot() };
 }
 /** Toca o sino: entra o próximo. */
@@ -67,23 +72,23 @@ export function inspectOffer(s: GameState, part: PartId, tool: Inspector): GameS
 export type Face = 'bright' | 'smile' | 'sigh' | 'angry';
 /** `face` null: a oferta não valeu, e nada mudou. */
 export interface Answer { game: GameState; face: Face | null }
-/** O que se mostra a quem compra: o `id` da peça na prateleira, ou a posição do objeto na fila. */
+/** O que se mostra a quem compra: o `id` da peça na mochila, ou a posição do objeto na fila. */
 export type Item = string | number;
 
 const given = ({ client, round }: Visit) => sum(CLIENTS[client].gives.slice(0, round));
 const isAmount = (x: number) => Number.isSafeInteger(x) && x > 0;
-/** Está na prateleira, sem pino e fora da bancada? */
-export const sellable = (s: GameState, id: string): boolean => s.stock.some((o) => o.peca.id === id && !o.pinned) && !s.bench.some((b) => b.id === id);
+/** Está na mochila, sem pino e fora da bancada? */
+export const sellable = (s: GameState, id: string): boolean => s.stock.some((o) => o.peca.id === id && o.place === 'bag' && !o.pinned) && !s.bench.some((b) => b.id === id);
 const pecaOf = (s: GameState, id: string) => s.stock.find((o) => o.peca.id === id)!.peca;
 
 /** O valor justo, que já aparece na oferta: o de referência do laudo. */
 export const referenceOf = (s: GameState, item: Item): number =>
-  Math.max(1, Math.round(typeof item === 'number' ? objectValue(s.queue[item].object) * ECONOMY.closed : price(entryOf(pecaOf(s, item))).preco_final_creditos));
+  Math.max(1, Math.round(typeof item === 'number' ? closedValue(s.queue[item]) : price(entryOf(pecaOf(s, item))).preco_final_creditos));
 /** O máximo que quem compra aceita agora; null se ele recusa, ou se a coisa não está à venda. */
 export function limitOf(s: GameState, item: Item): number | null {
   const c = s.client;
-  if (c?.kind !== 'buy' || (typeof item === 'number' ? !s.queue[item] : !sellable(s, item) || refusalOf(c.client, pecaOf(s, item)))) return null;
-  const base = typeof item === 'number' ? objectValue(s.queue[item].object) * ECONOMY.closed * CLIENTS[c.client].cap : clientPrice(c.client, pecaOf(s, item), s.sales);
+  if (c?.kind !== 'buy' || (typeof item === 'number' ? !s.queue[item] || (c.client === 'colecionadora' && s.queue[item].marks.length > 0) : !sellable(s, item) || refusalOf(c.client, pecaOf(s, item)))) return null;
+  const base = typeof item === 'number' ? closedValue(s.queue[item]) * CLIENTS[c.client].cap : clientPrice(c.client, pecaOf(s, item), s.sales);
   return Math.max(1, Math.round((base * c.mood * (1 + given(c))) / 100));
 }
 /** O mínimo que quem vende aceita agora. */

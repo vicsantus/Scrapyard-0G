@@ -2,11 +2,11 @@ import { INSPECT, type Inspector } from '../../engine/types/schema.ts';
 
 /** Mouse, dedo e teclado viram a mesma lista de ações. Coordenadas em pixels lógicos. */
 export type Tool = 'hand' | Inspector | 'wrench' | 'polish' | 'cutter' | 'pliers' | 'torch' | 'patch';
-/** Os três lados da bancada, na ordem da tecla M: o cliente, o objeto e a montagem. */
-export const SIDES = ['counter', 'strip', 'build', 'office'] as const;
+/** As estações que abrem uma tela: o cliente, o objeto, a montagem, e a nave com as encomendas. */
+export const SIDES = ['counter', 'strip', 'build', 'office', 'shelf'] as const;
 export type Side = (typeof SIDES)[number];
 /** As teclas 1 a 9, que são também os lugares da barra. O Balcão só inspeciona; nos outros, 8 e 9 mudam com o lado. */
-export const SLOTS: Record<Side, readonly Tool[]> = { counter: INSPECT, strip: [...INSPECT, 'wrench', 'polish', 'cutter', 'pliers'], build: [...INSPECT, 'wrench', 'polish', 'torch', 'patch'], office: [] };
+export const SLOTS: Record<Side, readonly Tool[]> = { counter: INSPECT, strip: [...INSPECT, 'wrench', 'polish', 'cutter', 'pliers'], build: [...INSPECT, 'wrench', 'polish', 'torch', 'patch'], office: [], shelf: INSPECT };
 interface At { x: number; y: number; touch: boolean; time: number }
 export type Action =
   /** `tap`: apertou e soltou sem sair do lugar. `hold`: apertou e esperou. `miss`: apertou onde não há nada. `point`: o mouse passou, sem apertar. */
@@ -17,8 +17,8 @@ export type Action =
   | { type: 'wheel'; x: number; y: number; down: boolean }
   /** De 1 a 9. */
   | { type: 'slot'; slot: number }
-  /** `cancel`: o aparelho interrompeu o gesto. `escape`: foi a pessoa, com ou sem algo na mão. `power`: a alavanca. `flip`: passa ao próximo lado. `tip`: troca a ponteira. */
-  | { type: 'cancel' | 'escape' | 'rotate' | 'power' | 'flip' | 'tip' };
+  /** `cancel`: o aparelho interrompeu o gesto. `escape`: foi a pessoa, com ou sem algo na mão. `power`: a alavanca. `tip`: troca a ponteira. */
+  | { type: 'cancel' | 'escape' | 'rotate' | 'power' | 'tip' };
 
 /** `slop`: quanto o ponteiro anda até o toque virar arraste. `time`: ms, no relógio de performance.now(). */
 export interface PointerInput extends At { pointerId: number; button: number; buttons: number; slop: number }
@@ -88,7 +88,6 @@ export function createController(emit: (a: Action) => void, hits: (x: number, y:
         emit({ type: 'escape' });
       } else if (e.key.toLowerCase() === 'r' && !e.repeat) emit({ type: 'rotate' });
       else if (e.key === ' ' && !e.repeat) emit({ type: 'power' });
-      else if (e.key.toLowerCase() === 'm' && !e.repeat) emit({ type: 'flip' });
       else if (e.key.toLowerCase() === 't' && !e.repeat) emit({ type: 'tip' });
       else if (/^[1-9]$/.test(e.key) && !e.repeat) emit({ type: 'slot', slot: Number(e.key) });
       else if (arrow && owner === null) emit({ type: 'nudge', x: arrow[0], y: arrow[1] });

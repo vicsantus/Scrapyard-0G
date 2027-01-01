@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { begin, dismantle, fresh, mouse } from './bench.ts';
-import { drag, layout, openGame, startGame, status } from './helpers.ts';
+import { drag, layout, openGame, startGame, status, toMenu } from './helpers.ts';
 
 test.setTimeout(120_000);
 test.use({ trace: 'off' }); // o desmonte são milhares de passos: o rastro fotografa a página em cada um
@@ -36,8 +36,7 @@ test('só a peça em foco soa, com os atributos dela; sair de cima cala', async 
   expect((await count(page)).shots).toBeGreaterThanOrEqual(before + 2); // pegar e soltar
   await page.mouse.move(empty.x, empty.y);
   await loops(page).toBe(0);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Scrapyard 0G' })).toBeVisible();
+  await toMenu(page);
   await loops(page).toBe(0);
 });
 
@@ -65,7 +64,7 @@ test('volumes: começam ligados, mudam com o teclado, ficam no aparelho e valem 
   await listen(page, false);
   await openGame(page, fresh(1));
   await expect(status(page)).toHaveText('Solte o que prende cada peça.');
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Opções' }).click();
   const level = (name: string) => page.getByRole('slider', { name });
   for (const [name, v] of [['Efeitos', '80'], ['Ambiente', '50'], ['Música', '40']]) await expect(level(name)).toHaveValue(v);

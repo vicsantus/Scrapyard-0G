@@ -5,7 +5,7 @@ import type { FixadorId } from '../src/engine/types/schema.ts';
 import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { STEPS } from '../src/ui/hud/guide.ts';
 import { cutNear, fresh, type Pointer, undo } from './bench.ts';
-import { credits, freeze, layout, type Spot, status } from './helpers.ts';
+import { credits, freeze, layout, type Spot, status, walkTo } from './helpers.ts';
 
 export const card = (page: Page) => page.getByRole('region', { name: t.guide.title });
 const at = (page: Page, n: number) => expect(card(page)).toContainText(t.guide.step(n, STEPS));
@@ -53,7 +53,10 @@ export async function walkGuide(page: Page, p: Pointer, { wrong = true, check = 
   let kept = 0;
   const shelve = async (x: number, y: number) => { const l = await layout(page), to = l.slot(++kept); await carry(l.bench(x, y), p.touch && !hold ? l.under(to) : to); };
 
+  // No pátio só a estação do passo se abre.
   await clear(1);
+  await expect(card(page)).toContainText(t.guide.go.strip);
+  await walkTo(page, 'strip'); await clear(1);
   await expect(page.getByRole('button', { name: 'Pinça' })).toBeDisabled();
   await press('Chave'); await clear(2);
   await press('Ponteira tri-lobada'); await clear(3);
@@ -86,29 +89,32 @@ export async function walkGuide(page: Page, p: Pointer, { wrong = true, check = 
   for (const id of ['04.1', '04.2', '04.3'] as const) await tap(id);
   await clear(10);
   await press('Pinça'); await shelve(1.5, 1.5); await clear(11);
-  await press('Montar'); await clear(12);
+  await expect(card(page)).toContainText(t.guide.leave.build);
+  await press(t.yard.leave); await run(200); await clear(11);
+  await walkTo(page, 'build'); await clear(11);
   // Na prateleira, na ordem em que saíram: Célula, Cano, Bobina.
   let l = await layout(page);
-  await carry(l.slot(3), await place(2.5, 2.5)); await clear(12);
+  await carry(l.slot(3), await place(2.5, 2.5)); await clear(11);
   l = await layout(page);
-  await carry(l.slot(2), await place(4, 2.5)); await clear(13);
-  await press('Maçarico'); await clear(13);
-  if (wrong) { await sweep((k) => [3, 2 + k], 150, 3); await undone(13); }
+  await carry(l.slot(2), await place(4, 2.5)); await clear(12);
+  await press('Maçarico'); await clear(12);
+  if (wrong) { await sweep((k) => [3, 2 + k], 150, 3); await undone(12); }
   if (hold) { const q = await place(3, 2.5); await p.down(q); await run(1100); await p.up(q); await run(50); } else await sweep((k) => [3, 2 + k], 1000, 20);
-  await clear(14);
+  await clear(13);
   await press('Ligar');
   // Tocar na bancada pula os ticks: desenhar todos, sem placa de vídeo, leva minutos no CI.
   await run(300);
   const skip = await place(1, 5.5);
   await p.down(skip); await p.up(skip); await run(50);
-  await clear(15);
-  await expect(page.getByRole('dialog', { name: 'Laudo' }).locator('.total strong')).toHaveText(credits(152.24));
-  await press('Guardar como peça'); await clear(16);
-  await press('Balcão'); await clear(17);
-  await expect(page.getByRole('button', { name: 'Fechar oficina' })).toBeDisabled();
-  await press('Tocar o sino'); await run(50); await clear(17); // o relógio parado também segura o desenho, que mede onde está a prateleira
-  // A criação foi para a vaga que o Cano deixou. O Contrabandista paga até 219 por ela, e o laudo diz 152.
-  await tapAt((await layout(page)).slot(2)); await clear(17);
+  await clear(14);
+  await expect(page.getByRole('dialog', { name: 'Laudo' }).locator('.total strong')).toHaveText(credits(138.54));
+  await press('Guardar como peça'); await clear(15);
+  await expect(card(page)).toContainText(t.guide.leave.yard);
+  await press(t.yard.leave); await run(200);
+  await expect(card(page)).toContainText(t.guide.steps.bell);
+  await walkTo(page, 'bell'); await run(50); await clear(16); // o relógio parado também segura o desenho, que mede onde está a prateleira
+  // A criação foi para a vaga que o Cano deixou. O Contrabandista paga até 199 por ela, e o laudo diz 139.
+  await tapAt((await layout(page)).slot(2)); await clear(16);
   await expect(card(page)).toContainText(t.guide.steps.offer);
   await expect(page.getByRole('button', { name: 'Dispensar' })).toBeDisabled();
   if (wrong) {
@@ -116,10 +122,10 @@ export async function walkGuide(page: Page, p: Pointer, { wrong = true, check = 
     await press('Oferecer');
     await expect(card(page)).toContainText(t.guide.tooMuch);
     await expect(page.locator('.client')).toContainText(t.clients.contrabandista.buying.angry);
-    await clear(17);
+    await clear(16);
     for (let i = 0; i < 5; i++) await press('Menos');
   }
-  await press('Oferecer'); await clear(18);
+  await press('Oferecer'); await clear(17);
   await press('Fechar oficina');
   const bill = page.getByRole('dialog').getByRole('button', { name: 'Fechar oficina' });
   await (p.touch ? bill.tap() : bill.click());

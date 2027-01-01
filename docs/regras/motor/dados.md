@@ -159,7 +159,7 @@ interface Avaliacao {
 
 O estado da partida guarda cada peça uma vez só, em `stock` (`Owned`: peça, vaga, dia, trava). A bancada (`bench`) guarda `id`, posição e giro, e `joints` são as `Conexao`. O `id` é `p1`, `p2`..., contado por `nextId`. `pecas_consumidas_resumo` existe na criação e na fundida, e `Resultado` leva `historico_reacoes`, as reações acesas em cada tick.
 
-**Previsto para a 7D** (versão 6 do save): cada `Owned` ganha o lugar, mochila ou prateleira, e a peça ganha o Nível tecnológico, um número fora de `atributos_base`. Os nomes dos campos saem no plano da etapa.
+**Na versão 6 do save** (7D): cada `Owned` ganha `place`, `bag` ou `shelf`, e a vaga é única dentro do lugar; a peça ganha `tecnologia`, de 0 a 100, fora de `atributos_base`, e às vezes `esgotada`; o laudo guardado na criação ganha `tech`. `GameState` ganha `scrap`, o que há no chão (`spot` de 0 a 7, `day`, e uma peça ou um objeto), e `fitted`, os itens já entregues da lista do reparo atual.
 
 Na versão 3 do save entram o objeto na bancada e o tesouro da peça. A peça dentro do objeto ainda não existe em `stock`: nasce ao sair ([desmonte](../bancada/desmonte.md)).
 

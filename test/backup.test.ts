@@ -41,7 +41,9 @@ describe('backup', () => {
       { bench: [{ id: 'p1', x: 8, y: 0, turns: 0 }] }, { bench: [{ id: 'p1', x: 0, y: 0, turns: 4 }] }, { bench: [{ id: 'p99', x: 0, y: 0, turns: 0 }] }, { bench: [placed('p1', 0), placed('p1', 2)] },
       { joints: [joint('L10', 'O00')] }, // as peças estão na prateleira
       { ...ready, joints: [joint('N77', 'O00')] }, { ...ready, joints: [joint('L10', 'O00'), joint('L10', 'L00')] }, { ...ready, joints: [{ ...joint('L10', 'O00'), tipo_acabamento: 'COLA' }] },
-      { stock: [{ ...first, slot: -1 }] }, { stock: [{ ...first, pinned: 1 }] }, { stock: [first, first] }, { stock: [first, { ...game.stock[1], slot: 0 }] },
+      { stock: [{ ...first, slot: -1 }] }, { stock: [{ ...first, pinned: 1 }] }, { stock: [first, first] }, { stock: [first, { ...game.stock[1], slot: 0 }] }, { stock: [{ ...first, slot: 36 }] }, { stock: [{ ...first, place: 'bolso' }] }, { stock: [{ ...first, place: undefined }] },
+      { stock: [{ ...first, place: 'shelf' }], ...{ bench: [{ id: 'p1', x: 0, y: 0, turns: 0 }] } }, { stock: [{ ...first, peca: { ...first.peca, tecnologia: 101 } }] }, { stock: [{ ...first, peca: { ...first.peca, esgotada: false } }] },
+      { scrap: [{ spot: 8, day: 1, peca: first.peca }] }, { scrap: [{ spot: 0, day: 1 }] }, { scrap: [{ spot: 0, day: 1, peca: first.peca }, { spot: 0, day: 1, peca: first.peca }] }, { scrap: undefined }, { fitted: [1, 1] }, { fitted: undefined },
       { opened: -1 }, { unlocked: 0 }, { unlocked: 7 }, { unlocked: '1' }, { salvage: undefined }, { unlocked: 1, salvage: { ...game.salvage, object: 2 } },
       ...[
         { object: 7 }, { loose: ['05.1'] }, { loose: ['99.9'] }, { loose: ['03.1', '03.1'] }, { loose: ['03.1'], stripped: ['03.1'] }, { stripped: null }, { out: ['peca.05'] }, { out: ['peca.01', 'peca.01'] },

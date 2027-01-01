@@ -2,33 +2,31 @@
 
 Nitidez do pixel art, arranjo no computador e no celular, gestos, áudio e armadilhas do celular.
 
-> **Muda na etapa 7C** (decisões de 01/01/2027). O celular passa a ser **só deitado**, no jogo todo, e os quatro lados viram estações de um mundo por onde se anda ([ferro-velho.md](../mundo/ferro-velho.md)). O que este arquivo diz sobre retrato, sobre os quatro botões e sobre `M` descreve o código de hoje, e sai com ela. O que vem está em [O mundo](#o-mundo-previsto-para-a-7c).
-
 ## Orientação e layout
 
-Computador e celular têm a mesma importância (decisão de 27/12/2026). No celular, **retrato e paisagem**, os dois suportados até a 7C. O iPhone ignora `orientation` no manifest e não tem `screen.orientation.lock()`.
+Computador e celular têm a mesma importância (decisão de 27/12/2026). O jogo é **só deitado**, no celular e no computador (decisão de 01/01/2027). O iPhone ignora `orientation` no manifest e não tem `screen.orientation.lock()`: em pé, um aviso cobre a tela.
 
 | Área | Desktop | Celular |
 |---|---|---|
-| Bancada | 8×6 blocos, à esquerda da prateleira | 8×6 blocos |
-| Balcão | terceiro lado da bancada, no lugar dos 8×6 blocos | igual |
-| Escritório | quarto lado da bancada, no lugar dos 8×6 blocos: nave e encomendas; depois, Manual e rádio | igual |
-| Prateleira | lateral direita, com filtro por escola | deitado, lateral direita; em pé, embaixo da bancada. Sempre à vista |
-| Ferramentas | embaixo da bancada: 5 de inspeção à esquerda, 4 do modo à direita | deitado, 2 colunas à esquerda; em pé, borda de baixo |
+| Bancada | 8×6 blocos, à esquerda da mochila | 8×6 blocos |
+| Balcão | uma estação, no lugar dos 8×6 blocos | igual |
+| Escritório | uma estação, no lugar dos 8×6 blocos: nave e encomendas; depois, Manual e rádio | igual |
+| Mochila | lateral direita | lateral direita. Sempre à vista |
+| Ferramentas | embaixo da bancada: 5 de inspeção à esquerda, 4 do modo à direita | 2 colunas à esquerda |
 
-**A bancada tem 8×6 blocos (256×192 px lógicos) em qualquer aparelho** (decisão de 27/12/2026). Assim, girar o celular ou abrir o save em outro aparelho nunca tira peça da tela. A maior montagem do catálogo ocupa 6×6. O espaço que sobra vai para a prateleira.
+**A bancada tem 8×6 blocos (256×192 px lógicos) em qualquer aparelho** (decisão de 27/12/2026). Assim, girar o celular ou abrir o save em outro aparelho nunca tira peça da tela. A maior montagem do catálogo ocupa 6×6. O espaço que sobra vai para a mochila.
 
-**A prateleira tem 6 colunas em qualquer aparelho, sem gaveta** (decisão da etapa 4), então o arranjo do jogador nunca muda de lugar. Os botões ▲ ▼ e a roda do mouse passam as linhas. A vaga mede 36 px lógicos e nunca menos de 44 px CSS. No Android de 720p em pé, dentro do navegador, cabem 2 linhas; nas outras telas da tabela abaixo, 3 ou mais. A peça aparece a 16 px por célula, ou 10 nas de 3 células.
+**A mochila tem 6 colunas em qualquer aparelho, sem gaveta** (decisão da etapa 4), então o arranjo do jogador nunca muda de lugar. Os botões ▲ ▼ e a roda do mouse passam as linhas. A vaga mede 36 px lógicos e nunca menos de 44 px CSS. Em toda tela da tabela abaixo cabem 3 linhas ou mais. A peça aparece a 16 px por célula, ou 10 nas de 3 células.
 
  As 4 ferramentas de cada modo estão em [oficio.md](../bancada/oficio.md).
 
 Medidas em px lógicos.
 
-**Computador** (480×270; em janela maior, a prateleira cresce)
+**Computador** (480×270; em janela maior, a mochila mostra mais linhas, até as 6)
 
 ```
 ┌───────────────────────────────────────────────┐
-│ ≡  Dia 1   créditos            [M]   ⚡ LIGAR │ 24
+│ Sair ≡ Dia 1 créditos          Bancada  LIGAR │ 24
 ├──────────────────────────┬────────────────────┤
 │                          │ PRATELEIRA         │
 │      BANCADA 8 × 6       │ [filtro de escola] │
@@ -43,7 +41,7 @@ Medidas em px lógicos.
 
 ```
 ┌───────────────────────────────────────────────┐
-│ ≡  Dia 1                       [M]   ⚡ LIGAR │
+│ Sair ≡ Dia 1                   Bancada  LIGAR │
 ├─────────┬──────────────────────────┬──────────┤
 │ INS (⟳) │                          │▣ ▣ ▣ ▣ ▣ ▣│
 │ 6    7  │                          │▣ ▣ ▣ ▣ ▣ ▣│
@@ -55,73 +53,55 @@ Medidas em px lógicos.
 └────────────────────────────────────┴──────────┘
 ```
 
-**Celular em pé** (270×600, 294×639 ou, no mais estreito, 240×373)
-
-```
-┌──────────────────────┐
-│ ≡  D1   [M]  ⚡LIGAR │ 48 CSS, mais a área segura
-├──────────────────────┤
-│                      │
-│    BANCADA 8 × 6     │ 192
-│                      │
-├──────────────────────┤
-│ leitura          1/3 │ 20 CSS
-├──────────────────────┤
-│ ▣  ▣  ▣  ▣  ▣  ▣     │ o que sobrar:
-│ ▣  ▣  ▣  ▣  ▣  ▣     │ 2 linhas ou mais
-├──────────────────────┤
-│INS/⟳ 6 7 8 9   ▲  ▼  │ 48 CSS
-└──────────────────────┘
-```
-
-- Em 360 px de largura a 2× (240 lógicos) a bancada não cabe inteira: começa no meio e rola 16 px ao arrastar o fundo vazio.
-- O laudo abre por cima da prateleira; no celular em pé, em painel próprio.
-- `INS` abre as 5 ferramentas de inspeção em leque, que fecha ao escolher. `(⟳)` só aparece com peça na mão ou selecionada; em pé, no lugar do `INS`.
-- Em pé, 7 botões de 48 px com folga de 2 somam 352 dos 360 px. Deitado, as 2 colunas somam 98; em 740×360 sobram 100.
-- O leque e as 3 ponteiras abrem por cima da última linha da prateleira, nunca da bancada.
-- O cartão do guia fica, no computador, embaixo das ferramentas e à esquerda das ponteiras, e, no celular, por cima da parte de baixo da prateleira, com a primeira linha livre. Com as ponteiras ou o leque abertos, sobe para o topo dela. No corte ampliado, vai para o rodapé; no laudo, para dentro dele.
+- O laudo abre por cima da mochila.
+- `INS` abre as 5 ferramentas de inspeção em leque, que fecha ao escolher. `(⟳)` só aparece com peça na mão ou selecionada.
+- As 2 colunas de ferramentas somam 98 px; em 740×360 sobram 100. A da direita tem ao menos 292 px: é o que o painel do vendedor pede.
+- O leque e as 3 ponteiras abrem por cima da última linha da mochila, nunca da bancada.
+- O cartão do guia fica, no computador, embaixo das ferramentas e à esquerda das ponteiras, e, no celular, por cima da parte de baixo da mochila, com a primeira linha livre. Com as ponteiras ou o leque abertos, sobe para o topo dela. No corte ampliado, vai para o rodapé; no laudo, para dentro dele.
 
 ## O Balcão
 
-- **Quatro lados**, em quatro botões da barra: Balcão, Desmontar, Montar e Escritório. `M` passa ao próximo que o guia deixa. Em até 480 px viram `B`, `D`, `M` e `E`, "Ligar" vira um raio, o nome da oficina e o dia saem, e o saldo fica só no número, com a dívida em vermelho embaixo.
-- **Quem compra** ocupa o lugar da bancada, e a prateleira continua à vista: tocar numa peça a mostra a ele. **Quem vende** ocupa o lugar da prateleira, porque o objeto dele está na bancada.
+- É uma estação, aberta pelo balcão do pátio. O sino fica fora dela, no mundo: ver [O mundo](#o-mundo).
+- **Quem compra** ocupa o lugar da bancada, e a mochila continua à vista: tocar numa peça a mostra a ele. **Quem vende** ocupa o lugar da mochila, porque o objeto dele está na bancada.
 - Deitado, o painel de quem compra usa também as colunas das ferramentas. O conteúdo fica em cima e a linha de leitura embaixo: no meio, ela cobriria os botões.
 - Pegar uma ferramenta de inspeção aqui gasta paciência. Por isso ela volta para a barra ao trocar de lado, de cliente ou de dia.
 - No dedo, o número da inspeção fica na tela depois de levantar o dedo, e tocar de novo na mesma peça o fecha. Com o preço, da Lupa, o mostrador abre para cima e para o meio da tela, e cabe inteiro com os 8 clientes até em 800×280.
 - **Retrato:** 64×64 pixels de arte, ampliado por um número inteiro de pixels do aparelho. No computador, na escala da bancada; no celular, perto de 64 px CSS.
-- Deitado, a folga da barra diminui e, até 780 px de largura, o nome da oficina sai: com saldo e dívida grandes, os quatro nomes não cabiam em 740 px.
-- Trocar de lado no meio da barganha não apaga a cara do cliente, a peça à mostra nem o valor escolhido.
+- Sair para o pátio no meio da barganha não apaga a cara do cliente, a peça à mostra nem o valor escolhido.
 
 ## O Escritório
 
-Ocupa o lugar da bancada, com a prateleira à vista, e herda o painel de quem compra. A nave e o reparo em cima; embaixo, as duas ofertas ou a encomenda aberta.
+Ocupa o lugar da bancada, com a mochila à vista, e herda o painel de quem compra. A nave e o reparo em cima; embaixo, as duas ofertas ou a encomenda aberta.
 
-- Tocar numa criação da prateleira diz, em cada módulo, "serve" ou o que falta e o que passou, e abre um botão "Entregar no N" para cada um em que ela serve. A etiqueta da peça não abre aqui: cobriria os botões.
+- Tocar numa criação da mochila diz, em cada módulo, "serve" ou o que falta e o que passou, e abre um botão "Entregar no N" para cada um em que ela serve. A etiqueta da peça não abre aqui: cobriria os botões.
 - O laudo da bancada diz o mesmo de cada módulo aberto, inclusive para a peça que nasceu de uma fusão.
-- Um ponto aceso no botão da barra avisa que há oferta esperando ou reparo para pagar.
-- Em pé, o painel cresce e a prateleira fica com 2 linhas inteiras. Deitado, a nave vai para a esquerda e a encomenda para a direita. A linha de "Entregar" e "Desistir" fica sempre à vista, mesmo com o painel rolando.
+- Oferta esperando ou reparo para pagar: aviso na barra do pátio, e um balão em cima da mesa.
+- A nave fica à esquerda e a encomenda à direita. A linha de "Entregar" e "Desistir" fica sempre à vista, mesmo com o painel rolando.
 - **Nave:** 224×64 pixels de arte, sempre ampliada por um número inteiro de pixels do aparelho: a escala da bancada ou, se faltar espaço, a maior que couber.
 
-## O mundo (previsto para a 7C)
+## O mundo
 
-- **A oficina de 14×7 blocos (448×224) cabe inteira** sob a barra em toda tela deitada. A menor sobra é de 232 px lógicos de altura, no Android dentro do navegador, e de 480 de largura, no 1080p. A tabela de 12 telas está em [plano-c.md](../../etapas/etapa7/plano-c.md).
+- **Dois canvas**, o do pátio e o da bancada, com um tamanho de pixel só. A bancada continua montada enquanto se anda, escondida e sem desenhar: barganha, montagem, ferramenta e peça escolhida ficam como estavam.
+- **A oficina de 14×7 blocos (448×224) cabe inteira** sob a barra em toda tela deitada. A menor sobra é de 230 px lógicos de altura, no Android dentro do navegador, e de 480 de largura, no 1080p. Por isso a barra do pátio não tem a folga de 20 px do topo.
 - No pátio se veem de 15 a 25 blocos de largura por 7 a 10 de altura, e a câmera acompanha.
 - **Em pé**, uma camada por cima diz "Gire o aparelho"; em janela de computador mais alta que larga, "Alargue a janela". A partida não é desmontada.
 - No Android instalado, `orientation: landscape` no manifest já abre deitado. No navegador e no iPhone, só o aviso: o site não pode forçar.
-- **Barra do pátio:** menu, dia, dinheiro, dívida e avisos. Na estação, Sair no lugar dos quatro botões.
-- **Estação Prateleira** (7D): prateleira de um lado, mochila 6×6 do outro, e um toque passa a peça.
+- **Barra do pátio:** menu, dia, dinheiro, dívida e avisos. Na estação, Sair e o nome dela.
+- **Toque:** no chão, anda; com o dedo apertado, ele segue a ponta; numa estação, anda e já abre. O alvo nunca é menor que 44 px CSS.
+- **Quadros:** 60 por segundo só enquanto algo se move; parado, 10, no passo da fornalha. Com "reduzir movimento", nada se mexe sozinho, a câmera não desliza e o cliente aparece já no Balcão.
+- **Estação Prateleira:** no lugar da bancada, a prateleira, com 6×5 vagas de 38 px de arte por tela; à direita, a mochila 6×6. Um toque passa a peça, e segurar abre a etiqueta. Onde a mochila inteira não cabe, as setas passam as linhas, e o contador diz quantas das 36 vagas estão em uso.
+- **Lista da nave** (Escritório): o botão Instalar fica ao lado do título do reparo, e não na linha do item, que no celular mais baixo passa do pé da tela e rola.
 - **Com mais de 8 clientes conhecidos** (9), Lupa e laudo mostram os 5 que pagam mais, e quem recusa. A lista inteira fica no Manual.
 
 ## Escala nítida
 
 ```
-k = max(2, floor(min(physW / 480, physH / 270)))   // paisagem e computador (physW >= physH)
-k = max(2, floor(min(physW / 240, physH / 320)))   // retrato
+k = max(2, floor(min(physW / 480, physH / 270)))
 logicalW = floor(physW / k);  logicalH = floor(physH / k)
 ```
 
-- `k` = pixels físicos por pixel de arte. Sempre inteiro, com viewport que se expande: sem barras pretas; o espaço extra vira prateleira e oficina.
-- O dossiê 4 usa a base de retrato para tudo. Em paisagem ela dá 3× no 1080p e alvos de 5.3 mm no iPhone, abaixo do mínimo; por isso a base muda com a orientação ([divergencias.md](../divergencias.md), 25).
+- `k` = pixels físicos por pixel de arte. Sempre inteiro, com viewport que se expande: sem barras pretas; o espaço extra vira mochila e oficina.
+- O dossiê 4 usava a base de 240×320 para tudo. Deitado ela dá 3× no 1080p e alvos de 5.3 mm no iPhone, abaixo do mínimo ([divergencias.md](../divergencias.md), 25).
 
 | Tela | k | Área lógica |
 |---|---|---|
@@ -131,8 +111,8 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 | 1440p | 5 | 512×288 |
 | Ultrawide 3440×1440 | 5 | 688×288 |
 | 4K | 8 | 480×270 |
-| iPhone 6,1" deitado / em pé | 4 | 639×294 / 294×639 |
-| Android 6,5" deitado / em pé | 4 | 600×270 / 270×600 |
+| iPhone 6,1" | 4 | 639×294 |
+| Android 6,5" | 4 | 600×270 |
 
 - **No celular deitado, 4× só com a tela inteira.** 1080 px de altura dão 4× sem folga: a barra do navegador ou a de status derruba para 3×. Por isso o manifest usa `display: fullscreen`. No navegador comum continua 3×, com bloco de 5.3 a 6.0 mm. A tela Opções mostra a escala do aparelho.
 - Um bloco de 32 px mede 7.0 a 8.0 mm no celular a 4×. Em 640×360 cairia para 5.3 a 6.0 mm, abaixo do mínimo de toque.
@@ -144,7 +124,7 @@ logicalW = floor(physW / k);  logicalH = floor(physH / k)
 
 ## Computador
 
-- Mouse e teclado fazem tudo: arrastar, girar (botão direito, `R` ou roda), inspeção em `1` a `5`, ferramentas em `6` a `9`, modo em `M`, origem ao pairar 0.35 s. Tabela completa em [oficio.md](../bancada/oficio.md).
+- Mouse e teclado fazem tudo: arrastar, girar (botão direito, `R` ou roda), inspeção em `1` a `5`, ferramentas em `6` a `9`, origem ao pairar 0.35 s. Tabela completa em [oficio.md](../bancada/oficio.md).
 - As quatro áreas ficam à vista. A janela pode ser redimensionada a qualquer momento.
 - Sem deslocamento da peça nem lupa automática: só com `pointerType === 'touch'`. Decidir pelo evento, nunca pelo aparelho: há notebook com tela de toque.
 - Instala como aplicativo no Chrome e no Edge. `contextmenu` bloqueado só sobre o canvas.

@@ -23,9 +23,9 @@ As faixas seguem os limiares do motor (15/40/75, [atributos](../motor/atributos-
 
 As 44 receitas de `src/ui/audio/voices.ts` seguem a coluna de som da tabela: 15 polos (Temperatura, Energia e Gravidade têm dois) em 3 faixas, e só o Brilho baixo é mudo. A faixa muda o ritmo e o timbre, e não só o volume. Tudo é audível acima de 300 Hz, porque o alto-falante do celular quase não toca abaixo disso. Só a peça em foco soa ([mobile.md](../tecnico/mobile.md)).
 
-## Nível tecnológico (previsto para a 7D)
+## Nível tecnológico
 
-É o 13º atributo, e o único que não reage. PROPOSTA: aparece no acabamento, e não em brilho nem em som. Baixo é chapa rebitada, remendo e emenda à vista; médio é peça de série, com número e pintura; alto é superfície lisa, sem parafuso, com linhas finas. Quem dá o número é a Lupa.
+É o 13º atributo, e o único que não reage. Não brilha nem soa. A Lupa dá o número; a etiqueta diz por extenso: baixa até 34, média até 69, alta daí em diante. A chapa de uma criação mostra a faixa no acabamento: baixa com rebites nos cantos, média pintada, alta lisa, com um fio de luz. As 24 peças do catálogo têm o desenho próprio, e não mudam.
 
 ## O que cada ferramenta mede
 
@@ -34,7 +34,7 @@ As 44 receitas de `src/ui/audio/voices.ts` seguem a coluna de som da tabela: 15 
 | Termômetro | Temperatura; confirma Fumaça |
 | Contador Geiger (+ sonda EM) | Radiação, Energia, Magnetismo |
 | Estetoscópio | Barulho, Vibração, Vivo (vitalidade e humor: Calmo, Agitado, Dormente) |
-| Lupa | Umidade, Fumaça, Brilho, Fedor; revela marcas e brasões. Numa peça do jogador, na prateleira ou na bancada, diz também o preço de referência e quanto cada cliente conhecido pagaria hoje, com a mesma lista do laudo. No Balcão, não: ali o preço se descobre pela cara de quem compra |
+| Lupa | Umidade, Fumaça, Brilho, Fedor, Nível tecnológico; revela marcas e brasões. Numa peça do jogador, na mochila, na prateleira ou na bancada, diz também o preço de referência e quanto cada cliente conhecido pagaria hoje, com a mesma lista do laudo. No Balcão, não: ali o preço se descobre pela cara de quem compra |
 | Balança | Gravidade (peso aparente); denuncia densidade errada |
 
 LRA é o motor de vibração do celular: opcional, só onde existir.

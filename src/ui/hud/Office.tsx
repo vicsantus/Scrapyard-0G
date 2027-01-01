@@ -1,12 +1,14 @@
 // O lado Escritório: a nave dos sonhos e as encomendas. As contas são de engine/sim/orders.ts; aqui só se mostra e se pergunta.
-import { SHIP, THEMES } from '../../engine/content/orders.ts';
+import { REPAIRS, THEMES } from '../../engine/content/orders.ts';
 import { sellable } from '../../engine/sim/counter.ts';
-import { accept, canRepair, deliver, fits, type Gap, gaps, isMade, quit, repair } from '../../engine/sim/orders.ts';
+import { accept, canRepair, deliver, fitPart, fits, type Gap, gaps, installs, isMade, quit, repair, repairOf } from '../../engine/sim/orders.ts';
+import type { Item } from '../../engine/content/orders.ts';
 import type { GameState, Order, OrderModule, Rule } from '../../engine/types/schema.ts';
 import { lang, t } from '../../i18n/index.ts';
 import { nameOf } from '../input/hands.ts';
+import { partName } from '../input/strip.ts';
 import type { Ask } from './Confirm.tsx';
-import { credits } from './Counter.tsx';
+import { credits } from './credits.ts';
 import { Portrait } from './Portrait.tsx';
 
 /** Os 4 estados da nave, desenhados em arte/fontes/nave.py. O tamanho sai de `shipSize`. */
@@ -19,7 +21,7 @@ export const gapText = (l: readonly Gap[]) => l.map(({ attr, op, by }) => (op ==
 
 interface Props {
   game: GameState;
-  /** A peça tocada na prateleira. */
+  /** A peça tocada na mochila. */
   shown: string | null;
   onShow: (id: string | null) => void;
   onChange: (change: (g: GameState) => GameState) => boolean;
@@ -28,20 +30,45 @@ interface Props {
 }
 
 export function Office({ game, shown, onShow, onChange, onSay, onAsk }: Props) {
-  const w = t.office, { order, offers, repairs, filled } = game, ready = repairs >= SHIP.repairs;
+  const w = t.office, { order, offers, repairs, filled } = game, now = repairOf(game), peca = game.stock.find((o) => o.peca.id === shown)?.peca;
   const fix = () => onChange((g) => { const next = repair(g); if (next !== g) onSay(w.repaired[next.repairs - 1]); return next; });
+  const fit = (at: number) => {
+    const what = nameOf(game, shown!);
+    if (onChange((g) => { const next = fitPart(g, shown!, at); if (next !== g) onSay(w.installed(what, credits(now!.fee))); return next; })) onShow(null);
+  };
+  const nameOfItem = (item: Item) => ('part' in item ? partName(item.part) : w.creation);
+  /** O item da lista em que a peça à mostra serve; -1 se em nenhum. */
+  const serves = now && peca ? now.items.findIndex((_, i) => installs(game, peca.id, i)) : -1;
+  /** Por que a peça à mostra não entra neste item, se parece que entraria. */
+  const unfit = (item: Item) => (!peca ? null : 'part' in item ? (peca.blueprint_id === item.part ? w.worn : null) : isMade(peca) ? gapText(gaps(item.rules, peca)) : null);
   return (
     <section className="client buying office" aria-label={t.strip.side.office}>
       <div className="yard">
         <img className="ship" src={SHIPS[`../canvas/art/ship/${repairs}.png`]} alt={w.ship[repairs]} draggable={false} />
         <div className="row">
-          {ready ? <p>{w.ready}</p> : (
+          {!now ? <p>{w.ready}</p> : (
             <>
-              <p><strong>{w.repair(repairs + 1, SHIP.repairs)}</strong><br /><span className="muted">{w.needs(Math.min(filled, repairs + 1), repairs + 1)} · {t.report.credits(credits(SHIP.cost))}</span></p>
-              <button className={canRepair(game) ? 'primary' : undefined} disabled={!canRepair(game)} onClick={fix}>{w.fix}</button>
+              <p><strong>{w.repair(repairs + 1, REPAIRS.length)}</strong><br /><span className="muted">{w.needs(Math.min(filled, now.orders), now.orders)}<br />{w.each(credits(now.fee))}</span></p>
+              {/* Ao lado do título, e não na linha do item: no celular mais baixo, a lista passa do pé da tela. */}
+              {serves >= 0 && <button className="primary" disabled={game.money < now.fee} aria-label={w.installThis(nameOfItem(now.items[serves]))} onClick={() => fit(serves)}>{w.install}</button>}
+              {serves >= 0 && game.money < now.fee && <span className="error">{t.counter.poor}</span>}
+              {game.fitted.length === now.items.length && <button className={canRepair(game) ? 'primary' : undefined} disabled={!canRepair(game)} onClick={fix}>{w.fix}</button>}
             </>
           )}
         </div>
+        {now && (
+          <ul className="modules list" aria-label={w.repair(repairs + 1, REPAIRS.length)}>
+            {now.items.map((item, i) => {
+              const done = game.fitted.includes(i), no = done || i === serves ? null : unfit(item);
+              return (
+                <li key={i} className={done ? 'done' : undefined}>
+                  <span aria-hidden="true">{done ? '✓' : '·'}</span> {nameOfItem(item)}{'part' in item && ','}{done && <span className="sr-only"> {t.office.done}</span>} <span className="muted">{'part' in item ? w.from[Math.ceil(Number(item.part.slice(5)) / 4)] : ruleText(item.rules)}</span>
+                  {no && <em>{no}</em>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
       <div className="orders">
         {order ? <Open game={game} order={order} shown={shown} onShow={onShow} onChange={onChange} onSay={onSay} onAsk={onAsk} />

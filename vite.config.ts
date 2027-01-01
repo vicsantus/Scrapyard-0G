@@ -26,6 +26,7 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'fullscreen', // sem a barra de status, o celular deitado chega à escala 4
+        orientation: 'landscape',
         background_color: '#0d1117',
         theme_color: '#0d1117',
         icons: [

@@ -18,8 +18,8 @@ export function fake(id: string, attrs: Partial<Record<AtributoId, number>>, { v
 /** Peças em fila, encostadas da esquerda para a direita. */
 export const row = (...pecas: Peca[]): Posicionada[] => pecas.map((peca, i) => ({ peca, grid_x: i % 8, grid_y: Math.floor(i / 8), rotacao_graus: 0 }));
 
-/** Uma partida com as 24 peças do catálogo na prateleira, `p1` a `p24`, nenhum objeto na bancada, e uma Pistola fechada na fila. */
+/** Uma partida com as 24 peças do catálogo na mochila, `p1` a `p24`, nenhum objeto na bancada, nada no chão, e uma Pistola fechada na fila. */
 export const stocked = (id: string, name: string, worldSeed: number): GameState =>
-  PARTS.reduce((now, part) => receive(now, newPart(part, `p${now.nextId}`)), { ...newGame(id, name, worldSeed), salvage: null, unlocked: 6, queue: [whole(1)] } as GameState);
+  PARTS.reduce((now, part) => receive(now, newPart(part, `p${now.nextId}`)), { ...newGame(id, name, worldSeed), salvage: null, unlocked: 6, queue: [whole(1)], scrap: [] } as GameState);
 /** Uma partida com o objeto `n` aberto, inteiro e com o segredo dele. `seed` muda os fios piratas e as válvulas. */
 export const opened = (n: ObjectId, seed = 2, from: GameState = newGame('g', 'x', 1)): GameState => ({ ...from, salvage: whole(n, seed, true), opened: seed, unlocked: 6 });

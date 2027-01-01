@@ -6,7 +6,7 @@ import { ptBR as t } from '../src/i18n/pt-BR.ts';
 import { stocked } from '../test/helpers.ts';
 import { mouse, sequence, undo } from './bench.ts';
 import { ASK, busyDay } from './counter.ts';
-import { drag, freeze, HINT, layout, openGame, plan, resize, status, stroke } from './helpers.ts';
+import { drag, freeze, HINT, layout, openGame, plan, resize, status, stroke, walkTo, resume, toMenu } from './helpers.ts';
 
 test.setTimeout(120_000);
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
@@ -17,9 +17,9 @@ const times = async (page: Page, name: string, n: number) => { for (let i = 0; i
 test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de novo e fechar', async ({ page }) => {
   const game = busyDay(), at0 = ringBell(game), limit = limitOf(at0, 'p2')!, fair = referenceOf(at0, 'p2'), step = Math.max(1, Math.round(fair * ECONOMY.step));
   await openGame(page, game);
-  await press(page, 'Balcão');
+  await walkTo(page, 'counter');
   await expect(page.getByText(t.counter.waiting(3))).toBeVisible();
-  await press(page, t.counter.bell);
+  await walkTo(page, 'bell');
   const rookie = client(page, 'novato');
   await expect(rookie).toContainText(t.clients.novato.buying.hello);
   await expect(rookie.getByRole('button', { name: t.counter.offer })).toBeDisabled(); // ainda não mostrou nada
@@ -33,7 +33,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await expect(rookie).toContainText(t.clients.novato.buying.angry);
   await expect(rookie.getByRole('img', { name: t.counter.patience(4) })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   await expect(rookie.getByRole('img', { name: t.counter.patience(4) })).toBeVisible();
   await expect(rookie).toContainText(t.counter.round(2, 3));
   await page.mouse.click(antenna.x, antenna.y);
@@ -44,7 +44,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await money(page, 400 + first);
 
   // O vendedor: a Lupa gasta um ponto, acha o segredo, e a segunda oferta fecha.
-  await press(page, t.counter.bell);
+  await walkTo(page, 'bell');
   const smuggler = client(page, 'contrabandista');
   await expect(smuggler).toContainText(t.counter.asks(String(ASK)));
   await page.keyboard.press('4');
@@ -66,7 +66,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await expect(page.getByRole('button', { name: 'Lupa' })).toHaveAttribute('aria-pressed', 'false'); // paga a um cliente, não serve ao próximo
 
   // Desmontar a Pistola comprada: a Bobina vai para a prateleira.
-  await press(page, 'Desmontar');
+  await walkTo(page, 'strip');
   await page.getByRole('button', { name: t.objects[1] }).click();
   await freeze(page);
   const open = { ...game, salvage: { object: 1, seed: 9, secret: true, loose: [], stripped: [], out: [], marks: [], found: true, polished: false } as NonNullable<typeof game.salvage> };
@@ -74,10 +74,10 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await page.keyboard.press('Escape');
   const at = await layout(page);
   await drag(page, at.bench(1.5, 1.5), at.slot(2));
-  await expect(status(page)).toContainText('está na prateleira');
+  await expect(status(page)).toContainText('está na mochila');
 
   // Montar: Bobina e Cano. O laudo diz quanto cada conhecido pagaria, do que paga mais ao que paga menos.
-  await press(page, 'Montar');
+  await walkTo(page, 'build');
   await drag(page, at.slot(2), at.bench(2.5, 2.5));
   await drag(page, at.slot(1), at.bench(4, 2.5));
   await page.keyboard.press('8');
@@ -98,7 +98,7 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await page.mouse.move(at.slot(1).x, at.slot(1).y);
   const priced = page.locator('.readout.priced');
   await expect(priced.locator('dd')).toHaveText([referenceOf({ ...game, sales, stock: [{ ...game.stock[0], peca: { ...peca, id: 'nova' } }] }, 'nova'), best, worst].map((n) => t.report.credits(String(n))));
-  await press(page, 'Desmontar'); // a Lupa continua na mão
+  await walkTo(page, 'strip'); // a Lupa continua na mão
   await page.mouse.move(at.bench(6, 1.5).x, at.bench(6, 1.5).y);
   await expect(page.locator('.readout')).toBeVisible();
   await expect(priced).toHaveCount(0);
@@ -107,10 +107,10 @@ test('um dia inteiro com o mouse: vender, comprar, desmontar, montar, vender de 
   await page.keyboard.press('Escape');
 
   // Vender a criação, e fechar.
-  await press(page, 'Balcão');
-  await press(page, t.counter.bell);
+  await walkTo(page, 'counter');
+  await walkTo(page, 'bell');
   await page.mouse.click(at.slot(1).x, at.slot(1).y);
-  const most = Math.round(clientPrice('caminhoneiro', peca, sales)), less = Math.max(0, Math.ceil((152 - most) / 8)), second = 152 - less * 8;
+  const most = Math.round(clientPrice('caminhoneiro', peca, sales)), asked = referenceOf({ ...game, sales, stock: [{ ...game.stock[0], peca: { ...peca, id: 'nova' } }] }, 'nova'), notch = Math.max(1, Math.round(asked * ECONOMY.step)), less = Math.max(0, Math.ceil((asked - most) / notch)), second = asked - less * notch;
   expect(CLIENTS.caminhoneiro.patience).toBe(3);
   await times(page, t.counter.less, less);
   await press(page, t.counter.offer);
@@ -134,24 +134,22 @@ test('sem dinheiro: a luz vira dívida, a tela escurece, chega o lote do governo
   await page.getByRole('dialog').getByRole('button', { name: t.counter.close }).click();
   await expect(status(page)).toHaveText(`${t.counter.dark(4)} ${t.counter.help(t.objects[1])}`);
   await expect(page.locator('.money')).toContainText(t.counter.debt(String(ECONOMY.light - 15)));
-  await expect(page.locator('canvas')).toHaveClass('dim');
-  await press(page, 'Desmontar');
+  await expect(page.locator('.bench-canvas')).toHaveClass(/dim/);
+  await walkTo(page, 'strip');
   await expect(page.getByRole('group', { name: t.strip.choose })).toBeHidden(); // a Pistola já está na bancada
 });
 
 test('com a paciência desligada, nada a mostra, e só vale o limite de 3 ofertas', async ({ page }) => {
   await openGame(page, busyDay());
   await expect(status(page)).toHaveText(HINT); // antes disso a bancada ainda não ouve o teclado
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Opções' }).click();
   await page.getByRole('switch', { name: `${t.options.patience}: sim` }).click();
   await page.getByRole('button', { name: 'Voltar' }).click();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
-  await page.keyboard.press('m');
-  await page.keyboard.press('m'); // passa pelo Escritório
-  await press(page, t.counter.bell);
+  await resume(page);
+  await walkTo(page, 'bell');
   await press(page, t.counter.refuse);
-  await press(page, t.counter.bell);
+  await walkTo(page, 'bell');
   const smuggler = client(page, 'contrabandista');
   for (const key of ['1', '2', '3', '4', '5']) await page.keyboard.press(key); // cinco ferramentas, com quem só tem 3 pontos
   await expect(page.getByRole('button', { name: 'Balança' })).toHaveAttribute('aria-pressed', 'true');
@@ -163,21 +161,21 @@ test('com a paciência desligada, nada a mostra, e só vale o limite de 3 oferta
 
 test('trocar de lado no meio da barganha não apaga nada, e ninguém paga mais do que ele pede', async ({ page }) => {
   await openGame(page, busyDay());
-  await press(page, 'Balcão');
-  await press(page, t.counter.bell);
+  await walkTo(page, 'counter');
+  await walkTo(page, 'bell');
   const rookie = client(page, 'novato'), offer = rookie.getByLabel(t.counter.you), antenna = (await layout(page)).slot(2);
   await page.mouse.click(antenna.x, antenna.y);
   await times(page, t.counter.more, 30);
   await press(page, t.counter.offer);
   await expect(rookie).toContainText(t.clients.novato.buying.angry);
   const amount = await offer.textContent();
-  await press(page, 'Montar');
-  await press(page, 'Balcão');
+  await walkTo(page, 'build');
+  await walkTo(page, 'counter');
   for (const text of [t.clients.novato.buying.angry, t.parts['peca.05'], t.counter.round(2, 3)]) await expect(rookie).toContainText(text);
   await expect(offer).toHaveText(amount!);
   // Outro cliente começa do zero.
   await press(page, t.counter.refuse);
-  await press(page, t.counter.bell);
+  await walkTo(page, 'bell');
   const smuggler = client(page, 'contrabandista'), more = smuggler.getByRole('button', { name: t.counter.more });
   await expect(smuggler).toContainText(t.clients.contrabandista.selling.hello);
   for (let i = 0; i < 20 && (await more.isEnabled()); i++) await more.click();
@@ -185,15 +183,14 @@ test('trocar de lado no meio da barganha não apaga nada, e ninguém paga mais d
   await expect(more).toBeDisabled();
 });
 
-test('em 360 px, as dicas do vendedor, da Lupa e dos fios cabem inteiras, ao lado do contador da prateleira', async ({ page }) => {
+test('no menor celular, as dicas do vendedor, da Lupa e dos fios cabem inteiras numa linha', async ({ page }) => {
   await openGame(page, stocked('teste', 'Oficina 1', 12345));
-  await resize(page, 360, 560); // baixo o bastante para a prateleira ter páginas em qualquer densidade
-  await expect(page.locator('.count')).toBeVisible();
+  await resize(page, 740, 360);
   const cut = await page.evaluate((list) => {
-    const line = document.querySelector('.status')!, probe = line.cloneNode() as HTMLElement, end = document.querySelector('.count')!.getBoundingClientRect().x;
+    const line = document.querySelector('.status')!, probe = line.cloneNode() as HTMLElement;
     Object.assign(probe.style, { position: 'absolute', width: 'max-content', minWidth: '0' });
     line.after(probe);
-    return list.filter((text) => { probe.textContent = text; return line.getBoundingClientRect().x + probe.getBoundingClientRect().width > end; });
+    return list.filter((text) => { probe.textContent = text; return probe.getBoundingClientRect().width > line.getBoundingClientRect().width; });
   }, [t, en].flatMap((d) => [d.counter.look, d.strip.hints.lens, ...Object.values(d.strip.order)]));
   expect(cut).toEqual([]);
 });

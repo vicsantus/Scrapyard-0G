@@ -49,14 +49,15 @@ Desempate: vale o dossiê especialista. **D1** motor e economia, **D2** bancada,
 | 39 | Precisão no toque | D4: lupa flutuante de 96 a 112 px · Victor, jogando: a linha do corte é pequena demais | Ampliar a linha na tela inteira, só no corte | Decisão de Victor; a lupa mostra maior, mas o dedo continuaria com a mesma folga |
 | 40 | Som procedural | D4: osciladores ao vivo e um buffer de ruído | Trechos calculados uma vez num Worker e tocados em laço | Uma fonte por som custa menos no Android, e dá para testar em Node |
 | 41 | O que é o jogo | GDD e plano até a 7B: uma bancada, e o pátio só na 15 · Victor: ferro-velho visto de cima, com personagem | Pátio na 7C; a bancada é uma estação dele | Era a ideia original. O prompt de 01/01/2027 dizia também "ninguém anda" e "passos: não há": caem |
-| 42 | Ângulo do mundo | Prompt: "vista reta de cima" · imagem de referência: inclinada | Mundo inclinado, estações retas | Decisão de Victor: de cima, cliente e astronauta virariam capacete e ombros. A 38 continua valendo para a bancada |
-| 43 | Tamanho do bloco no mundo | Claude: 32×32 com oficina de 13×8 · Gemini: 16×16 | 32×32, com oficina de 14×7 | Só com o celular deitado ela cabe em todo aparelho; com 16×16 o astronauta teria 16×24 px CSS no Android de 720p |
+| 42 | Ângulo do mundo | Prompt: "vista reta de cima" · imagem de referência: inclinada | Mundo inclinado, estações retas | Decisão de Victor: de cima, cliente e personagem virariam cabelo e ombros. A 38 continua valendo para a bancada |
+| 43 | Tamanho do bloco no mundo | Claude: 32×32 com oficina de 13×8 · Gemini: 16×16 | 32×32, com oficina de 14×7 | Só com o celular deitado ela cabe em todo aparelho; com 16×16 o personagem teria 16×24 px CSS no Android de 720p |
 | 44 | Número de atributos | Motor: 12 · prompt: 13, com Nível tecnológico | 13 para o jogador; no motor, 12 mais um número à parte | Ele não reage nem se propaga, então não entra no vetor |
 | 45 | Objetos e peças | Plano: 30 e umas 72 · prompt: os mesmos números e, adiante, "mais de 30" e "mais de 100" | 34 e umas 104 | Decisão de Victor |
 | 46 | Quando vira bomba | Prompt: "Energia muito alta" · motor: é assim que o bom Gerador funciona | Energia ≥ 75 com instabilidade ≥ 40, em qualquer função | Medido: só com Energia ≥ 75, de 80% a 89% dos Geradores virariam bomba. Com as duas, de 5% a 9% |
 | 47 | Tesouro em objeto achado | Gemini: nunca · prompt: "qualquer lixo pode esconder um tesouro" | Pode ter, mais raro que no Balcão | O prompt é de Victor |
 | 48 | Chegada do cliente | Gemini: pode vir sozinho · decisão de 30/12: o sino chama | O sino chama, e fica no mundo | No painel não se veria o cliente andar |
 | 49 | "Inimigo principal" | Modelo do prompt: uma criatura · jogo: não há combate | O desafio é a instabilidade | O próprio Victor anotou que não é bem um inimigo |
+| 50 | Lugar | GDD e planos: pátio no espaço, com astronauta · Victor, ao ver a amostra: um planeta de ferro-velho | Planeta, e personagem sem traje | Decisão de Victor em 01/01/2027. Os clientes já não usavam capacete |
 
 ## Fechado na etapa 1 (27/12/2026, aprovado por Victor)
 
@@ -219,7 +220,23 @@ O prompt de Victor foi comparado com os planos, e o Gemini revisou duas vezes. S
 
 Das 44 que a regra escolhida deu, 31 seriam Gerador, e 13, outra função.
 
-**Para vigiar:** andar sem atalho e carregar peça entre estações, juntos, são o maior risco. Por isso há parada no fim da 7C e da 7D.
+**Para vigiar:** andar sem atalho e carregar peça entre estações, juntos, são o maior risco. Por isso Victor joga e diz, com a 7D pronta.
+
+### Etapa 7D (01/01/2027)
+
+Aprovadas por Victor com o plano, e medidas em `npm run economia`:
+
+| Item | O que passou a valer | Onde |
+|---|---|---|
+| P10 | O mapa do pátio | [ferro-velho.md](mundo/ferro-velho.md) |
+| P11 | Nível tecnológico: 1 em 50, de 0.7 a 1.4 nas pontas; criação e fundida levam a média, pesada pelo valor | [avaliacao.md](motor/avaliacao.md) |
+| P12 | Esgotada: metade da força, nunca abaixo de 15, com o sinal mantido, e metade do valor | [ferro-velho.md](mundo/ferro-velho.md) |
+| P13 | Mochila de 36, 1 peça por espaço; a da bancada guarda o dela; cheia, a peça fica onde está | [ferro-velho.md](mundo/ferro-velho.md) |
+| P14 | **Recusada:** o lote grátis do governo continua. Peças que juntas valem menos de 150 créditos não o seguram | [clientes-compradores.md](conteudo/clientes-compradores.md) |
+| Fora da lista | Dose da sucata, 1 a 2 peças por dia; objeto inteiro a cada 20 dias | [ferro-velho.md](mundo/ferro-velho.md) |
+| Fora da lista | Lista de peças da nave e instalação por item | [megaprojetos.md](metas/megaprojetos.md) |
+| Fora da lista | Bomba: 0.77% das montagens; pesos dos perfis; recusam Inspetor, Novato e Bio-Cultivadora | [avaliacao.md](motor/avaliacao.md) |
+| Trocado | O cuidadoso terminava o primeiro trecho entre os dias 15 e 20, com 9 em 10 até o 30. Agora, entre 19 e 25, com 9 em 10 até o 35 | [plano-d.md](../etapas/etapa7/plano-d.md) |
 
 ## Lacunas (não existem em nenhuma fonte)
 
@@ -235,6 +252,7 @@ Cada uma fecha na etapa indicada do [plano final](../PLANO-FINAL.md).
 
 **Economia e metas**
 - L11 (12). Preço de ferramentas e upgrades.
+- L21 (16). Custo e listas dos trechos 2 a 8 da nave. Só o ritmo está decidido: 19 a 25 dias de jogo cada.
 - L12 (13). Metas de pontos e especificações das 7 crises sem exemplo.
 - L13 (14). Fórmula da licença mínima da peça viajante.
 - L14 (14). Regras do leilão: rivais, lances e pistas.
@@ -251,10 +269,5 @@ De 01/01/2027. A direção está aprovada; os números saem de simulação no pl
 
 | # | Etapa | Proposta | Onde |
 |---|---|---|---|
-| P10 | 7C | O desenho do mapa, de 42×22 blocos | [ferro-velho.md](mundo/ferro-velho.md) |
-| P11 | 7D | Nível tecnológico: 50 não muda o preço, e os extremos vão de 0.7× a 1.4×; a Lupa mede; criação e fundida levam a média das peças, pesada pelo valor | [avaliacao.md](motor/avaliacao.md) |
-| P12 | 7D | Esgotada: atributos fortes pela metade, nunca abaixo de 15, e valor baixo | [ferro-velho.md](mundo/ferro-velho.md) |
-| P13 | 7D | Mochila: 1 peça por espaço, a da bancada guarda o dela, e o que fazer quando enche | [ferro-velho.md](mundo/ferro-velho.md) |
-| P14 | 7D | O lote grátis do governo fica só como a Pistola do começo | [ferro-velho.md](mundo/ferro-velho.md) |
 | P15 | 9 em diante | 12 clientes novos, e cada um o melhor comprador em 1% a 20% das criações quando forem 20 | [clientes-compradores.md](conteudo/clientes-compradores.md) |
 | P16 | 10B | Os 60 nós das árvores, como se ganha ponto, e habilidades que ficam para sempre ao mudar de setor | [habilidades.md](metas/habilidades.md) |

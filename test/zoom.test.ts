@@ -4,7 +4,7 @@ import { scaleFor } from '../src/ui/canvas/viewportScaler.ts';
 import { zoomOn } from '../src/ui/canvas/zoom.ts';
 
 /** Os mesmos de e2e/chrome.spec.ts. A barra com o botão Voltar ocupa 68 px CSS no alto. */
-const PHONES = [[360, 740, 3, 25.6], [740, 360, 3, 25.6], [360, 560, 2, 25.6], [800, 280, 3, 19.2]] as const;
+const PHONES = [[740, 360, 3, 25.6], [800, 280, 3, 19.2]] as const;
 const SEAMS = Object.values(OBJECTS).flatMap((o) => o.fixadores).flatMap((f) => (f.kind === 'seam' ? [f.path] : []));
 const HEAD = [{ x: 4.25, y: 3.6 }, { x: 4.75, y: 3.6 }];
 

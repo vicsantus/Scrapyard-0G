@@ -5,7 +5,10 @@ Desenhada por código, uma letra por pixel, com a skill [pixels-for-ai](https://
 - `arte/fontes/tela.py`: cores, materiais e pedaços prontos (vão, furo, rebite, chapa, mangueira, cano, ferrugem).
 - `arte/fontes/objetoN.py`: o chassi e as 4 peças do objeto N.
 - `arte/fontes/retratos.py`: os 8 clientes, com 4 caras cada. Victor aprovou os 32 em 30/12/2026.
-- `arte/fontes/nave.py`: a nave dos sonhos, de lado, em 4 estados: carcaça, casco fechado, motor no lugar, luzes acesas. Victor ainda não aprovou.
+- `arte/fontes/nave.py`: a nave dos sonhos, de lado, em 4 estados: carcaça, casco fechado, motor no lugar, luzes acesas. Victor aprovou em 01/01/2027.
+- `arte/fontes/mundo.py`: piso, parede, porta, fornalha e o que há solto na terra, inclinados. O fogo sai de `forno.mjs`. A terra não é imagem: quem pinta é `src/ui/world/ground.ts`.
+- `arte/fontes/patio.py`: os móveis da oficina, os cascos, as placas, os painéis, os cabos, o rebocador, a doca, a nave inclinada e o amontoado das bordas.
+- `arte/fontes/gente.py`: quem anda, sobre um corpo só. O personagem e os 8 clientes, em 3 vistas. Victor aprovou o estilo e o personagem em 01/01/2027.
 - `arte/fontes/bancada.py`: o fundo da bancada, um tampo de aço com 48 blocos. Victor ainda não aprovou.
 - `src/ui/canvas/art/objects/N.png` (256×192), `parts/NN.png` (32 px por bloco), `clients/<cliente>-<cara>.png` (64×64), `ship/N.png` (224×64) e `bench.png` (256×192): o que o jogo usa.
 
@@ -20,12 +23,10 @@ Desenhada por código, uma letra por pixel, com a skill [pixels-for-ai](https://
 
 Os retratos seguem os mesmos passos: `python3 arte/fontes/retratos.py inspetor` grava os 4 do Inspetor, `inspetor-bright` a `inspetor-angry`, de 64x64. A nave também: `python3 arte/fontes/nave.py` grava `nave0` a `nave3`, de 224x64, que vão para `ship/0.png` a `3.png`.
 
-## Regras do estilo
-
-Quem for desenhar, Claude ou Gemini, segue estas e olha os PNGs prontos antes.
+O mundo: primeiro o fogo, com `node SKILL/scripts/bake.mjs arte/fontes/forno.mjs -o arte/bruto/fogo.sprite.json --size 32x44 --frames 10`. Depois `mundo.py`, `patio.py` e `gente.py`, e o passo 2 para cada um. Por fim, `node tools/paleta.ts --mundo` grava todos de uma vez. Os nomes e os tamanhos estão em `WORLD`, em `tools/paleta.ts`; animação é uma tira, com os quadros lado a lado.
 
 - Vista reta, de cima. Luz de cima e da esquerda. Contorno `#0d1117` de 1 px.
-- Só as 32 cores de `src/ui/canvas/palette.ts`: até 15 por peça, 24 por chassi, por retrato e por nave, 8 no fundo da bancada. Passou do teto, `tools/paleta.ts` troca as menos usadas sem avisar.
+- Só as 38 cores de `src/ui/canvas/palette.ts`: até 15 por peça, 24 por chassi, por retrato e por nave, 8 no fundo da bancada. Passou do teto, `tools/paleta.ts` troca as menos usadas sem avisar.
 - 2 px de margem vazia. `recorta()` faz isso e o contorno nas peças.
 - Vãos, furos e terminais ficam nas posições de `src/engine/content/objects.ts`. O jogo desenha parafuso, pino, fio, válvula e solda por cima: no chassi vai só o furo, o terminal ou a junta aberta. Solda desenhada no chassi continuaria lá depois do corte.
 - O fundo do vão mostra o encaixe da peça que falta.

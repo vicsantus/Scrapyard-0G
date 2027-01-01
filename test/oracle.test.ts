@@ -45,9 +45,9 @@ const round = (v: readonly number[]) => Object.fromEntries(ATTRS.map((a, i) => [
 describe('motor e gabarito dão o mesmo', () => {
   // Os números são os da coluna "No motor" do catálogo. O gabarito repete alguns arranjos girados; `arrangements` conta cada um uma vez.
   it.each([
-    ['Lanterna', [11, 14, 18], 69, 0, 'ILUMINACAO', [2.41, 2.95], { temp: -48, energia: 69, gravidade: -77, radiacao: 40, brilho: 99, vivo: 65 }],
-    ['Canhão', [1, 2, 9], 85, 67, 'GERADOR_ENERGIA', [2.94, 2.96], { temp: 51, energia: 95, gravidade: -27, radiacao: 55, umidade: 80, fumaca: 18, brilho: 76 }],
-    ['Ímã', [13, 21, 22], 379, 0, 'MUSICA_ALERTA', [1.37, 1.96], { energia: 23, gravidade: 45, radiacao: 65, barulho: 90, magnetismo: 80, vibracao: 37 }],
+    ['Lanterna', [11, 14, 18], 69, 0, 'ILUMINACAO', [2.7, 3.3], { temp: -48, energia: 69, gravidade: -77, radiacao: 40, brilho: 99, vivo: 65 }],
+    ['Canhão', [1, 2, 9], 85, 67, 'GERADOR_ENERGIA', [2.92, 2.94], { temp: 51, energia: 95, gravidade: -27, radiacao: 55, umidade: 80, fumaca: 18, brilho: 76 }],
+    ['Ímã', [13, 21, 22], 379, 0, 'MUSICA_ALERTA', [1.33, 1.91], { energia: 23, gravidade: 45, radiacao: 65, barulho: 90, magnetismo: 80, vibracao: 37 }],
   ])('em todos os arranjos da montagem %s', (_, ids, total, fused, job, range, vector) => {
     const all: Posicionada[][] = oracle.arranjos(ids).map(fromOracle), done = all.map((l) => same(l));
     const stable = done.filter((x) => x.status === 'ESTAVEL').sort((a, b) => a.ratio - b.ratio), best = stable.at(-1)!;

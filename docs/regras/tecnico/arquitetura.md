@@ -42,7 +42,7 @@ Mudanças da etapa 4, a bancada:
 | `engine/sim/weld.ts` | números da solda, onde dá para soldar, julgamento do ritmo |
 | `ui/input/pointerController.ts` | mouse, dedo e teclado viram ações: toque, segurar, arraste |
 | `ui/input/hands.ts` | o que mão, maçarico e remendo fazem com cada ação. Sem DOM, testado em Node |
-| `ui/canvas/workbenchRenderer.ts` | desenho da bancada, do lado Montar e da prateleira, em pixel inteiro |
+| `ui/canvas/workbenchRenderer.ts` | desenho da bancada, da estação Bancada, da mochila e da prateleira, em pixel inteiro |
 | `ui/hud/Bench.tsx`, `Tag.tsx` | mede o que o CSS arrumou, liga tudo; a etiqueta |
 
 O validador do save confere que tudo o que a bancada cita existe. Sobreposição e alcance são do motor, e a alavanca recusa com o motivo.
@@ -54,12 +54,12 @@ Mudanças da etapa 5, desmonte e arte:
 | `engine/content/objects.ts` | os 6 objetos: peças no chassi, fixadores, ordem, tesouro |
 | `engine/sim/work.ts` | números e julgamento dos gestos do desmonte |
 | `engine/sim/salvage.ts` | soltar fixador, marcar erro, inspecionar, tirar peça, trazer objeto |
-| `ui/input/strip.ts` | gestos do lado Desmontar. Sem DOM, testado em Node |
+| `ui/input/strip.ts` | gestos do Desmontador. Sem DOM, testado em Node |
 | `ui/canvas/palette.ts`, `sprites.ts` | paleta mestra; imagem em índices da paleta: giro, miniatura, contorno |
 | `ui/canvas/loadArt.ts`, `looks.ts` | lê os PNGs antes de o jogo aparecer; a cara de cada peça: desenho ou chapa, geada, cicatrizes, tomadas, o que pulsa |
 | `ui/canvas/fixings.ts` | parafusos, pino e volante, feitos por conta porque giram |
 | `ui/canvas/fluid.ts`, `effects.ts`, `air.ts` | fogo e fumaça simulados; partículas e o que cada peça solta; a imagem da fumaça, no passo dela |
-| `ui/canvas/stripRenderer.ts` | desenho do lado Desmontar |
+| `ui/canvas/stripRenderer.ts` | desenho do Desmontador |
 | `ui/input/aim.ts` | ponta acima do dedo, distâncias e giro; serve aos dois lados |
 | `ui/hud/run.ts`, `Report.tsx` | os ticks na tela; o laudo |
 | `ui/hud/Icon.tsx`, `steady.ts` | ícones da barra em 12×12; a opção Segurar |
@@ -85,7 +85,8 @@ Mudanças da etapa 7, o Balcão:
 |---|---|
 | `engine/content/clients.ts` | números da economia, os 5 perfis de preço e os 8 clientes |
 | `engine/sim/counter.ts` | visitas, sino, inspeção do objeto alheio, barganha, compra e venda |
-| `engine/sim/day.ts` | fechar o dia: luz, dívida, lote do governo |
+| `engine/sim/day.ts` | fechar o dia: luz, dívida, sucata nova, lote do governo |
+| `engine/content/scrap.ts`, `engine/sim/scrap.ts` | o que aparece na área de sucata, e pegar |
 | `engine/sim/appraisal.ts` | `entryOf(peca)`: a entrada do preço, do laudo guardado ou refeita |
 | `ui/hud/Counter.tsx`, `Portrait.tsx` | o painel do cliente e o resumo do dia; o retrato na escala da tela |
 | `tools/economia.ts` | 60 dias com 5 jogadores de mentira e as ações de verdade |
@@ -99,9 +100,20 @@ Mudanças da etapa 7B, o Escritório:
 | `ui/hud/Office.tsx` | o painel da nave e das encomendas |
 | `tools/encomendas.ts` | mede no motor os módulos possíveis e imprime a tabela |
 
-Previsto para a etapa 7C, o mundo: `engine/content/yard.ts` (mapa e estações), `engine/sim/walk.ts` (colisão e caminho) e a pasta `ui/world/` (tela, câmera e controles). Detalhe em [plano-c.md](../../etapas/etapa7/plano-c.md).
+O mundo, da etapa 7C:
 
-O objeto do cliente é um `Salvage` igual ao da bancada: `withOffer` o põe no lugar, e o desenho, a inspeção e o mostrador do lado Desmontar servem sem cópia.
+| Arquivo | O que faz |
+|---|---|
+| `engine/content/yard.ts` | o mapa, as estações e a frente de cada uma, a doca e o começo |
+| `engine/sim/walk.ts` | bloco livre, caminho mais curto e passo com colisão. Puro |
+| `ui/world/Yard.tsx` | o canvas do pátio, a barra, a lista "Ir até...", o personagem e o cliente que anda |
+| `ui/world/yardRenderer.ts` | o chão, pintado uma vez, e por cima o que fica em pé, de trás para a frente |
+| `ui/world/ground.ts`, `scenery.ts` | a terra em faixas de cor; onde fica cada desenho |
+| `ui/world/camera.ts`, `yardInput.ts` | para onde se olha; teclas e toques viram "ande" ou "use". Sem DOM, testados em Node |
+
+`AppShell.tsx` guarda onde o jogador está. `Bench.tsx` recebe a estação e nunca é desmontada. Toda mudança passa por `attempt`, em `guide.ts`, que é onde o guia recusa o erro.
+
+O objeto do cliente é um `Salvage` igual ao da bancada: `withOffer` o põe no lugar, e o desenho, a inspeção e o mostrador do Desmontador servem sem cópia.
 
 O Worker é só do som. O motor continua sem um: o cálculo dele leva menos de 1 ms.
 

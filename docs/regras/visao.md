@@ -1,8 +1,8 @@
 # Scrapyard 0G: visão do jogo
 
-Simulador 2D em pixel art de ferro-velho espacial, **visto de cima**. Você é um astronauta que anda por um pátio de sucata e pela oficina: cata e compra lixo, desmonta à mão, junta pedaços de coisas diferentes, liga para ver o que virou, vende e conserta a nave dos sonhos.
+Simulador 2D em pixel art de ferro-velho espacial, **visto de cima**. Você é um sucateiro que anda por um pátio de sucata e pela oficina: cata e compra lixo, desmonta à mão, junta pedaços de coisas diferentes, liga para ver o que virou, vende e conserta a nave dos sonhos.
 
-**O que já está em código** vai até a etapa 7B: a bancada, o Balcão e o Escritório, ainda trocados por quatro botões. O pátio e o astronauta entram na 7C ([ferro-velho.md](mundo/ferro-velho.md)).
+**O que já está em código** vai até a etapa 7C: o pátio, o personagem e as estações, com a bancada, o Balcão e o Escritório ([ferro-velho.md](mundo/ferro-velho.md)).
 
 **Fantasia:** dominar um ofício manual no espaço. Reconhecer peça boa pelo som, peso e aparência, achar tesouro em lixo e fazer engenhocas únicas com sobras improváveis.
 **Estética:** "used future", sujo, industrial e esquisito. Calma, solidão e curiosidade: qualquer lixo pode esconder um tesouro.
@@ -55,7 +55,7 @@ A mais nova vale. A que foi trocada depois traz a data da troca.
 | 27/12/2026 | Instalado no Android, o jogo ocupa a **tela inteira** |
 | 27/12/2026 | Trocar de idioma **recarrega** a página |
 | 27/12/2026 | Testes em navegador com **Playwright** a cada push |
-| 28/12/2026 | Prateleira **sempre à vista**, 6 colunas em todo aparelho, sem gaveta (troca a faixa mais gaveta de 27/12; trocada em 01/01/2027: a partir da 7D, à vista fica a mochila) |
+| 28/12/2026 | Prateleira **sempre à vista**, 6 colunas em todo aparelho, sem gaveta (troca a faixa mais gaveta de 27/12; trocada em 01/01/2027: à vista fica a mochila) |
 | 28/12/2026 | Peça soldada se separa com **Arrancar**, que deixa marca dos dois lados |
 | 28/12/2026 | Criação estável mostra o laudo, e o jogador escolhe guardar ou desligar. Fusão não tem volta |
 | 28/12/2026 | Cordão de solda até 2 blocos, arame até 4 |
@@ -94,16 +94,16 @@ A mais nova vale. A que foi trocada depois traz a data da troca.
 | 30/12/2026 | Pesquisa que faltava (mundo real e objetos novos): Victor roda no Gemini, com [dois prompts](../ideias/prompt-dossie-5.md) |
 | 31/12/2026 | O **Escritório** é o quarto botão da barra, no lugar da bancada e com a prateleira à vista (trocada em 01/01/2027: vira estação) |
 | 31/12/2026 | Encomendas com **tema escrito e módulos sorteados** de uma tabela provada no motor |
-| 31/12/2026 | O primeiro trecho da nave são **3 reparos**, cada um com uma encomenda e 1500 créditos. Pronta, traz um comprador a mais por dia |
-| 31/12/2026 | A encomenda paga **1.2×** o que os melhores compradores pagariam. O cuidadoso termina a nave em 15 a 20 dias, sem ter no dia 20 mais dinheiro do que tinha antes de ela existir |
+| 31/12/2026 | O primeiro trecho da nave são **3 reparos**, cada um com uma encomenda e 1500 créditos (trocado em 01/01/2027: lista de peças). Pronta, traz um comprador a mais por dia |
+| 31/12/2026 | A encomenda paga **1.2×** o que os melhores compradores pagariam. O cuidadoso termina o primeiro trecho em 15 a 20 dias de jogo (trocado em 01/01/2027: 19 a 25), sem ter no dia 20 mais dinheiro do que tinha antes de ela existir |
 | 31/12/2026 | A **ordem dos fios** fica sempre à vista com a Pinça na mão. Cortar errado continua danificando |
 | 31/12/2026 | A **Lupa** mostra o preço de referência e o que cada cliente conhecido pagaria, fora do Balcão |
 | 31/12/2026 | Tocar de novo numa peça marcada a **desmarca** |
-| 01/01/2027 | O jogo é um **ferro-velho visto de cima**, com um **astronauta que anda**. Câmera inclinada, tipo Stardew; a bancada continua reta |
+| 01/01/2027 | O jogo é um **ferro-velho visto de cima**, com um **astronauta que anda** (trocado no mesmo dia: um personagem sem traje). Câmera inclinada, tipo Stardew; a bancada continua reta |
 | 01/01/2027 | O pátio vem **antes da etapa 8**, na 7C; sucata e mochila, na 7D |
 | 01/01/2027 | Entre estações, **só andando**: os quatro botões e a tecla `M` saem |
 | 01/01/2027 | Celular **só deitado**, no jogo todo. Em pé aparece "Gire o aparelho" |
-| 01/01/2027 | Mundo em blocos de **32×32**, astronauta de 32×48, oficina de 14×7 inteira na tela |
+| 01/01/2027 | Mundo em blocos de **32×32**, personagem de 32×48, oficina de 14×7 inteira na tela |
 | 01/01/2027 | O Dia 1 começa **no pátio, perto da porta**, com seta até o Desmontador |
 | 01/01/2027 | **Área de sucata:** peças soltas todo dia e, às vezes, um objeto inteiro. Sempre estragado (riscado, fundido ou **esgotado**) e de tecnologia baixa |
 | 01/01/2027 | **Mochila de 36 espaços**, que leva a peça de uma estação a outra. A prateleira continua infinita e vira estação |
@@ -114,6 +114,14 @@ A mais nova vale. A que foi trocada depois traz a data da troca.
 | 01/01/2027 | Mais de 30 objetos (34), mais de 100 peças e **20 clientes** |
 | 01/01/2027 | Toda a arte nova **por código**, com a skill dele |
 | 01/01/2027 | A tecnologia fica: TypeScript, React e Canvas 2D. Nada de Unity, Godot ou Unreal |
+| 01/01/2027 | O lugar é um **planeta de ferro-velho**, onde se respira: ninguém usa traje de astronauta. Quem anda é um **personagem** comum |
+| 01/01/2027 | A terra do pátio segue a cor da imagem de referência: marrom claro que escurece para roxo nas bordas |
+| 01/01/2027 | A **nave inteira** leva de **15 a 20 dias reais**, os 8 trechos somados, para quem fecha a oficina umas 10 vezes por dia. Cada trecho, um por setor: 19 a 25 dias de jogo |
+| 01/01/2027 | A nave anda **só por turnos**, sem espera em tempo real: quem se empenha mais termina antes, e isso é o prêmio |
+| 01/01/2027 | Cada reparo pede uma **lista de peças específicas** e mais dinheiro, pago item a item. O custo dos trechos 2 a 8 sai na etapa 16 |
+| 01/01/2027 | Na Prateleira, o **toque passa** a peça entre ela e a mochila; **segurar** abre a etiqueta, com o pino |
+| 01/01/2027 | O **lote grátis** do governo continua |
+| 01/01/2027 | Os 4 desenhos da nave, no Escritório, estão aprovados. O personagem é o de óculos |
 
 ## Primeiro protótipo (só a bancada)
 

@@ -1,17 +1,30 @@
 // Acerta uma imagem na paleta do jogo e confere se ela serve de sprite.
 //   node tools/paleta.ts entrada.png saida.png 64x32   acerta e grava
 //   node tools/paleta.ts --conferir                    confere todos os PNGs de src/ui/canvas/art/
-//   node tools/paleta.ts --paleta saida.png            grava a tira das 32 cores, para abrir no editor
+//   node tools/paleta.ts --mundo                       acerta e grava arte/bruto/<nome>.png para tudo o que está em WORLD
+//   node tools/paleta.ts --paleta saida.png            grava a tira das 38 cores, para abrir no editor
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PARTS, newPart } from '../src/engine/content/parts.ts';
+import { CLIENT_IDS } from '../src/engine/types/schema.ts';
 import { MASTER } from '../src/ui/canvas/palette.ts';
 import { type Image, readPng, writePng } from './png.ts';
 
 export const ART = join(import.meta.dirname, '../src/ui/canvas/art');
 /** Regras de pixel-art.md. O chassi, o retrato e a nave têm mais materiais, e por isso mais cores; o fundo da bancada tem poucas, para as peças aparecerem. */
-const MARGIN = 2, MAX_COLORS = { parts: 15, objects: 24, clients: 24, ship: 24, bench: 8 };
+const MARGIN = 2, MAX_COLORS = { parts: 15, objects: 24, clients: 24, ship: 24, bench: 8, world: 28 };
 type Folder = keyof typeof MAX_COLORS;
+/** O pátio e a oficina: cada desenho tem o seu tamanho, com os quadros da animação lado a lado. */
+const WORLD: Record<string, [w: number, h: number]> = {
+  floor0: [32, 32], floor1: [32, 32], floor2: [32, 32], wall0: [32, 48], wall1: [32, 48], wall2: [32, 48], 'wall-side': [32, 32], door: [32, 32],
+  stone: [12, 10], pebbles: [14, 9], mound: [18, 10], plate: [18, 11], oil: [16, 10],
+  bench: [64, 58], stripper: [64, 62], counter: [256, 46], shelf: [96, 64], office: [64, 60], board: [64, 40], lamp: [20, 34], generator: [56, 52],
+  hull0: [132, 66], hull1: [88, 48], sheet0: [56, 34], sheet1: [56, 34], panels: [100, 72], cables0: [96, 52], cables1: [96, 52], crate: [40, 44], tyre: [40, 44], barrel: [40, 44], engine: [40, 44], antenna: [40, 44], wreck: [40, 44],
+  heap0: [160, 96], heap1: [160, 96], heap2: [160, 96], tug: [164, 132], furnace: [960, 128], embers: [256, 64], dock: [164, 76], 'yard-ship0': [288, 112], 'yard-ship1': [288, 112], 'yard-ship2': [288, 112], 'yard-ship3': [288, 112],
+  ...Object.fromEntries(['player', ...CLIENT_IDS].map((who) => [`walk-${who}`, [288, 48] as [number, number]])),
+};
+/** Emendam com o vizinho, ou pulam 1 px ao andar: por isso podem ir até a borda. */
+const isTile = (key: string) => /^(bench|world\/(floor|wall|door|counter|walk).*)$/.test(key);
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 /** Oklab: nele, a distância entre duas cores é a que o olho vê. */
@@ -38,7 +51,7 @@ export function snapToPalette({ w, h, data }: Image, max: number): Image {
 }
 
 /** O que está errado num sprite. Vazio: serve. */
-export function faults({ w, h, data }: Image, size: [number, number], folder: Folder): string[] {
+export function faults({ w, h, data }: Image, size: [number, number], folder: Folder, key = ''): string[] {
   if (w !== size[0] || h !== size[1]) return [`mede ${w}×${h}, e devia medir ${size.join('×')}`];
   const known = new Set(MASTER.map((c) => rgb(c).join())), used = new Set<string>(), out = new Set<string>();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -46,7 +59,7 @@ export function faults({ w, h, data }: Image, size: [number, number], folder: Fo
     if (!a) continue;
     if (a !== 255) out.add('tem pixel meio transparente');
     if (!known.has(`${r},${g},${b}`)) out.add('tem cor fora da paleta');
-    if (folder !== 'bench' && Math.min(x, y, w - 1 - x, h - 1 - y) < MARGIN) out.add(`encosta na borda: faltam ${MARGIN} px de margem`);
+    if (!isTile(key || folder) && Math.min(x, y, w - 1 - x, h - 1 - y) < MARGIN) out.add(`encosta na borda: faltam ${MARGIN} px de margem`);
     used.add(`${r},${g},${b}`);
   }
   if (!used.size) out.add('está vazio');
@@ -64,6 +77,7 @@ export function sprites(): { key: string; folder: Folder; file: string; size: [n
     ...list('objects').map((f) => one('objects', `objects/${f}`, 256, 192)),
     ...list('clients').map((f) => one('clients', `clients/${f}`, 64, 64)),
     ...list('ship').map((f) => one('ship', `ship/${f}`, 224, 64)),
+    ...list('world').map((f) => one('world', `world/${f}`, ...(WORLD[f.slice(0, -4)] ?? [0, 0]))),
     one('bench', 'bench.png', 256, 192),
   ];
 }
@@ -71,15 +85,22 @@ export function sprites(): { key: string; folder: Folder; file: string; size: [n
 if (import.meta.main) {
   const [a, b, size] = process.argv.slice(2);
   if (a === '--conferir') {
-    const bad = sprites().flatMap((s) => faults(readPng(readFileSync(s.file)), s.size, s.folder).map((f) => `${s.key}: ${f}`));
+    const bad = sprites().flatMap((s) => faults(readPng(readFileSync(s.file)), s.size, s.folder, s.key).map((f) => `${s.key}: ${f}`));
     console.log(bad.join('\n') || `${sprites().length} sprites certos`);
     process.exitCode = bad.length ? 1 : 0;
+  } else if (a === '--mundo') {
+    for (const [name, size] of Object.entries(WORLD)) {
+      const image = readPng(readFileSync(join(ART, '../../../../arte/bruto', `${name}.png`))), colors = new Set(Array.from({ length: image.w * image.h }, (_, i) => image.data[i * 4 + 3] && image.data.subarray(i * 4, i * 4 + 3).join())).size - 1;
+      const bad = [...faults(image, size, 'world', `world/${name}`), ...(colors > MAX_COLORS.world ? [`${colors} cores`] : [])];
+      if (bad.length) console.log(`${name}: ${bad.join(', ')}`), (process.exitCode = 1);
+      else writeFileSync(join(ART, 'world', `${name}.png`), writePng(image));
+    }
   } else if (a === '--paleta' && b) writeFileSync(b, writePng({ w: MASTER.length, h: 1, data: Uint8Array.from(MASTER.flatMap((c) => [...rgb(c), 255])) }));
   else if (a && b && /^\d+x\d+$/.test(size ?? '')) {
     const [w, h] = size.split('x').map(Number), image = readPng(readFileSync(a));
     if (image.w !== w || image.h !== h) throw new Error(`a entrada mede ${image.w}×${image.h}, e devia medir ${w}×${h}: gere no tamanho certo, reduzir borra`);
-    const folder = b.endsWith('bench.png') ? 'bench' : b.includes('clients/') ? 'clients' : b.includes('ship/') ? 'ship' : w > 64 || h > 64 ? 'objects' : 'parts', done = snapToPalette(image, MAX_COLORS[folder]);
+    const folder = b.endsWith('bench.png') ? 'bench' : b.includes('clients/') ? 'clients' : b.includes('ship/') ? 'ship' : b.includes('world/') ? 'world' : w > 64 || h > 64 ? 'objects' : 'parts', done = snapToPalette(image, MAX_COLORS[folder]);
     writeFileSync(b, writePng(done));
-    console.log(faults(done, [w, h], folder).join('\n') || 'serve');
+    console.log(faults(done, [w, h], folder, b.match(/world\/[^/]+(?=\.png$)/)?.[0]).join('\n') || 'serve');
   } else console.log('Uso no topo de tools/paleta.ts');
 }

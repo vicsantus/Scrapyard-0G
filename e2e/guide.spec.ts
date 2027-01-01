@@ -4,7 +4,7 @@ import { STEPS } from '../src/ui/hud/guide.ts';
 import { begin, fresh, mouse, undo } from './bench.ts';
 import { card, expectClear, newGuided, walkGuide } from './guide.ts';
 import { fixadoresOf } from '../src/engine/content/objects.ts';
-import { layout, resize, status } from './helpers.ts';
+import { layout, resize, status, walkTo, resume, toMenu } from './helpers.ts';
 
 test.setTimeout(120_000);
 test.use({ trace: 'off' }); // são milhares de passos: o rastro fotografa a página em cada um
@@ -13,35 +13,34 @@ test('guia com o mouse: da partida nova ao dia 2, errando cada gesto uma vez, se
   await walkGuide(page, mouse(page), { check: true });
   // Sem o guia, a bancada volta ao normal, e a próxima partida já não o oferece ligado.
   await expect(page.getByText(t.common.day(2))).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Tocar o sino' })).toBeEnabled();
-  await page.getByRole('button', { name: 'Montar', exact: true }).click();
+  await walkTo(page, 'build');
   await expect(page.getByRole('button', { name: 'Remendo' })).toBeEnabled();
   const { x, y } = (await layout(page)).slot(1);
   await page.mouse.click(x, y);
   const tag = page.getByRole('region', { name: t.parts['peca.02'] });
   await expect(tag).toBeVisible();
   for (const d of Object.values(t.defects)) await expect(tag).not.toContainText(d);
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await expect(page.getByRole('switch', { name: 'Com guia: não' })).toBeVisible();
 });
 
 test('recarregar no meio volta ao passo certo; Pular solta tudo; Rever o guia o traz de volta', async ({ page }) => {
   await newGuided(page);
+  await walkTo(page, 'strip');
   const p = mouse(page), fix = fixadoresOf(1).find((f) => f.id === '02.1')!;
   await undo(page, fresh(1), fix, p);
   await expect(card(page)).toContainText(t.guide.step(4, STEPS));
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   await expect(card(page)).toContainText(t.guide.step(4, STEPS));
-  await page.keyboard.press('Escape'); // de mão vazia, abre o Menu como sempre
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await toMenu(page);
+  await resume(page);
   await expect(page.getByRole('button', { name: 'Cortador' })).toBeDisabled();
   await card(page).getByRole('button', { name: 'Pular' }).click();
   await expect(card(page)).toBeHidden();
   await expect(page.getByRole('button', { name: 'Cortador' })).toBeEnabled();
-  await page.keyboard.press('Escape');
+  await toMenu(page);
   await page.getByRole('button', { name: 'Opções' }).click();
   await page.getByRole('button', { name: 'Rever o guia' }).click();
   await expect(page.getByRole('button', { name: 'Rever o guia' })).toBeDisabled();
@@ -74,7 +73,7 @@ test('lições: uma por vez, pela ferramenta na mão; o erro volta, o acerto ens
   await card(page).getByRole('button', { name: 'Pular lições' }).click();
   await expect(card(page)).toBeHidden();
   await page.reload();
-  await page.getByRole('button', { name: /^Continuar/ }).click();
+  await resume(page);
   await expect(status(page)).toHaveText(t.strip.hints.hand);
   await expect(card(page)).toBeHidden();
 });

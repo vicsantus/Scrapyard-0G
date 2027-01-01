@@ -205,7 +205,7 @@ describe('tesouros', () => {
     expect(blind.stock[0].peca).toMatchObject({ valor_base: 25, tesouro: { id: 'REPLICA', revelado: false } });
     expect(seen.stock[0].peca).toMatchObject({ valor_base: 25, tesouro: { id: 'REPLICA', revelado: true } });
     const on = (s: GameState) => {
-      const [a, b] = [s.stock[0].peca.id, 'p99'], coil = { peca: { ...newPart('peca.04', b) }, slot: 9, day: 1, pinned: false };
+      const [a, b] = [s.stock[0].peca.id, 'p99'], coil = { peca: { ...newPart('peca.04', b) }, place: 'bag' as const, slot: 9, day: 1, pinned: false };
       return { ...s, nextId: 100, stock: [...s.stock, coil], bench: [{ id: a, x: 0, y: 0, turns: 0 as const }, { id: b, x: 3, y: 0, turns: 0 as const }], joints: [{ peca_a_id: a, socket_a_id: 'L11', peca_b_id: b, socket_b_id: 'O00', tipo_acabamento: 'GAMBIARRA' as const }] };
     };
     const hidden = on(blind), known = on(seen);

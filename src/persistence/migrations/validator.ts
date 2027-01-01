@@ -1,6 +1,6 @@
 import {
-  ANOMALIES, ATTRS, BENCH, CHANNELS, CLIENT_IDS, type Conexao, type DaySummary, DEFECTS, DIRECTIONS, FAILURE_IDS, FINISHES, FIXADOR_IDS, type GameState, INSPECT, type Laudo, type LineageRecord, type LinhagemComprimida, MATERIALS, MODIFIERS, NAME_MAX, type NomeRef, NUCLEI, OBJECT_IDS, OPS, type Order, type OrderModule, ORIGINS, type Owned,
-  PART_IDS, partsOf, type PecaFundida, type Placed, PREFIXES, type Rule, type Salvage, SCARS, SCHOOLS, SUFFIXES, THEME_IDS, TREASURES, USEFUL_IDS, type Visit,
+  ANOMALIES, ATTRS, BAG, BENCH, CHANNELS, CLIENT_IDS, type Conexao, type DaySummary, DEFECTS, DIRECTIONS, FAILURE_IDS, FINISHES, FIXADOR_IDS, type GameState, INSPECT, type Laudo, type LineageRecord, type LinhagemComprimida, MATERIALS, MODIFIERS, NAME_MAX, type NomeRef, NUCLEI, OBJECT_IDS, OPS, type Order, type OrderModule, ORIGINS, type Owned,
+  PART_IDS, partsOf, type PecaFundida, type Placed, PREFIXES, type Rule, type Salvage, SCARS, SCRAP_MAX, SCHOOLS, SUFFIXES, THEME_IDS, TREASURES, USEFUL_IDS, type Visit, type Scrap,
 } from '../../engine/types/schema.ts';
 
 /** O que chega de fora: os campos existem para o editor, mas nenhum tipo está garantido. */
@@ -29,14 +29,14 @@ const isVector = (v: unknown) => list(v, 12, 12, () => true) && (v as unknown[])
 /** O que a criação guardou para o preço. */
 const isLaudo = (x: Raw<Laudo>) =>
   isVector(x?.vector) && list(x?.reactions, 0, 10_000, (r) => one(USEFUL_IDS, r)) && int(x?.parts, 1, 48) && int(x?.idle, 0, x!.parts) && int(x?.value, 1) && int(x?.origins, 1, ORIGINS.length) &&
-  int(x?.fused, 0, x!.parts) && int(x?.depth, 0) && real(x?.discount, 0, 1) && real(x?.instability, 0, 100);
+  int(x?.fused, 0, x!.parts) && int(x?.depth, 0) && real(x?.tech, 0, 100) && real(x?.discount, 0, 1) && real(x?.instability, 0, 100);
 
 /** Id ou nome inventado quebraria a tela, e número fora da faixa quebraria a conta. */
 function isPart(x: Raw<PecaFundida & { laudo: Laudo }>): boolean {
   if (typeof x !== 'object' || x === null) return false;
   const cell = (c: any) => `${c?.dx},${c?.dy}`, fused = x.blueprint_id === 'FUSED';
   return (
-    (fused || x.blueprint_id === 'BAKED' || one(PART_IDS, x.blueprint_id)) && x.eh_fundida === fused && isName(x.nome) && one(SCHOOLS, x.escola) && int(x.valor_base, 1) &&
+    (fused || x.blueprint_id === 'BAKED' || one(PART_IDS, x.blueprint_id)) && x.eh_fundida === fused && isName(x.nome) && one(SCHOOLS, x.escola) && int(x.valor_base, 1) && int(x.tecnologia, 0, 100) && (x.esgotada === undefined || x.esgotada === true) &&
     isVector(x.atributos_base) &&
     x.atributos_base.filter((v: number) => v !== 0).length <= 3 &&
     list(x.forma_celulas, 1, 9, (c) => int(c?.dx, 0, 2) && int(c?.dy, 0, 2)) && unique(x.forma_celulas.map(cell)) &&
@@ -52,10 +52,10 @@ function isPart(x: Raw<PecaFundida & { laudo: Laudo }>): boolean {
 
 /** Tudo o que a bancada cita existe. Sobreposição e alcance são do motor: a alavanca recusa e diz o motivo. */
 function isWorkshop(s: Raw<GameState>): boolean {
-  if (!int(s?.nextId, 1) || !list(s?.stock, 0, 10_000, (o: Raw<Owned>) => isPart(o?.peca) && int(o?.slot, 0) && int(o?.day, 1) && typeof o?.pinned === 'boolean')) return false;
-  const stock: Owned[] = s!.stock, ids = stock.map((o) => o.peca.id), sockets = new Map(stock.map((o) => [o.peca.id, o.peca.sockets_locais.map((q) => q.socket_id)]));
-  if (!unique(ids) || !unique(stock.map((o) => o.slot)) || !ids.every((id) => typeof id === 'string' && /^p\d{1,15}$/.test(id) && Number(id.slice(1)) < s!.nextId)) return false;
-  if (!list(s!.bench, 0, BENCH.cols * BENCH.rows, (b: Raw<Placed>) => ids.includes(b?.id) && int(b?.x, 0, BENCH.cols - 1) && int(b?.y, 0, BENCH.rows - 1) && int(b?.turns, 0, 3))) return false;
+  if (!int(s?.nextId, 1) || !list(s?.stock, 0, 10_000, (o: Raw<Owned>) => isPart(o?.peca) && (o?.place === 'shelf' ? int(o.slot, 0) : o?.place === 'bag' && int(o.slot, 0, BAG - 1)) && int(o?.day, 1) && typeof o?.pinned === 'boolean')) return false;
+  const stock: Owned[] = s!.stock, ids = stock.map((o) => o.peca.id), bag = stock.filter((o) => o.place === 'bag').map((o) => o.peca.id), sockets = new Map(stock.map((o) => [o.peca.id, o.peca.sockets_locais.map((q) => q.socket_id)]));
+  if (!unique(ids) || !unique(stock.map((o) => `${o.place} ${o.slot}`)) || !ids.every((id) => typeof id === 'string' && /^p\d{1,15}$/.test(id) && Number(id.slice(1)) < s!.nextId)) return false;
+  if (!list(s!.bench, 0, BENCH.cols * BENCH.rows, (b: Raw<Placed>) => bag.includes(b?.id) && int(b?.x, 0, BENCH.cols - 1) && int(b?.y, 0, BENCH.rows - 1) && int(b?.turns, 0, 3))) return false;
   const bench: string[] = s!.bench.map((b: Placed) => b.id);
   const end = (id: string, socket: string) => bench.includes(id) && sockets.get(id)!.includes(socket);
   return (
@@ -75,8 +75,11 @@ function isSalvage(x: Raw<Salvage>, unlocked: number): boolean {
   );
 }
 
-/** Objeto que ninguém começou a desmontar: o da fila e o que o cliente traz. */
-const isClosed = (x: Raw<Salvage>, unlocked: number) => isSalvage(x, unlocked) && [x!.loose, x!.stripped, x!.out, x!.marks].every((l) => !l.length);
+/** Objeto que ninguém começou a desmontar: o da fila, que pode ter vindo marcado da sucata, e o que o cliente traz, sempre inteiro. */
+const isQueued = (x: Raw<Salvage>, unlocked: number) => isSalvage(x, unlocked) && !x!.loose.length && !x!.out.length;
+const isClosed = (x: Raw<Salvage>, unlocked: number) => isQueued(x, unlocked) && !x!.stripped.length && !x!.marks.length;
+/** Uma coisa no chão: peça ou objeto, num lugar que existe. */
+const isScrap = (x: Raw<Scrap & { peca: PecaFundida; object: Salvage }>, unlocked: number) => int(x?.spot, 0, SCRAP_MAX - 1) && int(x!.day, 1) && (x!.object === undefined ? isPart(x!.peca) : x!.peca === undefined && isQueued(x!.object, unlocked));
 const isVisit = (x: Raw<Visit & { offer: Salvage; ask: number }>, unlocked: number) =>
   one(CLIENT_IDS, x?.client) && int(x?.patience, 0, 100) && int(x?.round, 0, 2) && int(x?.mood, 50, 150) && list(x?.usedTools, 0, INSPECT.length, (t) => one(INSPECT, t)) && unique(x!.usedTools) &&
   (x!.kind === 'buy' || (x!.kind === 'sell' && isClosed(x!.offer, unlocked) && int(x!.ask, 1)));
@@ -89,7 +92,7 @@ function isTrade(s: Raw<GameState>): boolean {
   return (
     int(s?.money, 0) && int(s?.debt, 0) && (s!.client === null || isVisit(s!.client, s!.unlocked)) && list(s!.visits, 0, 4, (v) => isVisit(v, s!.unlocked)) &&
     unique([...(s!.client ? [s!.client] : []), ...s!.visits].map((v: Visit) => v.client)) &&
-    list(s!.queue, 0, 10_000, (o) => isClosed(o, s!.unlocked)) && list(s!.sales, 0, 12, isVector) && list(s!.met, 0, CLIENT_IDS.length, (id) => one(CLIENT_IDS, id)) && unique(s!.met) &&
+    list(s!.queue, 0, 10_000, (o) => isQueued(o, s!.unlocked)) && list(s!.scrap, 0, SCRAP_MAX, (x) => isScrap(x, s!.unlocked)) && unique(s!.scrap.map((x: Scrap) => x.spot)) && list(s!.sales, 0, 12, isVector) && list(s!.met, 0, CLIENT_IDS.length, (id) => one(CLIENT_IDS, id)) && unique(s!.met) &&
     [today?.earned, today?.spent, today?.debtPaid, today?.sold, today?.bought].every((n) => int(n, 0)) && list(s!.lineageLedger, 0, 1_000_000, isRecord) && unique(s!.lineageLedger.map((r: LineageRecord) => r.id))
   );
 }
@@ -99,7 +102,7 @@ const isOrder = (x: Raw<Order>) =>
   one(THEME_IDS, x?.theme) && int(x!.bonus, 1) && list(x!.modules, 3, 3, (m: Raw<OrderModule>) => int(m?.pay, 1) && typeof m!.done === 'boolean' && list(m!.rules, 2, 2, isRule));
 /** As ofertas, a encomenda aberta e a nave. */
 function isOffice(s: Raw<GameState>): boolean {
-  if (!list(s?.offers, 0, 2, isOrder) || !int(s!.filled, 0) || !int(s!.repairs, 0, 3)) return false;
+  if (!list(s?.offers, 0, 2, isOrder) || !int(s!.filled, 0) || !int(s!.repairs, 0, 3) || !list(s!.fitted, 0, 20, (n) => int(n, 0, 20)) || !unique(s!.fitted)) return false;
   const offers: Order[] = s!.offers, done = (o: Order) => o.modules.filter((m) => m.done).length;
   return offers.length !== 1 && unique(offers.map((o) => o.theme)) && offers.every((o) => !done(o)) && (s!.order === null || (isOrder(s!.order) && done(s!.order) < 3 && !offers.length));
 }

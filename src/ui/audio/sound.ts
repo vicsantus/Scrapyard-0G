@@ -4,7 +4,7 @@ import { canBuzz, patternOf } from './buzz.ts';
 import { openAudio } from './iosLifecycle.ts';
 import { BACKGROUND, createBackground, STEP } from './music.ts';
 import { createEngine, type Engine, type Held } from './synthEngine.ts';
-import { ATTRIBUTES, GESTURES, type Shot, SHOTS, type Voice } from './voices.ts';
+import { ATTRIBUTES, FURNACE, GESTURES, type Shot, SHOTS, type Voice } from './voices.ts';
 
 let engine: Engine | null = null, held: readonly Held[] = [];
 
@@ -27,7 +27,7 @@ export const sound = {
       engine = createEngine(ctx, maker.prepare);
       levels();
       // Primeiro o que toca logo, e por último os acordes, que são os mais longos.
-      engine.warm([...Object.values(SHOTS), ...Object.values(GESTURES), ...Object.values(ATTRIBUTES).flat().filter((v) => v !== null), BACKGROUND.air, BACKGROUND.bell, ...BACKGROUND.chords]);
+      engine.warm([...Object.values(SHOTS), ...Object.values(GESTURES), ...Object.values(ATTRIBUTES).flat().filter((v) => v !== null), FURNACE, BACKGROUND.air, BACKGROUND.bell, ...BACKGROUND.chords]);
       engine.sustain(held);
       const background = createBackground(engine, Math.random);
       timer = setInterval(() => { const p = prefs(); if (ctx.state === 'running' && (p.ambience || p.music)) background.tick(); }, STEP * 1000);

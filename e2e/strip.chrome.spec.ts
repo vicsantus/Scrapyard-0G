@@ -9,7 +9,7 @@ import { BUILDS, credits, expectCrisp, freeze, layout, nearLayout, plan, resize,
 
 test.setTimeout(120_000);
 test.use({ trace: 'off' }); // são milhares de passos: o rastro fotografa a página em cada um
-const PHONE = { viewport: { width: 360, height: 740 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'pt-BR' };
+const PHONE = { viewport: { width: 740, height: 360 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'pt-BR' };
 for (const hold of [false, true]) for (const n of OBJECT_IDS) {
   test(`objeto ${n} no celular, ${hold ? 'segurando em vez de arrastar' : 'arrastando com o dedo'}`, async ({ browser }) => {
     const context = await browser.newContext(PHONE), page = await context.newPage();
@@ -20,7 +20,7 @@ for (const hold of [false, true]) for (const n of OBJECT_IDS) {
 }
 
 /** As 4 costuras do jogo, cada uma em outro aparelho de teste. */
-for (const [n, id, width, height, deviceScaleFactor] of [[3, '09.1', 360, 740, 3], [2, '08.1', 740, 360, 3], [2, '08.1', 360, 560, 2], [3, '09.1', 800, 280, 3]] as const) {
+for (const [n, id, width, height, deviceScaleFactor] of [[3, '09.1', 740, 360, 3], [2, '08.1', 740, 360, 3], [2, '08.1', 800, 280, 3], [3, '09.1', 800, 280, 3]] as const) {
   test(`corte ampliado ${id} em ${width}×${height}: nítido, larga no meio, volta e termina sem marca`, async ({ browser }) => {
     const context = await browser.newContext({ ...PHONE, viewport: { width, height }, deviceScaleFactor }), page = await context.newPage(), p = await finger(page), seam = OBJECTS[n].fixadores.find((f) => f.id === id)!, path = seam.kind === 'seam' ? seam.path : [];
     await begin(page, fresh(n));
@@ -40,7 +40,7 @@ for (const [n, id, width, height, deviceScaleFactor] of [[3, '09.1', 360, 740, 3
     await context.close();
   });
 }
-test('Voltar fecha o corte ampliado mesmo quando o navegador não gera click, e não aciona o Menu que aparece embaixo do dedo', async ({ browser }) => {
+test('Voltar fecha o corte ampliado mesmo quando o navegador não gera click, e não aciona o Sair que aparece embaixo do dedo', async ({ browser }) => {
   const context = await browser.newContext(PHONE), page = await context.newPage(), p = await finger(page), seam = OBJECTS[3].fixadores[0], path = seam.kind === 'seam' ? seam.path : [];
   await begin(page, fresh(3));
   await page.keyboard.press('8');
@@ -51,7 +51,7 @@ test('Voltar fecha o corte ampliado mesmo quando o navegador não gera click, e 
     await page.getByRole('button', { name: 'Voltar' }).tap();
     await expect(page.locator('.near')).toHaveCount(0);
     if (mute) await page.evaluate(() => (window as unknown as { restore: () => void }).restore());
-    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+    await expect(page.locator('.here')).toBeVisible(); // continua na estação
   }
   await context.close();
 });
@@ -61,9 +61,9 @@ test('corte ampliado: pixel nítido, e virar o aparelho fecha', async ({ browser
   await begin(page, fresh(3));
   await page.keyboard.press('8');
   await cutNear(page, path, p, 0.5);
+  await resize(page, 360, 740);
   await resize(page, 740, 360);
   await expect(page.locator('.near')).toHaveCount(0);
-  await resize(page, 360, 740);
   await cutNear(page, path, p, 0.2, 0.45);
   await expectCrisp(page, await nearLayout(page, path), 0.9);
   await context.close();

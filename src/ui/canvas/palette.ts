@@ -1,4 +1,4 @@
-// A paleta mestra: 32 cores, em rampas do escuro ao claro. Sombra puxa para azul, luz para amarelo. Regra: docs/regras/bancada/pixel-art.md
+// A paleta mestra: 38 cores, em rampas do escuro ao claro. Sombra puxa para azul, luz para amarelo. Regra: docs/regras/bancada/pixel-art.md
 // O índice 0 é transparente; a cor `n` é MASTER[n - 1]. Os PNGs de art/ só usam estas: test/art.test.ts confere.
 export const MASTER = [
   '#0d1117', '#1b2430', '#2e3c4e', '#4a5d73', '#7890a8', '#aebfce', '#eef5fa', // tinta, aço
@@ -10,6 +10,7 @@ export const MASTER = [
   '#3a2a5e', '#7c52c8', '#cfa6ff', // violeta
   '#1c665f', '#4fc3a4', // turquesa
   '#c9577f', // carne
+  '#271c31', '#442d3d', '#6e4b48', '#905e49', '#a77b62', '#c9a17c', // terra do pátio
 ] as const;
 export type MasterColor = (typeof MASTER)[number];
 /** O índice de uma cor da paleta. */
